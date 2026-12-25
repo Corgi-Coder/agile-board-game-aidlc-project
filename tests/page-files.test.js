@@ -18,7 +18,7 @@ test('NFR6 the page loads one local style sheet, and nothing comes from the inte
   const html = read('index.html');
   assert.deepEqual(html.match(/<link\b[^>]*>/g), ['<link rel="stylesheet" href="css/styles.css">']);
   const everything = [html, read('css/styles.css'), ...SCRIPTS.map(read)].join('\n');
-  assert.doesNotMatch(everything, /https?:|\/\/[a-z0-9-]+\.[a-z]|@import|\burl\(/i);
+  assert.doesNotMatch(everything, /https?:|\/\/[a-z0-9-]+\.[a-z]|@import|\burl\((?!#)/i); // url(#...) points inside the page.
   assert.doesNotMatch(everything, /\bfetch\(|XMLHttpRequest|WebSocket|\bimport[\s(]|^export /m);
 });
 
@@ -32,6 +32,48 @@ test('NFR6 every button in the page has a data-testid', () => {
   const buttons = read('index.html').match(/<button\b[^>]*>/g) || [];
   assert.ok(buttons.length > 0);
   for (const button of buttons) assert.match(button, /data-testid="[a-z-]+"/);
+});
+
+test('NFR11 every url(#...) in the game points to something that is in the page itself', () => {
+  const html = read('index.html');
+  const links = [html, ...SCRIPTS.map(read)].join('\n').match(/\burl\(#[^)]*\)/g) || [];
+  assert.ok(links.length > 0);
+  for (const link of links) assert.ok(html.includes(`id="${link.slice('url(#'.length, -1)}"`), link);
+});
+
+// The part of the page that belongs to one screen.
+function readScreen(id) {
+  const [screen] = read('index.html').match(new RegExp(`<section id="${id}"[\\s\\S]*?</section>`)) || [''];
+  return screen;
+}
+
+function assertInOrder(screen, ids) {
+  const places = ids.map((id) => screen.indexOf(` id="${id}"`));
+  ids.forEach((id, index) => assert.ok(places[index] >= 0, `${id} is missing`));
+  assert.deepEqual([...places].sort((first, second) => first - second), places);
+}
+
+test('FR9.1 FR9.4 the review has its figures, pile-up and chart, then the buttons, then the questions', () => {
+  assertInOrder(readScreen('review-screen'), [
+    'review-title', 'review-body', 'review-pile-up', 'review-legend', 'review-chart',
+    'toggle-questions', 'leave-review', 'questions',
+  ]);
+});
+
+test('FR9.4 the questions start hidden, and their button says whether they are open', () => {
+  const screen = readScreen('review-screen');
+  const [button] = screen.match(/<button\b[^>]*id="toggle-questions"[^>]*>/) || [''];
+  assert.match(button, /aria-expanded="false"/);
+  assert.match(button, /aria-controls="questions"/);
+  assert.match(screen, /<div id="questions"[^>]* hidden>/);
+  assert.match(read('js/page.js'), /setAttribute\('aria-expanded', /);
+});
+
+test('FR12.4 the results screen has the headline first, then the figures, then the pile-ups and charts', () => {
+  assertInOrder(readScreen('results-screen'), [
+    'results-title', 'results-headline', 'results-reason', 'results-note', 'results-body',
+    'results-pile-ups', 'results-legend', 'results-charts', 'play-again',
+  ]);
 });
 
 test('FR3.11 the simulation is one labelled slider with a stop for every speed, and starts off', () => {

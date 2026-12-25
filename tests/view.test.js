@@ -2,6 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const engine = require('../js/engine.js');
 const view = require('../js/view.js');
 
@@ -357,4 +359,283 @@ test('FR3.12 every kind of automatic action has its own message', () => {
   assert.equal(view.describeAction(round, engine.nextAutomaticAction(round)), 'Amir took Card 1 into Analysis.');
   assert.match(view.describeAction(round, engine.nextAutomaticAction(round)), /^Amir spent 2 points on Card 1\./);
   assert.equal(view.describeAction(round, { personId: 'tess', type: 'pass' }), 'Tess\'s day has ended.');
+});
+
+// ---- Pile-ups ----
+
+// A worst pile-up in Dev on day 8. Each card is written as [number, reason, cards it waits for].
+function describePile(...cards) {
+  return view.describePileUp({
+    day: 8,
+    column: 'dev',
+    cards: cards.map(([cardId, reason, waitsFor = []]) => ({ cardId, column: 'dev', reason, waitsFor })),
+  });
+}
+
+test('FR10.1 FR10.2 a pile-up with two reasons counts each, and every card says its own', () => {
+  assert.deepEqual(describePile([7, 'free'], [8, 'free'], [9, 'batch', [10, 11]]), {
+    summary: '3 cards stuck before Test',
+    details: 'Day 8 \u00b7 2 nobody free \u00b7 1 batch',
+    cards: [
+      { title: 'Card 7', reason: 'Nobody free' },
+      { title: 'Card 8', reason: 'Nobody free' },
+      { title: 'Card 9', reason: 'Batch: 10, 11' },
+    ],
+  });
+});
+
+test('FR10.1 one card reads as "1 card", also when it waits for its batch', () => {
+  assert.deepEqual(describePile([9, 'batch', [10]]), {
+    summary: '1 card stuck before Test',
+    details: 'Day 8 \u00b7 1 batch',
+    cards: [{ title: 'Card 9', reason: 'Batch: 10' }],
+  });
+});
+
+test('FR10.1 FR10.2 every kind of reason has a short label, on the card and in the summary', () => {
+  const labels = (...card) => {
+    const { details, cards } = describePile(card);
+    return [details, cards[0].reason];
+  };
+  assert.deepEqual(labels(1, 'free'), ['Day 8 \u00b7 1 nobody free', 'Nobody free']);
+  assert.deepEqual(labels(1, 'full'), ['Day 8 \u00b7 1 Test full', 'Test full']);
+  assert.deepEqual(labels(1, 'pull'), ['Day 8 \u00b7 1 nobody pulled', 'Nobody pulled']);
+  assert.throws(() => describePile([1, 'other']), /Unknown reason for waiting: other/);
+});
+
+test('FR10.3 when nothing waited, the screen says so in words', () => {
+  assert.deepEqual(view.describePileUp(null), {
+    summary: 'No card was waiting at the end of any day.', details: null, cards: [],
+  });
+});
+
+// ---- The headline ----
+
+const SAME_CONDITIONS = 'The cards, the people and their daily capacity were the same in every round. '
+  + 'Only the way of working changed.';
+
+// Each round is written as [average days per card, average in progress, size of the worst pile-up, cards delivered].
+function describeHeadlineFor(first, third) {
+  const rounds = [first, [5, 5, 5], third];
+  return view.describeHeadline({
+    results: rounds.map(([averageCycleTime, , , delivered = 10]) => ({ averageCycleTime, delivered })),
+    reviews: rounds.map(([, averageInProgress, size]) => ({
+      averageInProgress,
+      worstPileUp: size ? { day: 1, column: 'dev', cards: Array(size).fill({}) } : null,
+    })),
+  });
+}
+
+test('FR12.1 FR12.2 when Round 3 won, the headline and both halves of the reason give their numbers', () => {
+  assert.deepEqual(describeHeadlineFor([7.3, 13.8, 8], [2.3125, 2.4, 2]), {
+    headline: 'Same team, same cards. In Round 3, a card took 2.3 days instead of 7.3.',
+    reason: 'The team had about 2 cards in progress at once instead of 14, so less sat waiting. '
+      + 'The worst pile-up was 2 cards, down from 8.',
+    note: null,
+  });
+  assert.deepEqual(describeHeadlineFor([2, 3, 2], [1, 1.2, 1]), {
+    headline: 'Same team, same cards. In Round 3, a card took 1 day instead of 2.',
+    reason: 'The team had about 1 card in progress at once instead of 3, so less sat waiting. '
+      + 'The worst pile-up was 1 card, down from 2.',
+    note: null,
+  });
+});
+
+test('FR12.2 each half of the reason appears only when its number, as shown, is lower in Round 3', () => {
+  const reasonFor = (first, third) => describeHeadlineFor([7, ...first], [3, ...third]).reason;
+  const onlyInProgress = 'The team had about 4 cards in progress at once instead of 7.';
+  assert.equal(reasonFor([7, 5], [4, 5]), onlyInProgress);
+  assert.equal(reasonFor([7, 5], [4, 6]), onlyInProgress);
+  assert.equal(reasonFor([4.4, 5], [3.6, 2]), 'Less sat waiting: the worst pile-up was 2 cards, down from 5.'); // Both show 4.
+  assert.equal(reasonFor([4, 5], [6, 2]), 'Less sat waiting: the worst pile-up was 2 cards, down from 5.');
+  const neither = 'This time, no fewer cards were in progress and the worst pile-up was no smaller.';
+  assert.equal(reasonFor([4, 5], [4, 5]), neither);
+  assert.equal(reasonFor([4, 0], [4, 0]), neither);
+});
+
+test('FR12.2 when nothing waited in Round 3, the reason says that nothing piled up', () => {
+  const reasonFor = (first, third) => describeHeadlineFor([7, ...first], [3, ...third]).reason;
+  assert.equal(
+    reasonFor([14, 8], [2, 0]),
+    'The team had about 2 cards in progress at once instead of 14, so less sat waiting. '
+      + 'The worst pile-up in Round 1 was 8 cards. In Round 3, nothing piled up.',
+  );
+  assert.equal(
+    reasonFor([2, 1], [2, 0]),
+    'Less sat waiting: the worst pile-up in Round 1 was 1 card. In Round 3, nothing piled up.',
+  );
+});
+
+test('FR12.2 an average in progress that rounds to 0 is shown as less than 1 card', () => {
+  assert.equal(
+    describeHeadlineFor([7, 14, 8], [3, 0.4, 2]).reason,
+    'The team had less than 1 card in progress at once instead of 14, so less sat waiting. '
+      + 'The worst pile-up was 2 cards, down from 8.',
+  );
+});
+
+test('FR12.3 when Round 3 was faster but delivered fewer cards, the headline says both and gives no reason', () => {
+  assert.deepEqual(describeHeadlineFor([7.9, 14, 8, 11], [1, 0.1, 0, 1]), {
+    headline: 'In Round 3, a card took 1 day instead of 7.9, but only 1 card was delivered instead of 11.',
+    reason: null,
+    note: SAME_CONDITIONS,
+  });
+  assert.equal(
+    describeHeadlineFor([7.9, 14, 8, 11], [2, 2, 2, 10]).headline,
+    'In Round 3, a card took 2 days instead of 7.9, but only 10 cards were delivered instead of 11.',
+  );
+  assert.match(describeHeadlineFor([7.9, 14, 8, 11], [2, 2, 2, 11]).headline, /^Same team, same cards\. /);
+});
+
+test('FR12.3 a tie or a loss is said plainly, with no reason', () => {
+  assert.deepEqual(describeHeadlineFor([4.21, 14, 8], [4.19, 2, 2]), { // Both show 4.2.
+    headline: 'In this game, a card took as long in Round 3 as in Round 1: 4.2 days.',
+    reason: null,
+    note: SAME_CONDITIONS,
+  });
+  assert.deepEqual(describeHeadlineFor([4.2, 14, 8], [5, 2, 2]), {
+    headline: 'In this game, a card took longer in Round 3 than in Round 1: 5 days instead of 4.2.',
+    reason: null,
+    note: SAME_CONDITIONS,
+  });
+});
+
+test('FR12.3 with no finished card in Round 1, Round 3 or both, the headline says that instead', () => {
+  const none = [null, 14, 8];
+  const noComparison = 'so there is no time per card to compare.';
+  for (const [first, third, headline] of [
+    [none, [2.3, 2, 2], `No card was finished in Round 1, ${noComparison} In Round 3, a card took 2.3 days.`],
+    [[1, 2, 2], none, `No card was finished in Round 3, ${noComparison} In Round 1, a card took 1 day.`],
+    [none, none, `No card was finished in Round 1 or Round 3, ${noComparison}`],
+  ]) {
+    assert.deepEqual(describeHeadlineFor(first, third), { headline, reason: null, note: SAME_CONDITIONS });
+  }
+});
+
+// ---- The flow chart ----
+
+// Three days, written as [done, being worked on, waiting].
+const REVIEW = {
+  days: [[0, 4, 4], [2, 3, 6], [5, 0, 1]].map(([done, doing, waiting], index) => (
+    { day: index + 1, backlog: 0, done, doing, waiting: Array(waiting).fill({}) }
+  )),
+  worstPileUp: { day: 2, column: 'dev', cards: Array(5).fill({}) },
+};
+
+test('FR11.1 the chart stacks Done, Being worked on and Waiting, each as high as its count', () => {
+  const { bands } = view.describeChart(REVIEW, 0);
+  assert.deepEqual(bands.map(({ id, from, to }) => [id, from, to]), [
+    ['done', [0, 0, 0], [0, 2, 5]],
+    ['doing', [0, 2, 5], [4, 5, 5]],
+    ['waiting', [4, 5, 5], [8, 11, 6]],
+  ]);
+});
+
+test('FR11.2 the day of the worst pile-up is marked, and there is no mark without a pile-up', () => {
+  assert.deepEqual(view.describeChart(REVIEW, 0).mark, { day: 2, text: 'Worst pile-up: day 2', align: 'start' });
+  assert.equal(view.describeChart({ ...REVIEW, worstPileUp: null }, 0).mark, null);
+  const alignOn = (day) => view.describeChart({ ...REVIEW, worstPileUp: { ...REVIEW.worstPileUp, day } }, 0).mark.align;
+  assert.deepEqual([1, 3, 4, 7, 8, 10].map(alignOn), ['start', 'start', 'middle', 'middle', 'end', 'end']);
+});
+
+test('FR11.3 every chart has the same scale: 10 days, and the whole deck of 24 cards', () => {
+  const charts = finishedGame().reviews.map(view.describeChart);
+  assert.equal(charts.length, 3);
+  for (const { dayCount, cardCount, gridLines } of charts) {
+    assert.deepEqual([dayCount, cardCount, gridLines], [10, 24, [0, 6, 12, 18, 24]]);
+  }
+});
+
+test('FR11.5 every band has its name and place in words, and the counts of each day are text', () => {
+  const { bands, days, numbers } = view.describeChart(REVIEW, 1);
+  assert.deepEqual(bands.map(({ name }) => name), ['Done (bottom)', 'Being worked on (middle)', 'Waiting (top)']);
+  assert.equal(days[1], 'Day 2: 6 waiting, 3 being worked on, 2 done');
+  assert.deepEqual(numbers, {
+    title: 'Show the numbers',
+    titleForScreenReaders: ' for Round 2',
+    columns: ['Day', 'Waiting', 'Being worked on', 'Done'],
+    rows: [['1', '4', '4', '0'], ['2', '6', '3', '2'], ['3', '1', '0', '5']],
+  });
+});
+
+// ---- The review and the results screen ----
+
+function finishRound(game) {
+  engine.startDay(game.round);
+  while (!engine.isRoundOver(game.round)) engine.endDayOfGame(game);
+}
+
+function finishedGame() {
+  const game = engine.newGame(2);
+  do finishRound(game); while (engine.startNextRound(game).ok);
+  return game;
+}
+
+// Plays a whole game, and keeps what the review said after each round.
+function playWithReviews() {
+  const game = engine.newGame(2);
+  const reviews = [];
+  do {
+    finishRound(game);
+    reviews.push(view.describeReview(game));
+  } while (engine.startNextRound(game).ok);
+  return { game, reviews };
+}
+
+test('FR9.1 each review names its round, and its button says where it leads', () => {
+  const { reviews } = playWithReviews();
+  assert.deepEqual(reviews.map(({ title, leaveText }) => [title, leaveText]), [
+    ['Round 1 review: Push in batches', 'Go to Round 2'],
+    ['Round 2 review: Pull', 'Go to Round 3'],
+    ['Round 3 review: Pull with WIP limits', 'See how the rounds compare'],
+  ]);
+});
+
+test('FR9.2 a review shows the same figures and explanations as the results screen, up to its own round', () => {
+  const { game, reviews } = playWithReviews();
+  const final = view.describeComparison(game).figures;
+  assert.equal(final.rows.length, 5);
+  reviews.forEach(({ figures }, index) => {
+    assert.deepEqual(figures.rounds, final.rounds.slice(0, index + 1));
+    assert.deepEqual(figures.rows, final.rows.map((row) => ({ ...row, values: row.values.slice(0, index + 1) })));
+  });
+});
+
+test('FR9.3 FR10.4 each review shows its own pile-up and chart, and the results screen shows all three', () => {
+  const { game, reviews } = playWithReviews();
+  const { rounds } = view.describeComparison(game);
+  assert.deepEqual(rounds.map(({ name }) => name), ['Round 1: Push in batches', 'Round 2: Pull', 'Round 3: Pull with WIP limits']);
+  reviews.forEach(({ pileUp, chart }, index) => {
+    const review = game.reviews[index];
+    assert.deepEqual(pileUp, view.describePileUp(review.worstPileUp));
+    assert.deepEqual(chart, view.describeChart(review, index));
+    assert.deepEqual([rounds[index].pileUp, rounds[index].chart], [pileUp, chart]);
+  });
+  assert.equal(new Set(rounds.map(({ pileUp }) => JSON.stringify(pileUp))).size, 3);
+});
+
+test('FR10.4 on the results screen the cards are folded away, and each button says which round it is for', () => {
+  const { game } = playWithReviews();
+  assert.deepEqual(view.describeComparison(game).rounds.map(({ showCards }) => showCards), [1, 2, 3].map((round) => (
+    { title: 'Show the cards', titleForScreenReaders: ` for Round ${round}` }
+  )));
+});
+
+test('FR9.4 the questions for the group are the ones in docs/increments.md, word for word', () => {
+  const text = fs.readFileSync(path.join(__dirname, '..', 'docs', 'increments.md'), 'utf8').replaceAll('\r\n', '\n');
+  const [, increment] = text.split('## Increment 2: explain the result');
+  const agreed = [1, 2, 3].map((number) => {
+    const [, list] = increment.match(new RegExp(`- Round ${number}:\\n((?: {4}- .+\\n)+)`));
+    return list.trimEnd().split('\n').map((line) => line.replace('    - ', ''));
+  });
+  assert.deepEqual(agreed.map((questions) => questions.length), [3, 3, 3]);
+  assert.deepEqual(playWithReviews().reviews.map(({ questions }) => questions), agreed);
+});
+
+test('FR12.1 the numbers in the headline are the ones in the figures below it', () => {
+  const { headline, reason, figures } = view.describeComparison(finishedGame());
+  const [first, , third] = figures.rows.find(({ label }) => label === 'Average cycle time').values;
+  assert.deepEqual([first, third], ['7.9 days', '2.3 days']);
+  assert.equal(headline, 'Same team, same cards. In Round 3, a card took 2.3 days instead of 7.9.');
+  assert.match(reason, /^The team had about 2 cards in progress at once instead of 14, /);
 });

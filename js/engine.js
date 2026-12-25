@@ -102,6 +102,7 @@
       capacitySpent: 0,
       capacityTotal: Object.values(setup.dailyCapacity).flat().reduce((sum, points) => sum + points, 0),
       personDays: {},
+      days: [], // One record for each finished day. (FR8.1)
     };
     startPersonDays(round);
     return round;
@@ -445,9 +446,56 @@
   function endDay(round) {
     if (isRoundOver(round)) return refuse('round-over');
     for (const personId of peopleToPlayAutomatically(round)) playAutomatically(round, personId);
+    round.days.push(recordDay(round)); // Before the next day hands out cards that waited overnight.
     round.day += 1;
     if (!isRoundOver(round)) startDay(round);
     return { ok: true };
+  }
+
+  // ---- Remembering each day ----
+
+  // Where every card is now, and why the waiting ones wait. (FR8.1)
+  function recordDay(round) {
+    return {
+      day: round.day,
+      backlog: countCards(round, 'backlog'),
+      doing: round.cards.filter((card) => card.part === 'doing').length,
+      done: countCards(round, 'done'),
+      waiting: round.cards.filter((card) => card.part === 'ready').map((card) => (
+        { cardId: card.id, column: card.column, ...whyWaiting(round, card) }
+      )),
+    };
+  }
+
+  // The policy decides the possible reasons, never the round number. (FR10.2)
+  function whyWaiting(round, card) {
+    if (round.policy.assignment === 'push') {
+      const waitsFor = cardsHoldingUp(round, card).map((other) => other.id);
+      return { reason: waitsFor.length ? 'batch' : 'free', waitsFor };
+    }
+    return { reason: whyColumnIsFull(round, nextColumn(card.column)) ? 'full' : 'pull', waitsFor: [] };
+  }
+
+  // The most cards waiting in one column at the end of a day, or null if none ever waited. The first
+  // time counts, and then the column further left, because only a bigger pile replaces it. (FR8.2, FR8.3)
+  function findWorstPileUp(days) {
+    let worst = null;
+    for (const { day, waiting } of days) {
+      for (const column of WORKING_COLUMNS) {
+        const cards = waiting.filter((card) => card.column === column);
+        if (cards.length > (worst ? worst.cards.length : 0)) worst = { day, column, cards };
+      }
+    }
+    return worst;
+  }
+
+  // In progress is started and not done: worked on or waiting. (FR8.4)
+  function averageInProgress(days) {
+    return average(days.map(({ doing, waiting }) => doing + waiting.length));
+  }
+
+  function reviewRound({ days }) {
+    return { days, worstPileUp: findWorstPileUp(days), averageInProgress: averageInProgress(days) };
   }
 
   // ---- Results ----
@@ -477,14 +525,18 @@
       seed,
       roundIndex: 0,
       results: [],
+      reviews: [],
       round: createRound(ROUND_POLICIES[0], drawSetup(seed)),
     };
   }
 
-  // Ends the day, and keeps the result when that was the last day of the round. (FR7.1)
+  // Ends the day, and keeps the result and the review when that was the last day of the round. (FR7.1, FR9.3)
   function endDayOfGame(game) {
     const result = endDay(game.round);
-    if (result.ok && isRoundOver(game.round)) game.results.push(summariseRound(game.round));
+    if (result.ok && isRoundOver(game.round)) {
+      game.results.push(summariseRound(game.round));
+      game.reviews.push(reviewRound(game.round));
+    }
     return result;
   }
 
@@ -526,6 +578,8 @@
     nextAutomaticAction,
     isRoundOver,
     endDay,
+    findWorstPileUp,
+    averageInProgress,
     summariseRound,
     newGame,
     endDayOfGame,

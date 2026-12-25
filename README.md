@@ -10,7 +10,9 @@ You run a team of four: an analyst, two developers and a tester. You play three 
 2. **Pull:** people choose their own work and can start as much as they like.
 3. **Pull with WIP limits:** each column only has room for a few cards.
 
-At the end, you compare the rounds: cards delivered, how long each card took, how busy everyone was, and how much was left unfinished.
+After each round, a short review shows its figures, its worst pile-up and a chart of where the cards were each day. It also has questions for a group to discuss.
+
+At the end, you compare the rounds. A headline says how much faster or slower the cards moved, followed by the figures, the pile-ups and the charts of all three rounds.
 
 ## Play
 
@@ -57,7 +59,12 @@ node --test "tests/*.test.js"
 
 ## Status
 
-The first increment is finished: a whole game for one person. Playing together on several computers is not built yet.
+Two increments are finished:
+
+1. A whole game for one person.
+2. Reviews, pile-ups and charts that explain the result.
+
+Playing together on several computers is not built yet.
 
 ## Licence
 

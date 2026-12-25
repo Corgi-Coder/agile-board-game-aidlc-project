@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockups: explain the result</title>
+<!-- A copy of the game styles of 2026-12-24, so this page opens anywhere. -->
+<style>
+/* The look of the board game. Fonts come from the computer itself, never from the internet. (NFR6) */
+
+:root {
+  --ink: #1d2733;
+  --ink-soft: #46535f;
+  --page: #eef1f4;
+  --surface: #ffffff;
+  --line: #c3ccd5;
+  --main: #1f5f8b;
+  --main-dark: #17486a;
+  --main-pale: #e3eff8;
+  --waiting: #fdf3dc;
+  --waiting-stripe: #f8e6bd;
+  --waiting-line: #96690a;
+  --allowed: #1b7a3d;
+  --refused: #a3281f;
+  --refused-pale: #fdecea;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.35 "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+h1, h2, h3, h4, p, ul {
+  margin: 0;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---- Top bar and buttons ---- */
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 16px;
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.top-bar h1 {
+  font-size: 16px;
+}
+
+.round-name {
+  margin-left: auto;
+}
+
+.day {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.button {
+  padding: 6px 14px;
+  border: 1px solid var(--main);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--main-dark);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--main-pale);
+}
+
+.button-main {
+  background: var(--main);
+  color: #ffffff;
+}
+
+.button-main:hover {
+  background: var(--main-dark);
+}
+
+.button:disabled {
+  border-color: var(--line);
+  background: var(--page);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.top-bar :focus-visible {
+  outline-color: #ffffff;
+}
+
+/* ---- Introduction and end screen ---- */
+
+.panel {
+  max-width: 680px;
+  margin: 48px auto;
+  padding: 28px 32px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 16px;
+}
+
+.panel-wide {
+  max-width: 980px;
+}
+
+.panel h2 {
+  margin-bottom: 12px;
+  font-size: 24px;
+}
+
+.panel h2:focus {
+  outline: none;
+}
+
+.panel h3 {
+  margin: 20px 0 6px;
+  font-size: 16px;
+}
+
+.panel li {
+  margin: 4px 0 4px 20px;
+}
+
+.panel .button {
+  margin-top: 22px;
+  padding: 10px 20px;
+}
+
+.intro-text {
+  font-size: 18px;
+}
+
+.intro-reason {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-left: 5px solid var(--main);
+  background: var(--main-pale);
+}
+
+.results {
+  width: 100%;
+  margin-top: 18px;
+  border-collapse: collapse;
+}
+
+.results th, .results td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.results tbody td {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.results tbody th {
+  white-space: nowrap; /* Keeps the "?" beside its label. */
+}
+
+.hint {
+  display: block;
+  white-space: normal;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* The "?" beside each figure, and its explanation. (FR7.1) */
+.explain {
+  position: relative;
+  margin-left: 6px;
+}
+
+.explain-button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--main);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--main);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: help;
+}
+
+.explain-text {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 100%;
+  width: 290px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 400;
+  white-space: normal;
+  transform: translateY(-50%);
+  visibility: hidden;
+}
+
+.explain:hover .explain-text, .explain-button:focus + .explain-text {
+  visibility: visible;
+}
+
+.explain.explain-closed .explain-text {
+  visibility: hidden;
+}
+
+/* ---- People and messages ---- */
+
+#board-screen {
+  padding: 8px 16px 12px;
+}
+
+.people {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.person {
+  display: grid;
+  grid-template-areas: "name name role" "turn capacity capacity" "switching switching switching";
+  grid-template-columns: auto 1fr auto;
+  gap: 0 8px;
+  padding: 5px 10px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.person:hover {
+  border-color: var(--main);
+}
+
+.person[aria-pressed="true"] {
+  border-color: var(--main-dark);
+  background: var(--main-pale);
+  box-shadow: inset 5px 0 0 var(--main-dark);
+}
+
+.person-name {
+  grid-area: name;
+}
+
+.person-role {
+  grid-area: role;
+}
+
+.person-turn {
+  grid-area: turn;
+}
+
+.person-name, .person-capacity {
+  font-weight: 700;
+}
+
+.person-role, .person-capacity {
+  text-align: right;
+}
+
+.person-role, .person-turn {
+  color: var(--ink-soft);
+}
+
+.person-capacity {
+  grid-area: capacity;
+  white-space: nowrap;
+}
+
+/* This line keeps its height when it is empty, so the board never jumps. */
+.person-switching {
+  grid-area: switching;
+  min-height: 1.35em;
+}
+
+.message-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.simulation {
+  display: flex;
+  flex-direction: column;
+  width: 176px;
+  padding: 3px 10px;
+  border: 1px solid var(--main);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.simulation label {
+  font-weight: 600;
+}
+
+.simulation input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--main);
+  cursor: pointer;
+}
+
+.simulation-on {
+  border-color: var(--waiting-line);
+  background: var(--waiting);
+}
+
+.message {
+  flex: 1;
+  min-height: 48px;
+  padding: 4px 12px;
+  border-left: 5px solid var(--main);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.message-refused {
+  border-left-color: var(--refused);
+  background: var(--refused-pale);
+}
+
+.message-refused p {
+  color: var(--refused);
+  font-weight: 700;
+}
+
+/* The options read as one line of text, which takes the least room. */
+.message-options ul, .message-options li {
+  display: inline;
+  margin-left: 6px;
+}
+
+.message-options li + li::before {
+  content: " or ";
+}
+
+.message-options li {
+  font-weight: 600;
+}
+
+/* ---- The board ---- */
+
+.board {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1.9fr) minmax(0, 1.9fr) minmax(0, 1fr) 168px;
+  gap: 8px;
+  min-height: calc(100vh - 202px);
+  user-select: none; /* A drag that misses a card should not select text. */
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #dde3e9;
+}
+
+.column-drop-target {
+  border-color: var(--main-dark);
+}
+
+/* Where the card being dragged can go. (FR2.5) */
+.column-can-drop {
+  border: 2px dashed var(--allowed);
+  background: #dcefe2;
+}
+
+.column-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 2px 4px;
+}
+
+.column-header h3 {
+  font-size: 15px;
+}
+
+.limit {
+  padding: 0 8px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  font-weight: 700;
+}
+
+.column-full .limit {
+  border-color: var(--refused);
+  background: var(--refused);
+  color: #ffffff;
+}
+
+.parts {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+}
+
+.part {
+  flex: 1;
+  min-width: 0;
+}
+
+.part + .part {
+  padding-left: 6px;
+  border-left: 2px dashed #9aa7b3;
+}
+
+.part h4 {
+  margin-bottom: 4px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.cards {
+  display: grid;
+  gap: 5px;
+  list-style: none;
+}
+
+.part-backlog .cards, .part-done .cards {
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+/* Two short lines per card, so that a pile of eight still fits a 720 pixel window. */
+.card-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 6px;
+}
+
+.card {
+  padding: 4px 7px;
+  border: 1px solid #8795a3;
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.card[draggable="true"] {
+  cursor: grab;
+}
+
+.card-title {
+  font-weight: 700;
+}
+
+.card-batch {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.card-backlog, .card-done {
+  padding: 3px 6px;
+  font-size: 12px;
+}
+
+/* Waiting cards look different in shape as well as colour, so a pile-up stands out. */
+.card-ready {
+  border: 2px dashed var(--waiting-line);
+  background: repeating-linear-gradient(135deg, var(--waiting) 0 8px, var(--waiting-stripe) 8px 16px);
+}
+
+.card-workable {
+  border-left: 5px solid var(--main);
+  cursor: pointer;
+}
+
+.card-action {
+  padding: 1px 10px;
+  border: 1px solid var(--main);
+  border-radius: 5px;
+  background: var(--main);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.card-action:hover {
+  background: var(--main-dark);
+}
+
+/* On a narrower window, or one that is zoomed in, the middle columns get the space. */
+@media (max-width: 1100px) {
+  /* Room for the longest message, so the board does not move when it appears. */
+  .message {
+    min-height: 66px;
+  }
+
+  .board {
+    min-height: calc(100vh - 220px);
+    grid-template-columns: 138px minmax(0, 2.1fr) minmax(0, 2.1fr) minmax(0, 1fr) 138px;
+    gap: 6px;
+  }
+
+  .person {
+    padding: 5px 8px;
+    font-size: 13px;
+    column-gap: 4px;
+  }
+
+  .column {
+    padding: 4px;
+  }
+
+  .part + .part {
+    padding-left: 4px;
+  }
+
+  .card {
+    padding: 3px 5px;
+    font-size: 12px;
+  }
+
+  .card-action {
+    padding: 0 6px;
+  }
+}
+
+/* ---- The simulation: whose turn it is, and what they do (FR3.12) ---- */
+
+.person-acting {
+  border-color: var(--waiting-line);
+  background: var(--waiting);
+  box-shadow: inset 5px 0 0 var(--waiting-line), 0 0 0 3px var(--waiting-stripe);
+}
+
+/* The buttons belong to the player, so they step aside while the simulation plays. */
+.simulating .card-action {
+  display: none;
+}
+
+.card {
+  position: relative;
+}
+
+.card-moving {
+  z-index: 2;
+}
+
+.card-acted-on {
+  z-index: 3;
+  outline: 3px solid var(--waiting-line);
+}
+
+.card-work {
+  animation: card-hit calc(var(--action-time) * 0.5);
+}
+
+/* Work coming off a card, like damage in a game. */
+.hit {
+  position: absolute;
+  top: -21px;
+  right: 2px;
+  color: var(--refused);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 0 3px #ffffff, 0 0 3px #ffffff, 0 0 5px #ffffff;
+  pointer-events: none;
+  animation: hit-rise var(--action-time) ease-out both;
+}
+
+@keyframes card-hit {
+  0%, 60% { background: #ffd9d4; }
+}
+
+@keyframes hit-rise {
+  0% { opacity: 0; transform: translateY(14px) scale(0.5); }
+  20% { opacity: 1; transform: translateY(0) scale(1.35); }
+  40% { transform: translateY(-2px) scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-16px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hit, .card-work {
+    animation: none;
+  }
+}
+
+/* The cards that match a refusal message. (FR5.4) */
+.card-highlighted {
+  outline: 4px solid var(--allowed);
+}
+</style>
+<!-- Everything new is below. -->
+<style>
+:root { --band-done: #1762a5; --band-doing: #3f97dd; --band-waiting: #b87a00; --band-waiting-pale: #f3d08a; }
+
+/* Mockup controls: not part of the game. */
+.mock-bar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 8px 16px; background: #fff7d6; border-bottom: 2px dashed #96690a; }
+.mock-bar button[aria-pressed="true"] { background: var(--main); color: #fff; }
+.mock-bar .button { padding: 4px 10px; }
+
+/* New on the review and results screens. */
+.panel-wide { margin: 24px auto; }
+.headline { font-size: 22px; font-weight: 700; line-height: 1.3; }
+.headline-reason { margin: 8px 0 14px; padding: 8px 12px; border-left: 5px solid var(--main); background: var(--main-pale); font-size: 18px; }
+.panel .section-title { margin: 26px 0 8px; font-size: 18px; }
+.results td.earlier { color: var(--ink-soft); font-weight: 400; }
+.results .this-round { background: var(--main-pale); }
+.results thead th { vertical-align: bottom; }
+.review-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+.review-pair .section-title { margin-top: 26px; }
+.round-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.round-columns h4 { margin-bottom: 4px; font-size: 15px; }
+.pile-summary { font-size: 15px; }
+.pile-cards { display: grid; gap: 5px; margin-top: 10px; list-style: none; }
+.panel .pile-cards li { margin: 0; }
+.pile-cards .card { display: flex; justify-content: space-between; gap: 8px; }
+.round-columns .pile-cards .card { font-size: 12.5px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 8px; font-size: 14px; list-style: none; }
+.panel .legend li { display: flex; align-items: center; gap: 6px; margin: 0; }
+.legend svg { flex: none; }
+.chart { display: block; width: 100%; height: auto; }
+.chart text { fill: var(--ink-soft); font-size: 12px; }
+.chart .mark-text { fill: var(--ink); font-weight: 700; }
+.numbers { margin-top: 6px; font-size: 14px; }
+.numbers summary { color: var(--main-dark); font-weight: 600; cursor: pointer; }
+.numbers table { width: 100%; border-collapse: collapse; }
+.numbers th, .numbers td { padding: 2px 6px; border-bottom: 1px solid var(--line); text-align: right; font-size: 13px; }
+.questions { margin-top: 12px; padding: 12px 16px; border-radius: 8px; background: var(--main-pale); font-size: 18px; }
+.panel .questions li { margin: 8px 0 8px 22px; }
+.review-buttons { display: flex; gap: 12px; }
+.variants th { width: 210px; }
+.panel .variants td { font-size: 16px; font-weight: 400; vertical-align: top; }
+</style>
+</head>
+<body>
+<div class="mock-bar" role="group" aria-label="Mockup controls">
+  <strong>Mockup, not the game.</strong>
+  <button type="button" class="button" data-screen="0">Review 1</button>
+  <button type="button" class="button" data-screen="1">Review 2</button>
+  <button type="button" class="button" data-screen="2">Review 3</button>
+  <button type="button" class="button" data-screen="results">Results</button>
+  <button type="button" class="button" data-screen="wording">Other headlines</button>
+</div>
+<header class="top-bar"><h1>Agile board game</h1><p class="round-name" id="round-name"></p><p class="day" id="day"></p><button type="button" class="button">New game</button></header>
+<main id="main"></main>
+<script>
+'use strict';
+const GAME = {"seed":2,"rounds":[{"days":[{"done":0,"doing":4,"waiting":4},{"done":0,"doing":4,"waiting":6},{"done":0,"doing":4,"waiting":8},{"done":0,"doing":4,"waiting":10},{"done":0,"doing":4,"waiting":11},{"done":2,"doing":4,"waiting":12},{"done":4,"doing":4,"waiting":12},{"done":5,"doing":4,"waiting":13},{"done":7,"doing":4,"waiting":13},{"done":11,"doing":4,"waiting":9}],"worst":{"day":8,"from":"Dev","to":"Test","cards":[{"id":7,"why":"free","batch":[]},{"id":8,"why":"free","batch":[]},{"id":9,"why":"free","batch":[]},{"id":10,"why":"free","batch":[]},{"id":11,"why":"free","batch":[]},{"id":12,"why":"free","batch":[]},{"id":13,"why":"batch","batch":[15,16]},{"id":14,"why":"batch","batch":[15,16]}]},"inProgress":13.8},{"days":[{"done":1,"doing":2,"waiting":1},{"done":2,"doing":4,"waiting":2},{"done":2,"doing":3,"waiting":4},{"done":4,"doing":2,"waiting":5},{"done":6,"doing":4,"waiting":3},{"done":9,"doing":4,"waiting":3},{"done":10,"doing":4,"waiting":5},{"done":10,"doing":3,"waiting":8},{"done":12,"doing":3,"waiting":8},{"done":14,"doing":3,"waiting":7}],"worst":{"day":7,"from":"Analysis","to":"Dev","cards":[{"id":14,"why":"pull","batch":[]},{"id":15,"why":"pull","batch":[]},{"id":16,"why":"pull","batch":[]},{"id":17,"why":"pull","batch":[]},{"id":18,"why":"pull","batch":[]}]},"inProgress":7.8},{"days":[{"done":1,"doing":2,"waiting":1},{"done":2,"doing":2,"waiting":0},{"done":4,"doing":2,"waiting":1},{"done":5,"doing":3,"waiting":0},{"done":8,"doing":1,"waiting":0},{"done":9,"doing":3,"waiting":0},{"done":12,"doing":0,"waiting":2},{"done":13,"doing":3,"waiting":0},{"done":15,"doing":1,"waiting":0},{"done":16,"doing":3,"waiting":0}],"worst":{"day":7,"from":"Analysis","to":"Dev","cards":[{"id":13,"why":"pull","batch":[]},{"id":14,"why":"pull","batch":[]}]},"inProgress":2.4}],"table":{"rounds":["Round 1: Push in batches","Round 2: Pull","Round 3: Pull with WIP limits"],"rows":[{"label":"Cards delivered","hint":"More is better","explanation":"In a coffee shop: coffees handed to customers. Nobody benefits until then.","values":["11","14","16"]},{"label":"Average cycle time","hint":"From start to done. Shorter is better","explanation":"In a coffee shop: how long a coffee takes, from starting it to handing it over.","values":["7.9 days","4.2 days","2.3 days"]},{"label":"Percent busy","hint":"Share of the team's capacity spent on cards","explanation":"In a coffee shop: how much of the shift the staff spent making drinks. Being busy does not mean customers get served.","values":["100%","99%","98%"]},{"label":"Started but not finished","hint":"Fewer is better","explanation":"In a coffee shop: half-made drinks on the counter. The effort is spent, but nobody has a coffee.","values":["13 cards","10 cards","3 cards"]},{"label":"Average age of unfinished cards","hint":"Days since they were started","explanation":"In a coffee shop: how long half-made drinks have been sitting on the counter.","values":["4.8 days","3.3 days","1 day"]}]},"results":[{"delivered":11,"averageCycleTime":7.909090909090909,"unfinished":13,"averageAge":4.769230769230769,"percentBusy":100},{"delivered":14,"averageCycleTime":4.214285714285714,"unfinished":10,"averageAge":3.3,"percentBusy":98.74476987447699},{"delivered":16,"averageCycleTime":2.3125,"unfinished":3,"averageAge":1,"percentBusy":97.90794979079497}]}; // One real automatic game, played by the current engine.
+const NAMES = ['Push in batches', 'Pull', 'Pull with WIP limits'];
+const DECK = 24;
+const QUESTIONS = [
+  ['Everyone was busy. So why did so little get finished?', 'Pick a card that waited. What was it waiting for?', 'Where have you seen this at work?'],
+  ['What changed when people chose their own work?', 'Where did cards still pile up, and why there?', 'If you could change one rule for the next round, what would it be?'],
+  ['What did you do when a column was full?', 'How did it feel to stop starting new work?', 'What limit could your own team try next week, and what might get in the way?'],
+];
+const count = (n) => `${n} card${n === 1 ? '' : 's'}`;
+const list = (ids) => (ids.length === 1 ? `card ${ids[0]}` : `cards ${ids.slice(0, -1).join(', ')} and ${ids.at(-1)}`);
+
+function pileSummary({ day, from, to, cards }) {
+  const n = (why) => cards.filter((card) => card.why === why).length;
+  const phrases = [['free', 'for someone to be free'], ['batch', `for the rest of ${n('batch') === 1 ? 'its' : 'their'} batch`], ['full', `because ${to} was full`], ['pull', `to be pulled into ${to}`]]
+    .filter(([why]) => n(why));
+  const all = cards.length === 1 ? 'It waited' : cards.length === 2 ? 'Both waited' : 'All of them waited';
+  const reasons = phrases.length === 1 ? `${all} ${phrases[0][1]}.`
+    : `${phrases.map(([why, text], i) => `${n(why)}${i ? '' : ' waited'} ${text}`).join(' and ')}.`;
+  return `Day ${day}: ${count(cards.length)} finished in ${from}, waiting for ${to}. ${reasons}`;
+}
+const cardReason = (card, to) => ({ batch: `Waited for ${list(card.batch)}`, free: 'Waited for someone to be free', full: `${to} was full`, pull: `Waited to be pulled into ${to}` }[card.why]);
+
+function pile({ worst }) {
+  if (!worst) return '<p class="pile-summary">No card was waiting at the end of any day.</p>';
+  return `<p class="pile-summary">${pileSummary(worst)}</p><ul class="pile-cards">${worst.cards.map((card) => (
+    `<li class="card card-ready"><span class="card-title">Card ${card.id}</span><span>${cardReason(card, worst.to)}</span></li>`)).join('')}</ul>`;
+}
+
+// ---- The flow chart ----
+let chartId = 0;
+function chart({ days, worst }, width, number) {
+  const id = `stripes-${chartId += 1}`;
+  const height = 230, left = 24, right = 10, top = 24, bottom = 34;
+  const x = (day) => left + ((day - 1) / 9) * (width - left - right);
+  const y = (cards) => top + (1 - cards / DECK) * (height - top - bottom);
+  const band = (low, high, fill) => `<path fill="${fill}" d="M${days.map((d, i) => `${x(i + 1)},${y(high(d))}`).join('L')}L${days.map((d, i) => `${x(i + 1)},${y(low(d))}`).reverse().join('L')}Z"/>`;
+  const edge = (high) => `<path fill="none" stroke="#fff" stroke-width="2" d="M${days.map((d, i) => `${x(i + 1)},${y(high(d))}`).join('L')}"/>`;
+  const done = (d) => d.done, doing = (d) => d.done + d.doing, all = (d) => d.done + d.doing + d.waiting;
+  const mark = worst && (() => {
+    const at = x(worst.day), side = worst.day <= 3 ? 'start' : worst.day >= 8 ? 'end' : 'middle';
+    return `<path stroke="#fff" stroke-width="4.5" d="M${at},${top}V${y(0)}"/><path stroke="#1d2733" stroke-width="1.5" stroke-dasharray="6 4" d="M${at},${top}V${y(0)}"/><text class="mark-text" x="${at}" y="${top - 9}" text-anchor="${side}">Worst pile-up: day ${worst.day}</text>`;
+  })();
+  const step = (width - left - right) / 9;
+  return `<svg class="chart" viewBox="0 0 ${width} ${height}" aria-hidden="true">
+    <defs><pattern id="${id}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--band-waiting)"/><rect width="3" height="8" fill="var(--band-waiting-pale)"/></pattern></defs>
+    ${[0, 6, 12, 18, 24].map((n) => `<path stroke="#c3ccd5" d="M${left},${y(n)}H${width - right}"/><text x="${left - 6}" y="${y(n) + 4}" text-anchor="end">${n}</text>`).join('')}
+    ${band(() => 0, done, 'var(--band-done)')}${band(done, doing, 'var(--band-doing)')}${band(doing, all, `url(#${id})`)}
+    ${edge(done)}${edge(doing)}${mark || ''}
+    ${days.map((_, i) => `<text x="${x(i + 1)}" y="${y(0) + 15}" text-anchor="middle">${i + 1}</text>`).join('')}
+    <text x="${(left + width - right) / 2}" y="${height - 3}" text-anchor="middle">End of day</text>
+    ${days.map((d, i) => `<rect x="${x(i + 1) - step / 2}" y="${top}" width="${step}" height="${y(0) - top}" fill="transparent"><title>Day ${i + 1}: ${d.waiting} waiting, ${d.doing} being worked on, ${d.done} done</title></rect>`).join('')}
+  </svg>
+  <details class="numbers"><summary>Show the numbers<span class="visually-hidden"> for Round ${number}</span></summary><table><thead><tr><th>Day</th><th>Waiting</th><th>Being worked on</th><th>Done</th></tr></thead>
+  <tbody>${days.map((d, i) => `<tr><th>${i + 1}</th><td>${d.waiting}</td><td>${d.doing}</td><td>${d.done}</td></tr>`).join('')}</tbody></table></details>`;
+}
+function legend() {
+  const swatch = (fill) => `<svg width="18" height="14" aria-hidden="true"><defs><pattern id="legend-stripes" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--band-waiting)"/><rect width="3" height="8" fill="var(--band-waiting-pale)"/></pattern></defs><rect width="18" height="14" rx="2" fill="${fill}"/></svg>`;
+  return `<ul class="legend"><li>${swatch('url(#legend-stripes)')}Waiting (top)</li><li>${swatch('var(--band-doing)')}Being worked on (middle)</li><li>${swatch('var(--band-done)')}Done (bottom)</li></ul>`;
+}
+
+// ---- The screens ----
+function table(shown, current) {
+  const cell = (i) => (current === undefined ? '' : i === current ? 'this-round' : 'earlier');
+  return `<table class="results"><thead><tr><td></td>${shown.map((i) => `<th scope="col" class="${i === current ? 'this-round' : ''}">Round ${i + 1}: ${NAMES[i]}</th>`).join('')}</tr></thead><tbody>${GAME.table.rows.map((row) => (
+    `<tr><th scope="row">${row.label}<span class="explain"><button type="button" class="explain-button" aria-label="What is ${row.label}?">?</button><span class="explain-text">${row.explanation}</span></span><span class="hint">${row.hint}</span></th>${shown.map((i) => `<td class="${cell(i)}">${row.values[i]}</td>`).join('')}</tr>`)).join('')}</tbody></table>`;
+}
+function review(i) {
+  const shown = [0, 1, 2].slice(0, i + 1);
+  const next = i < 2 ? `Go to Round ${i + 2}` : 'See how the rounds compare';
+  return `<section class="panel panel-wide"><h2>Round ${i + 1} review: ${NAMES[i]}</h2>${table(shown, i)}
+  <div class="review-pair"><div><h3 class="section-title">The worst pile-up</h3>${pile(GAME.rounds[i])}</div>
+  <div><h3 class="section-title">Where the cards were, day by day</h3>${legend()}${chart(GAME.rounds[i], 410, i + 1)}</div></div>
+  <div class="review-buttons"><button type="button" class="button" id="ask" aria-expanded="false">Show questions for the group</button><button type="button" class="button button-main">${next}</button></div>
+  <div class="questions" id="questions" hidden><ul>${QUESTIONS[i].map((q) => `<li>${q}</li>`).join('')}</ul></div></section>`;
+}
+function results() {
+  const columns = (draw) => `<div class="round-columns">${GAME.rounds.map((round, i) => `<div><h4>Round ${i + 1}: ${NAMES[i]}</h4>${draw(round, i + 1)}</div>`).join('')}</div>`;
+  return `<section class="panel panel-wide"><h2>How the three rounds compare</h2>
+  <p class="headline">Same team, same cards. In Round 3, a card took 2.3 days instead of 7.9.</p>
+  <p class="headline-reason">The team had about 2 cards in progress at once instead of 14, so less sat waiting. The worst pile-up was 2 cards, down from 8.</p>
+  ${table([0, 1, 2])}
+  <h3 class="section-title">The worst pile-up in each round</h3>${columns(pile)}
+  <h3 class="section-title">Where the cards were, day by day</h3>${legend()}${columns((round, number) => chart(round, 280, number))}
+  <button type="button" class="button button-main">Play a new game</button></section>`;
+}
+function wording() {
+  const rows = [
+    ['Round 3 won, and both reasons show', 'Same team, same cards. In Round 3, a card took 2.3 days instead of 7.9.', 'The team had about 2 cards in progress at once instead of 14, so less sat waiting. The worst pile-up was 2 cards, down from 8.'],
+    ['Won, but the pile-up was no smaller', 'Same team, same cards. In Round 3, a card took 3.1 days instead of 4.2.', 'The team had about 4 cards in progress at once instead of 7.'],
+    ['Won, but as much was in progress', 'Same team, same cards. In Round 3, a card took 3.1 days instead of 4.2.', 'Less sat waiting: the worst pile-up was 2 cards, down from 5.'],
+    ['Won, and nothing waited in Round 3', 'Same team, same cards. In Round 3, a card took 2.3 days instead of 7.9.', 'The team had about 2 cards in progress at once instead of 14, so less sat waiting. The worst pile-up in Round 1 was 8 cards. In Round 3, nothing piled up.'],
+    ['Won, but neither reason shows', 'Same team, same cards. In Round 3, a card took 3.8 days instead of 4.2.', 'This time, no fewer cards were in progress and the worst pile-up was no smaller.'],
+    ['The same', 'In this game, a card took as long in Round 3 as in Round 1: 4.2 days.', ''],
+    ['Round 3 was slower', 'In this game, a card took longer in Round 3 than in Round 1: 5 days instead of 4.2.', ''],
+    ['No card finished in Round 1', 'No card was finished in Round 1, so there is no time per card to compare. In Round 3, a card took 2.3 days.', ''],
+    ['No card finished in Round 3', 'No card was finished in Round 3, so there is no time per card to compare. In Round 1, a card took 7.9 days.', ''],
+    ['No card finished in either', 'No card was finished in Round 1 or Round 3, so there is no time per card to compare.', ''],
+  ];
+  return `<section class="panel panel-wide"><h2>What the results screen says when a game turns out differently</h2><p>The first row is the usual one. The numbers in the other rows are made up. When the headline does not say "Same team, same cards", this follows it: "The cards, the people and their daily capacity were the same in every round. Only the way of working changed."</p>
+  <table class="results variants"><tbody>${rows.map(([when, first, reason]) => `<tr><th scope="row">${when}</th><td><strong>${first}</strong>${reason ? `<br>${reason}` : ''}</td></tr>`).join('')}</tbody></table></section>`;
+}
+function show(screen) {
+  const isRound = screen.length === 1;
+  document.getElementById('main').innerHTML = isRound ? review(Number(screen)) : screen === 'results' ? results() : wording();
+  document.getElementById('round-name').textContent = isRound ? `Round ${Number(screen) + 1} of 3: ${NAMES[screen]}` : '';
+  document.getElementById('day').textContent = isRound ? 'Round over' : '';
+  document.querySelectorAll('[data-screen]').forEach((button) => button.setAttribute('aria-pressed', button.dataset.screen === screen));
+  const ask = document.getElementById('ask');
+  if (ask) ask.addEventListener('click', () => {
+    const box = document.getElementById('questions');
+    box.hidden = !box.hidden;
+    ask.setAttribute('aria-expanded', !box.hidden);
+    ask.textContent = box.hidden ? 'Show questions for the group' : 'Hide the questions';
+  });
+  current = screen;
+}
+let current = '0';
+document.querySelectorAll('[data-screen]').forEach((button) => button.addEventListener('click', () => { show(button.dataset.screen); window.scrollTo(0, 0); }));
+show(['0', '1', '2', 'results', 'wording'].includes(location.hash.slice(1)) ? location.hash.slice(1) : '0');
+</script>
+</body>
+</html>

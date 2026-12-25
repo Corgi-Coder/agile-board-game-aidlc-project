@@ -6,5 +6,13 @@
     "scope": "poc",
     "status": "complete",
     "request": "2d37650a"
+  },
+  {
+    "uuid": "01a2ab41-8177-7d34-a202-f0ca9c9445a6",
+    "slug": "explain-the-result",
+    "dirName": "261225-explain-the-result",
+    "scope": "bugfix",
+    "status": "complete",
+    "request": "e53f4a4e"
   }
 ]

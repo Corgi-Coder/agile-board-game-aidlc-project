@@ -5,7 +5,8 @@
 
   const engine = window.BoardGameEngine;
   const view = window.BoardGameView;
-  const SCREENS = ['intro-screen', 'board-screen', 'results-screen'];
+  const SCREENS = ['intro-screen', 'board-screen', 'review-screen', 'results-screen'];
+  const CHART = { height: 230, left: 24, right: 10, top: 24, bottom: 34 }; // The space around the bands.
 
   let game = null;
   let playingAs = engine.TEAM[0].id;
@@ -31,8 +32,21 @@
   function showScreen(shownId) {
     for (const id of SCREENS) byId(id).hidden = id !== shownId;
     const progress = view.describeProgress(game);
+    const days = { 'board-screen': progress.day, 'review-screen': 'Round over' };
     byId('round-name').textContent = shownId === 'results-screen' ? '' : progress.round;
-    byId('day').textContent = shownId === 'board-screen' ? progress.day : '';
+    byId('day').textContent = days[shownId] || '';
+  }
+
+  // A new screen starts at the top, with the focus on its title.
+  function focusTitle(id) {
+    byId(id).focus();
+    window.scrollTo(0, 0);
+  }
+
+  // Text that some games or rounds do not have. Its element is hidden then.
+  function setOptionalText(id, text) {
+    byId(id).textContent = text || '';
+    byId(id).hidden = !text;
   }
 
   // (FR1.5)
@@ -40,10 +54,9 @@
     const { title, text, reason } = view.describeIntroduction(game);
     byId('intro-title').textContent = title;
     byId('intro-text').textContent = text;
-    byId('intro-reason').textContent = reason || '';
-    byId('intro-reason').hidden = !reason; // (FR4.5)
+    setOptionalText('intro-reason', reason); // (FR4.5)
     showScreen('intro-screen');
-    byId('intro-title').focus();
+    focusTitle('intro-title');
   }
 
   function showBoard() {
@@ -63,21 +76,71 @@
     if (element && element !== document.activeElement) element.focus();
   }
 
-  // (FR7.1)
+  // The round just played, before going on. (FR9.1, FR9.2, FR9.3)
+  function showReview() {
+    const { title, figures, pileUp, chart, questions, leaveText } = view.describeReview(game);
+    byId('review-title').textContent = title;
+    drawFigures('review', figures, 'review-explanation', game.roundIndex);
+    byId('review-pile-up').replaceChildren(...createPileSummary(pileUp), ...createPileCards(pileUp));
+    byId('review-legend').replaceChildren(...createLegend(chart));
+    byId('review-chart').replaceChildren(...createChart(chart, 410, 'review-numbers'));
+    byId('questions-list').replaceChildren(...questions.map((question) => createElement('li', { text: question })));
+    byId('leave-review').textContent = leaveText;
+    showQuestions(false);
+    showScreen('review-screen');
+    focusTitle('review-title');
+  }
+
+  // Hidden every time a review opens. (FR9.4)
+  function showQuestions(areShown) {
+    byId('questions').hidden = !areShown;
+    byId('toggle-questions').setAttribute('aria-expanded', String(areShown));
+    byId('toggle-questions').textContent = areShown ? 'Hide the questions' : 'Show questions for the group';
+  }
+
+  // The headline, the reason, and then what shows it. (FR7.1, FR12.4)
   function showResults() {
-    const { rounds, rows } = view.describeResults(game.results);
-    byId('results-head').replaceChildren(
-      createElement('td'),
-      ...rounds.map((round) => createHeading(round, 'col')),
-    );
-    byId('results-body').replaceChildren(...rows.map(({ label, hint, explanation, values }, index) => {
-      const heading = createHeading(label, 'row');
-      heading.append(createExplanation(label, explanation, `explanation-${index + 1}`));
-      heading.append(createElement('span', { className: 'hint', text: hint }));
-      return createElement('tr', {}, [heading, ...values.map((value) => createElement('td', { text: value }))]);
-    }));
+    const { headline, reason, note, figures, rounds } = view.describeComparison(game);
+    byId('results-headline').textContent = headline;
+    setOptionalText('results-reason', reason);
+    setOptionalText('results-note', note);
+    drawFigures('results', figures, 'explanation');
+    byId('results-pile-ups').replaceChildren(...rounds.map(({ name, pileUp, showCards }, index) => (
+      createRoundColumn(name, [
+        ...createPileSummary(pileUp),
+        ...(pileUp.cards.length ? [createFold(showCards, `results-cards-${index + 1}`, createPileCards(pileUp))] : []),
+      ])
+    )));
+    byId('results-legend').replaceChildren(...createLegend(rounds[0].chart));
+    byId('results-charts').replaceChildren(...rounds.map(({ name, chart }, index) => (
+      createRoundColumn(name, createChart(chart, 280, `results-numbers-${index + 1}`))
+    )));
     showScreen('results-screen');
-    byId('results-title').focus();
+    focusTitle('results-title');
+  }
+
+  function createRoundColumn(name, children) {
+    return createElement('div', {}, [createElement('h4', { text: name }), ...children]);
+  }
+
+  // The five figures, for the rounds played so far. With a current round, that one stands out. (FR7.1, FR9.2)
+  function drawFigures(tableName, { rounds, rows }, explanationId, currentIndex = null) {
+    const classFor = (index) => {
+      if (currentIndex === null) return '';
+      return index === currentIndex ? 'this-round' : 'earlier-round';
+    };
+    byId(`${tableName}-head`).replaceChildren(createElement('td'), ...rounds.map((round, index) => {
+      const heading = createHeading(round, 'col');
+      heading.className = classFor(index);
+      return heading;
+    }));
+    byId(`${tableName}-body`).replaceChildren(...rows.map(({ label, hint, explanation, values }, rowIndex) => {
+      const heading = createHeading(label, 'row');
+      heading.append(createExplanation(label, explanation, `${explanationId}-${rowIndex + 1}`));
+      heading.append(createElement('span', { className: 'hint', text: hint }));
+      const cells = values.map((value, index) => createElement('td', { className: classFor(index), text: value }));
+      return createElement('tr', {}, [heading, ...cells]);
+    }));
   }
 
   // A "?" that explains a figure while it is pointed at, focused or clicked. Escape closes it. (FR7.1)
@@ -102,6 +165,126 @@
     const heading = createElement('th', { text });
     heading.scope = scope;
     return heading;
+  }
+
+  // ---- Pile-ups and flow charts ----
+
+  // (FR10.1, FR10.3)
+  function createPileSummary({ summary, details }) {
+    return [
+      createElement('p', { className: 'pile-summary', text: summary }),
+      ...(details ? [createElement('p', { className: 'pile-details', text: details })] : []),
+    ];
+  }
+
+  // The cards that waited, looking as they do on the board. (FR10.2)
+  function createPileCards({ cards }) {
+    const items = cards.map(({ title, reason }) => createElement('li', { className: 'card card-ready' }, [
+      createElement('span', { className: 'card-title', text: title }),
+      createElement('span', { text: reason }),
+    ]));
+    return items.length ? [createElement('ul', { className: 'pile-cards' }, items)] : [];
+  }
+
+  // Closed until it is asked for. Screen readers also hear which round it is for.
+  function createFold({ title, titleForScreenReaders }, testId, children) {
+    return createElement('details', { className: 'fold' }, [
+      createElement('summary', { text: title, testId }, [
+        createElement('span', { className: 'visually-hidden', text: titleForScreenReaders }),
+      ]),
+      ...children,
+    ]);
+  }
+
+  // The namespace comes from a drawing that is already in the page.
+  function createSvg(tag, attributes = {}, text = '') {
+    const element = document.createElementNS(byId('chart-patterns').namespaceURI, tag);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    element.textContent = text;
+    return element;
+  }
+
+  // Waiting is striped, so that the bands can be told apart without colour. (FR11.5)
+  function createBandShape(tag, bandId, attributes) {
+    const shape = createSvg(tag, { class: `band-${bandId}`, ...attributes });
+    if (bandId === 'waiting') shape.setAttribute('fill', 'url(#waiting-stripes)');
+    return shape;
+  }
+
+  // The names of the bands, in the order in which they are seen: from the top down. (FR11.5)
+  function createLegend({ bands }) {
+    return [...bands].reverse().map(({ id, name }) => {
+      const swatch = createSvg('svg', { width: 18, height: 14, 'aria-hidden': 'true' });
+      swatch.append(createBandShape('rect', id, { width: 18, height: 14, rx: 2 }));
+      return createElement('li', {}, [swatch, createElement('span', { text: name })]);
+    });
+  }
+
+  // The drawing, and the same numbers as a table for those who cannot see it. (FR11.5)
+  function createChart(chart, width, testId) {
+    return [drawChart(chart, width), createNumbers(chart.numbers, testId)];
+  }
+
+  // (FR11.1, FR11.3)
+  function drawChart(chart, width) {
+    const { height, left, right, top, bottom } = CHART;
+    const dayWidth = (width - left - right) / (chart.dayCount - 1);
+    const x = (day) => left + (day - 1) * dayWidth;
+    const y = (cards) => top + (1 - cards / chart.cardCount) * (height - top - bottom);
+    const pointsAt = (counts) => counts.map((count, index) => `${x(index + 1)},${y(count)}`);
+    const drawing = createSvg('svg', { class: 'chart', viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
+    drawing.append(
+      ...chart.gridLines.flatMap((cards) => [
+        createSvg('path', { class: 'chart-grid', d: `M${left},${y(cards)}H${width - right}` }),
+        createSvg('text', { x: left - 6, y: y(cards) + 4, 'text-anchor': 'end' }, cards),
+      ]),
+      ...chart.bands.map(({ id, from, to }) => createBandShape('path', id, {
+        d: `M${[...pointsAt(to), ...pointsAt(from).reverse()].join('L')}Z`,
+      })),
+      ...chart.bands.slice(0, -1).map(({ to }) => (
+        createSvg('path', { class: 'chart-edge', d: `M${pointsAt(to).join('L')}` })
+      )),
+      ...(chart.mark ? createMark(chart.mark, x(chart.mark.day), y(0)) : []),
+      ...chart.days.map((_, index) => (
+        createSvg('text', { x: x(index + 1), y: y(0) + 15, 'text-anchor': 'middle' }, index + 1)
+      )),
+      createSvg('text', { x: (left + width - right) / 2, y: height - 3, 'text-anchor': 'middle' }, 'End of day'),
+      ...chart.days.map((text, index) => createDayLabel(text, {
+        x: x(index + 1) - dayWidth / 2, y: top, width: dayWidth, height: y(0) - top,
+      })),
+    );
+    return drawing;
+  }
+
+  // The day of the worst pile-up. (FR11.2)
+  function createMark({ text, align }, x, bottom) {
+    const line = `M${x},${CHART.top}V${bottom}`;
+    return [
+      createSvg('path', { class: 'chart-mark-edge', d: line }),
+      createSvg('path', { class: 'chart-mark', d: line }),
+      createSvg('text', { class: 'chart-mark-text', x, y: CHART.top - 9, 'text-anchor': align }, text),
+    ];
+  }
+
+  // An unseen area that shows a day's counts while it is pointed at.
+  function createDayLabel(text, place) {
+    const area = createSvg('rect', { fill: 'transparent', ...place });
+    area.append(createSvg('title', {}, text));
+    return area;
+  }
+
+  function createNumbers({ columns, rows, ...titles }, testId) {
+    return createFold(titles, testId, [
+      createElement('table', { className: 'numbers' }, [
+        createElement('thead', {}, [
+          createElement('tr', {}, columns.map((column) => createHeading(column, 'col'))),
+        ]),
+        createElement('tbody', {}, rows.map(([day, ...counts]) => createElement('tr', {}, [
+          createHeading(day, 'row'),
+          ...counts.map((count) => createElement('td', { text: count })),
+        ]))),
+      ]),
+    ]);
   }
 
   // ---- The board screen ----
@@ -152,7 +335,6 @@
     byId('simulation-controls').hidden = isOver;
     drawSimulation();
     byId('leave-board').hidden = !isOver;
-    byId('leave-board').textContent = isLastRound() ? 'See the results' : 'Go to the next round';
   }
 
   function isSimulating() {
@@ -175,10 +357,6 @@
   function drawSimulationSpeed() {
     byId('simulation-speed').textContent = chosenSpeed().name;
     byId('simulation').setAttribute('aria-valuetext', chosenSpeed().name);
-  }
-
-  function isLastRound() {
-    return game.roundIndex === engine.ROUND_POLICIES.length - 1;
   }
 
   // (FR2.1, FR4.5)
@@ -379,8 +557,13 @@
 
   // ---- Cards that slide to their new place (FR3.12) ----
 
+  // Only the board: the cards of a pile-up on the review screen never move.
+  function findCardsOnBoard() {
+    return [...byId('board').querySelectorAll('.card')];
+  }
+
   function findCardPlaces() {
-    return new Map([...document.querySelectorAll('.card')].map((card) => {
+    return new Map(findCardsOnBoard().map((card) => {
       const { left, top } = card.getBoundingClientRect();
       return [card.dataset.testid, { left, top, list: card.parentElement.dataset.testid }];
     }));
@@ -391,7 +574,7 @@
   function slideCards(before, milliseconds) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const after = findCardPlaces();
-    for (const card of document.querySelectorAll('.card')) {
+    for (const card of findCardsOnBoard()) {
       const from = before.get(card.dataset.testid);
       const to = after.get(card.dataset.testid);
       if (from && from.list !== to.list) {
@@ -404,7 +587,8 @@
     }
   }
 
-  function leaveBoard() {
+  // On to the next round, or after the last one to the results. (FR9.1)
+  function leaveReview() {
     if (engine.startNextRound(game).ok) showIntroduction();
     else showResults();
   }
@@ -424,6 +608,8 @@
   byId('end-day').addEventListener('click', endDay);
   byId('simulation').addEventListener('input', changeSimulationSpeed);
   byId('simulation').addEventListener('change', startSimulation);
-  byId('leave-board').addEventListener('click', leaveBoard);
+  byId('leave-board').addEventListener('click', showReview);
+  byId('toggle-questions').addEventListener('click', () => showQuestions(byId('questions').hidden));
+  byId('leave-review').addEventListener('click', leaveReview);
   startNewGame();
 })();

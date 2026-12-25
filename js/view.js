@@ -106,8 +106,7 @@
     });
   }
 
-  function listCards(cards) {
-    const ids = cards.map((card) => card.id);
+  function listCards(ids) {
     if (ids.length === 1) return `card ${ids[0]}`;
     return `cards ${ids.slice(0, -1).join(', ')} and ${ids[ids.length - 1]}`;
   }
@@ -118,7 +117,7 @@
     if (engine.isRoundOver(round)) return `Waiting for ${next}`;
     if (round.policy.assignment !== 'push') return `Drag to ${next}`;
     const holdingUp = engine.cardsHoldingUp(round, card);
-    return `Waits for ${holdingUp.length ? listCards(holdingUp) : 'someone free'}`;
+    return `Waits for ${holdingUp.length ? listCards(holdingUp.map(({ id }) => id)) : 'someone free'}`;
   }
 
   function describeWorkOnCard(round, card) {
@@ -179,7 +178,7 @@
       if (card.column === 'backlog') return `${titleOf(card.id)} is waiting to be handed out.`;
       const holdingUp = engine.cardsHoldingUp(round, card);
       return holdingUp.length
-        ? `${titleOf(card.id)} is waiting for ${listCards(holdingUp)} to finish ${COLUMN_NAMES[card.column]}. `
+        ? `${titleOf(card.id)} is waiting for ${listCards(holdingUp.map(({ id }) => id))} to finish ${COLUMN_NAMES[card.column]}. `
           + 'A batch moves on together.'
         : `${titleOf(card.id)} is ready for ${next}. It is handed out as soon as someone is free.`;
     }
@@ -335,6 +334,194 @@
     };
   }
 
+  // ---- Pile-ups ----
+
+  // Why a card waited, short enough to read at a glance. (FR10.1, FR10.2)
+  function describeWaitReason(reason, next) {
+    switch (reason) {
+      case 'free': return 'nobody free';
+      case 'batch': return 'batch';
+      case 'full': return `${next} full`;
+      case 'pull': return 'nobody pulled';
+      default: throw new Error(`Unknown reason for waiting: ${reason}`);
+    }
+  }
+
+  // The same words on a card, with the cards of its batch that it waited for. (FR10.2)
+  function describeCardReason({ reason, waitsFor }, next) {
+    const words = describeWaitReason(reason, next);
+    const label = words[0].toUpperCase() + words.slice(1);
+    return reason === 'batch' ? `${label}: ${waitsFor.join(', ')}` : label;
+  }
+
+  // The day, then how many cards waited for each reason. (FR10.1)
+  function describePileDetails({ day, cards }, next) {
+    const counts = ['free', 'batch', 'full', 'pull']
+      .map((reason) => ({ reason, count: cards.filter((card) => card.reason === reason).length }))
+      .filter(({ count }) => count > 0)
+      .map(({ reason, count }) => `${count} ${describeWaitReason(reason, next)}`);
+    return [`Day ${day}`, ...counts].join(' \u00b7 ');
+  }
+
+  // A round's worst pile-up in words, also when nothing waited. (FR10.1, FR10.2, FR10.3)
+  function describePileUp(worstPileUp) {
+    if (!worstPileUp) return { summary: 'No card was waiting at the end of any day.', details: null, cards: [] };
+    const { column, cards } = worstPileUp;
+    const next = COLUMN_NAMES[engine.nextColumn(column)];
+    return {
+      summary: `${formatCount(cards.length, 'card')} stuck before ${next}`,
+      details: describePileDetails(worstPileUp, next),
+      cards: cards.map((card) => ({ title: titleOf(card.cardId), reason: describeCardReason(card, next) })),
+    };
+  }
+
+  // ---- The flow chart ----
+
+  // The words on the mark stay inside the chart: near a side, they go the other way. (FR11.2)
+  function describeMark({ day }) {
+    let align = 'middle';
+    if (day <= 3) align = 'start';
+    if (day > engine.ROUND_DAYS - 3) align = 'end';
+    return { day, text: `Worst pile-up: day ${day}`, align };
+  }
+
+  // Three bands from the bottom up, each from one number of cards to another on every day, on a
+  // scale that is the same for every round. The counts are there as text too. (FR11.1, FR11.3, FR11.5)
+  function describeChart({ days, worstPileUp }, roundIndex) {
+    const counts = days.map(({ day, done, doing, waiting }) => ({ day, done, doing, waiting: waiting.length }));
+    const doneTops = counts.map(({ done }) => done);
+    const doingTops = counts.map(({ done, doing }) => done + doing);
+    const waitingTops = counts.map(({ done, doing, waiting }) => done + doing + waiting);
+    const cardCount = engine.NUMBERS.deckSize;
+    return {
+      dayCount: engine.ROUND_DAYS,
+      cardCount,
+      gridLines: [0, 1, 2, 3, 4].map((quarter) => (cardCount * quarter) / 4),
+      bands: [
+        { id: 'done', name: 'Done (bottom)', from: counts.map(() => 0), to: doneTops },
+        { id: 'doing', name: 'Being worked on (middle)', from: doneTops, to: doingTops },
+        { id: 'waiting', name: 'Waiting (top)', from: doingTops, to: waitingTops },
+      ],
+      mark: worstPileUp && describeMark(worstPileUp),
+      days: counts.map(({ day, done, doing, waiting }) => (
+        `Day ${day}: ${waiting} waiting, ${doing} being worked on, ${done} done`
+      )),
+      numbers: {
+        title: 'Show the numbers',
+        titleForScreenReaders: ` for Round ${roundIndex + 1}`,
+        columns: ['Day', 'Waiting', 'Being worked on', 'Done'],
+        rows: counts.map(({ day, done, doing, waiting }) => [day, waiting, doing, done].map(String)),
+      },
+    };
+  }
+
+  // ---- The review after each round ----
+
+  // For the group to discuss, as agreed in docs/increments.md. (FR9.4)
+  const ROUND_QUESTIONS = [
+    [
+      'Everyone was busy. So why did so little get finished?',
+      'Pick a card that waited. What was it waiting for?',
+      'Where have you seen this at work?',
+    ],
+    [
+      'What changed when people chose their own work?',
+      'Where did cards still pile up, and why there?',
+      'If you could change one rule for the next round, what would it be?',
+    ],
+    [
+      'What did you do when a column was full?',
+      'How did it feel to stop starting new work?',
+      'What limit could your own team try next week, and what might get in the way?',
+    ],
+  ];
+
+  // The round just played, with the figures of the earlier rounds beside it. (FR9.1, FR9.2, FR9.3)
+  function describeReview({ roundIndex, results, reviews }) {
+    const isLastRound = roundIndex === engine.ROUND_POLICIES.length - 1;
+    return {
+      title: `Round ${roundIndex + 1} review: ${ROUND_NAMES[roundIndex]}`,
+      figures: describeResults(results),
+      pileUp: describePileUp(reviews[roundIndex].worstPileUp),
+      chart: describeChart(reviews[roundIndex], roundIndex),
+      questions: ROUND_QUESTIONS[roundIndex],
+      leaveText: isLastRound ? 'See how the rounds compare' : `Go to Round ${roundIndex + 2}`,
+    };
+  }
+
+  // ---- The headline of the results screen ----
+
+  const sizeOf = (worstPileUp) => (worstPileUp ? worstPileUp.cards.length : 0);
+
+  // Each half appears only when Round 3's number, as shown, is lower than Round 1's. (FR12.2)
+  function describeWinReason(first, third) {
+    const [firstInProgress, thirdInProgress] = [first, third].map((review) => Math.round(review.averageInProgress));
+    const [firstSize, thirdSize] = [first, third].map((review) => sizeOf(review.worstPileUp));
+    const thirdShown = thirdInProgress > 0 ? `about ${formatCount(thirdInProgress, 'card')}` : 'less than 1 card';
+    const lessStarted = thirdInProgress < firstInProgress
+      && `The team had ${thirdShown} in progress at once instead of ${firstInProgress}`;
+    const smallerPile = thirdSize < firstSize && (thirdSize > 0
+      ? `worst pile-up was ${formatCount(thirdSize, 'card')}, down from ${firstSize}.`
+      : `worst pile-up in Round 1 was ${formatCount(firstSize, 'card')}. In Round 3, nothing piled up.`);
+    if (lessStarted && smallerPile) return `${lessStarted}, so less sat waiting. The ${smallerPile}`;
+    if (lessStarted) return `${lessStarted}.`;
+    if (smallerPile) return `Less sat waiting: the ${smallerPile}`;
+    return 'This time, no fewer cards were in progress and the worst pile-up was no smaller.';
+  }
+
+  // Said when an average is missing, so there is nothing to compare. (FR12.3)
+  function describeNoComparison(first, third) {
+    const rounds = [first === null && 'Round 1', third === null && 'Round 3'].filter(Boolean).join(' or ');
+    const sentence = `No card was finished in ${rounds}, so there is no time per card to compare.`;
+    if (first !== null) return `${sentence} In Round 1, a card took ${formatCount(first, 'day')}.`;
+    if (third !== null) return `${sentence} In Round 3, a card took ${formatCount(third, 'day')}.`;
+    return sentence;
+  }
+
+  // Round 3 against Round 1. It claims a win only when the numbers on the screen show one, and never
+  // when Round 3 delivered fewer cards. (FR12.1, FR12.3)
+  function describeHeadline({ results, reviews }) {
+    const [first, , third] = results.map((result) => result.averageCycleTime);
+    const withoutWin = (headline) => ({
+      headline,
+      reason: null,
+      note: 'The cards, the people and their daily capacity were the same in every round. '
+        + 'Only the way of working changed.',
+    });
+    if (first === null || third === null) return withoutWin(describeNoComparison(first, third));
+    const [firstShown, thirdShown] = [first, third].map(formatNumber);
+    if (firstShown === thirdShown) {
+      return withoutWin(`In this game, a card took as long in Round 3 as in Round 1: ${formatCount(first, 'day')}.`);
+    }
+    const comparison = `${formatCount(third, 'day')} instead of ${firstShown}.`;
+    if (third > first) return withoutWin(`In this game, a card took longer in Round 3 than in Round 1: ${comparison}`);
+    const [firstDelivered, , thirdDelivered] = results.map((result) => result.delivered);
+    if (thirdDelivered < firstDelivered) {
+      return withoutWin(`In Round 3, a card took ${formatCount(third, 'day')} instead of ${firstShown}, but only `
+        + `${formatCount(thirdDelivered, 'card')} ${thirdDelivered === 1 ? 'was' : 'were'} delivered instead of ${firstDelivered}.`);
+    }
+    return {
+      headline: `Same team, same cards. In Round 3, a card took ${comparison}`,
+      reason: describeWinReason(reviews[0], reviews[2]),
+      note: null,
+    };
+  }
+
+  // Everything on the results screen, from top to bottom. (FR10.4, FR11.4, FR12.4)
+  function describeComparison({ results, reviews }) {
+    const figures = describeResults(results);
+    return {
+      ...describeHeadline({ results, reviews }),
+      figures,
+      rounds: reviews.map((review, index) => ({
+        name: figures.rounds[index],
+        pileUp: describePileUp(review.worstPileUp),
+        showCards: { title: 'Show the cards', titleForScreenReaders: ` for Round ${index + 1}` },
+        chart: describeChart(review, index),
+      })),
+    };
+  }
+
   const view = {
     SIMULATION_SPEEDS,
     describeIntroduction,
@@ -352,6 +539,11 @@
     describeAction,
     describeHit,
     describeResults,
+    describePileUp,
+    describeChart,
+    describeReview,
+    describeHeadline,
+    describeComparison,
   };
 
   if (isNode) {
