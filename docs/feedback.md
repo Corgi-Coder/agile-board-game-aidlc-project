@@ -8,7 +8,7 @@ Add notes while playing. Sort them afterwards: fix now, next increment, later, n
 | 2026-12-24 | 1 | Round 2: tried to work on a card in "Ready, waiting" before realising it has to be pulled into the next column first. "Somehow we need to make that more clear." Cards had moved by themselves in Round 1. | To see that waiting cards must now be dragged | Fix now: done. Waiting cards say "Drag to Dev" or "Drag to Test", and the column lights up. |
 | 2026-12-24 | 1 | In the owner's window, card text and headings wrap onto extra lines (seen in both screenshots). | Cards to stay compact, so pile-ups fit on screen | Fix now: done. |
 | 2026-12-24 | 1 | "Why 8 days? 10 days would be a typical sprint length of two weeks." The game should not drag out unnecessarily. | 10 days, if it does not slow the game too much | Fix now: done. Rounds last 10 days. |
-| 2026-12-24 | 1 | Someone should not be able to do Dev and Test on the same ticket, or at least not Dev and Code Review once that exists. | A different person for some stages. Which ones is still to be discussed. | To decide |
+| 2026-12-24 | 1 | Someone should not be able to do Dev and Test on the same ticket, or at least not Dev and Code Review once that exists. | A different person for some stages. Which ones is still to be discussed. | Next increment: agreed for Increment 3. Whoever took a card into Dev cannot test it. |
 | 2026-12-24 | 1 | Between phases, review the metrics and give the facilitator a guide of powerful questions, perhaps not shown on every screen. | A review step after each round | Next increment: agreed for Increment 2 |
 | 2026-12-24 | 1 | Passed someone's day by accident, without spending their points. This gave the idea of sick days, maybe under a "chaos meter". | Possible future feature | Later |
 | 2026-12-24 | 1 | "I'm not a fan of the color palette." | Better colours | Next increment or later |
@@ -27,3 +27,7 @@ Add notes while playing. Sort them afterwards: fix now, next increment, later, n
 | 2026-12-25 | 2 | The pile-up cards are "definitely busy". Suggested shorthand: "Nobody free", "Nobody pulled", "Waiting pull". | Short labels that are read at a glance | Fix now: done. "Nobody free", "Nobody pulled", "Batch: 4, 5" and "Dev full". |
 | 2026-12-25 | 2 | Results: "there's so much context I find myself not reading the brief summary under each round". | The summary is noticed | Fix now: done. Larger and bold, with the cards behind "Show the cards". |
 | 2026-12-25 | 2 | Nobody new to the game has played it yet. | A newcomer explains why Round 3 won | Open |
+| 2026-12-25 | 3 | Points spent on defects looked worst in Round 3, because it tests the most cards. | A figure that does not punish testing | Fix now: done. "Points to fix each defect". |
+| 2026-12-25 | 3 | Someone could take a card into Dev, do nothing, and still count as its builder. | The card reverts when they do no work on it | Fix now: done. It goes back, or to the teammate who worked on it. |
+| 2026-12-25 | 3 | Do the problems and defects feel like real work? "Close enough." | They feel real | No change for now. |
+| 2026-12-25 | 3 | Did limits help the team recover? "Yes, it forced people to resolve/clear the work." | The increment's question is answered | Yes. |

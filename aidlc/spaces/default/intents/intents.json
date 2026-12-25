@@ -14,5 +14,13 @@
     "scope": "bugfix",
     "status": "complete",
     "request": "e53f4a4e"
+  },
+  {
+    "uuid": "01a2ae3a-6d9b-7afd-94de-bde63a2a877e",
+    "slug": "when-work-goes-wrong",
+    "dirName": "261225-when-work-goes-wrong",
+    "scope": "refactor",
+    "status": "complete",
+    "request": "548b0b2d"
   }
 ]

@@ -12,24 +12,26 @@ const LIMITS_OF_ONE = { ...PULL_WITH_LIMITS, limits: { analysis: 1, dev: 1, test
 const LIMITS_NEVER_REACHED = { ...PULL_WITH_LIMITS, limits: { analysis: 99, dev: 99, test: 99 } };
 
 // Used after every single person's turn, not only at the end of the day. (FR5.6)
-function assertWithinLimits(round) {
+// Only a card that went back untouched may put a column over its limit, and only while it waits there. (FR17.5)
+function assertWithinLimits(round, wentBack) {
   if (!round.policy.limits) return;
   for (const column of engine.WORKING_COLUMNS) {
-    const count = engine.countCards(round, column);
+    const count = round.cards.filter((card) => card.column === column && !(card.part === 'ready' && wentBack.has(card.id))).length;
     assert.ok(count <= round.policy.limits[column], `${column} holds ${count} cards on day ${round.day}`);
   }
 }
 
 function playRound(policy, setup) {
   const round = engine.createRound(policy, setup);
+  const wentBack = new Set();
   engine.startDay(round);
   while (!engine.isRoundOver(round)) {
     for (const person of engine.TEAM) {
       engine.playAutomatically(round, person.id);
-      assertWithinLimits(round);
+      assertWithinLimits(round, wentBack);
     }
-    engine.endDay(round);
-    assertWithinLimits(round);
+    for (const { cardId, helperId } of engine.endDay(round).untouched) if (helperId === null) wentBack.add(cardId);
+    assertWithinLimits(round, wentBack);
   }
   return round;
 }
@@ -54,6 +56,9 @@ function report(t, heading, namedSummaries) {
     const figure = (measure) => medianOf(summaries, measure).toFixed(2);
     t.diagnostic(`  ${name}: cycle time ${figure('averageCycleTime')} days, delivered ${figure('delivered')}, `
       + `unfinished ${figure('unfinished')}, average age ${figure('averageAge')} days, busy ${figure('percentBusy')}%`);
+    // What went wrong, and what it cost. For the owner to see, and not a line to pass or fail. (NFR17)
+    t.diagnostic(`    blocked ${figure('averageBlocked')} days, on defects ${figure('defectPoints')} points, ${figure('averageDefectCost')} each, `
+      + `defects found ${figure('defectsFound')}, fixed ${figure('defectsFixed')}, held up by a dependency ${figure('cardsHeldUp')}`);
   }
 }
 
@@ -87,14 +92,19 @@ test('NFR5 limits that are never reached give a longer cycle time than sensible 
   assert.ok(medianOf(limitsNeverReached, 'averageCycleTime') > medianOf(limited, 'averageCycleTime'));
 });
 
-test('NFR7 every one of the 200 games delivers at least one card in every round', () => {
-  for (const games of [push, pull, limited]) {
+// When cards are handed out, a round can get stuck so badly that nothing is finished. The owner accepts
+// that in at most 5 of the 200 games (2026-12-25). When people choose their work, it never happens.
+test('NFR7 every game delivers at least one card, but for a few where cards are handed out', (t) => {
+  const [handedOut, chosen, chosenWithLimits] = [push, pull, limited].map((games) => {
     assert.equal(games.length, 200);
-    assert.ok(games.every((summary) => summary.delivered >= 1));
-  }
+    return games.filter(({ delivered }) => delivered === 0).length;
+  });
+  t.diagnostic(`Games in which nothing was delivered: ${handedOut}, ${chosen} and ${chosenWithLimits}`);
+  assert.ok(handedOut <= 5, `${handedOut} games delivered nothing`);
+  assert.deepEqual([chosen, chosenWithLimits], [0, 0]);
 });
 
-test('FR6.3 limits that are never reached give exactly round 2, card for card', () => {
+test('FR6.3 FR15.5 limits that are never reached give exactly round 2, card for card', () => {
   for (const seed of SEEDS) {
     const setup = engine.drawSetup(seed);
     const { policy: pullPolicy, ...pullOutcome } = playRound(PULL, setup);
@@ -111,6 +121,35 @@ test('FR5.6 automatic players never put a column over its limit, and do reach th
       .filter((column) => engine.countCards(round, column) === round.policy.limits[column]).length;
   }
   assert.ok(timesFull > 0);
+});
+
+test('NFR20 at least one card gets stuck in every round of every game', () => {
+  for (const policy of engine.ROUND_POLICIES) {
+    for (const seed of SEEDS) {
+      const { cards } = playRound(policy, engine.drawSetup(seed));
+      assert.ok(cards.some(({ gotStuck }) => gotStuck), `Nothing got stuck with seed ${seed}`);
+    }
+  }
+});
+
+test('FR17.3 no builder does Test work on their own card, in any round', () => {
+  for (const policy of engine.ROUND_POLICIES) {
+    let timesTested = 0;
+    for (const seed of SEEDS) {
+      const round = engine.createRound(policy, engine.drawSetup(seed));
+      engine.startDay(round);
+      while (!engine.isRoundOver(round)) {
+        const inTest = new Set(round.cards.filter(({ column }) => column === 'test').map(({ id }) => id));
+        const action = engine.nextAutomaticAction(round);
+        if (!action) engine.endDay(round);
+        else if (action.type === 'work' && action.result.kind === 'work' && inTest.has(action.cardId)) {
+          assert.notEqual(engine.findCard(round, action.cardId).builderId, action.personId);
+          timesTested += 1;
+        }
+      }
+    }
+    assert.ok(timesTested > 0);
+  }
 });
 
 test('NFR8 the games are also run with hopping turned off, for the owner to see', (t) => {

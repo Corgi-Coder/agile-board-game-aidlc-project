@@ -17,9 +17,15 @@ its number. Badly chosen WIP limits must produce bad results.
 - Each person has daily capacity to spend on cards, with some seeded randomness.
 - Each person has a specialty: full speed there, half speed elsewhere.
 - Each extra card a person has in progress costs them some daily capacity.
-- Blockers come from the deck and are cleared by spending capacity.
+- Blockers come from the deck. A problem is cleared by spending capacity. A
+  dependency clears when the other card is done. (owner, 2026-12-25)
 - A defect keeps the card in place, marked as rework. The later it is found, the
   more it costs.
+- Whoever took a card into Dev cannot work on it in Test. Fixing a defect in it
+  is allowed. (owner, 2026-12-25)
+- In Rounds 2 and 3, a card that nobody worked on the day it was taken into Dev
+  goes back to Analysis. If only a teammate worked on it, that teammate takes it
+  over. (owner, 2026-12-25)
 - Each round has one urgent request and one priority change, at the same point.
 - The team's goal is customer value delivered. Value decays over time.
 
@@ -31,6 +37,8 @@ its number. Badly chosen WIP limits must produce bad results.
 | When idle | A new card is assigned at once, in their specialty if there is one | Pull any card | Pull if there is room, otherwise help |
 | Moving between phases | A whole batch finishes a phase before the next one starts | One card at a time | One card at a time |
 | Two people on one card | Not allowed | Allowed | Allowed |
+| Who clears a problem | The card's owner, after their new card | Anyone | Anyone |
+| Who fixes a defect | The developer who built it | Anyone | Anyone |
 | WIP limits | None | None | Enforced |
 
 The two-round version drops Round 2.
