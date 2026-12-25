@@ -10,7 +10,7 @@ backlog, reordered after each round of feedback.
 
 In:
 - A fixed team of 4: one analyst, two developers, one tester
-- Three short rounds of about 8 days, with a small deck
+- Three short rounds of 10 days (a two-week sprint), with a small deck
 - The board with drag and drop, "playing as", and automatic play for the others
 - The three policies: push in batches, pull, and pull with WIP limits
 - WIP enforcement: the card goes back, the message appears, the turn is kept

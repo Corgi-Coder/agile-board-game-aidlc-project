@@ -28,7 +28,7 @@ its number. Badly chosen WIP limits must produce bad results.
 | | Round 1: push | Round 2: pull | Round 3: pull with WIP limits |
 |---|---|---|---|
 | Who chooses the work | The system assigns it, and the facilitator plays the manager | Each person | Each person |
-| When idle | A new card is assigned at once | Pull any card | Pull if there is room, otherwise help |
+| When idle | A new card is assigned at once, in their specialty if there is one | Pull any card | Pull if there is room, otherwise help |
 | Moving between phases | A whole batch finishes a phase before the next one starts | One card at a time | One card at a time |
 | Two people on one card | Not allowed | Allowed | Allowed |
 | WIP limits | None | None | Enforced |

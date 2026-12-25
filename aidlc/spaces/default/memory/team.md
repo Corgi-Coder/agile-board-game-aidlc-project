@@ -48,3 +48,4 @@
 ## Corrections
 
 <!-- Self-learning loop appends here. -->
+- ALWAYS go through open decisions with the owner one by one, unless they are connected (learned 2026-12-24) <!-- cid:261224-board-game-increment-1:requirements-analysis:38b3d7090ef6bbb61eeb2247c77565b758f5113f1f531f74a1dc33dfa1f648ca -->

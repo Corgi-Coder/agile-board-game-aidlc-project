@@ -1,0 +1,126 @@
+'use strict';
+
+// The balance check: 200 seeded games, played automatically. The seeds stay fixed.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const engine = require('../js/engine.js');
+
+const SEEDS = Array.from({ length: 200 }, (_, index) => index + 1);
+const [PUSH, PULL, PULL_WITH_LIMITS] = engine.ROUND_POLICIES;
+const LIMITS_OF_ONE = { ...PULL_WITH_LIMITS, limits: { analysis: 1, dev: 1, test: 1 } };
+const LIMITS_NEVER_REACHED = { ...PULL_WITH_LIMITS, limits: { analysis: 99, dev: 99, test: 99 } };
+
+// Used after every single person's turn, not only at the end of the day. (FR5.6)
+function assertWithinLimits(round) {
+  if (!round.policy.limits) return;
+  for (const column of engine.WORKING_COLUMNS) {
+    const count = engine.countCards(round, column);
+    assert.ok(count <= round.policy.limits[column], `${column} holds ${count} cards on day ${round.day}`);
+  }
+}
+
+function playRound(policy, setup) {
+  const round = engine.createRound(policy, setup);
+  engine.startDay(round);
+  while (!engine.isRoundOver(round)) {
+    for (const person of engine.TEAM) {
+      engine.playAutomatically(round, person.id);
+      assertWithinLimits(round);
+    }
+    engine.endDay(round);
+    assertWithinLimits(round);
+  }
+  return round;
+}
+
+function playAll(policy, options) {
+  return SEEDS.map((seed) => engine.summariseRound(playRound(policy, engine.drawSetup(seed, options))));
+}
+
+function median(values) {
+  const sorted = [...values].sort((first, second) => first - second);
+  const middle = sorted.length / 2;
+  return sorted.length % 2 ? sorted[Math.floor(middle)] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function medianOf(summaries, measure) {
+  return median(summaries.map((summary) => summary[measure]).filter((value) => value !== null));
+}
+
+function report(t, heading, namedSummaries) {
+  t.diagnostic(heading);
+  for (const [name, summaries] of namedSummaries) {
+    const figure = (measure) => medianOf(summaries, measure).toFixed(2);
+    t.diagnostic(`  ${name}: cycle time ${figure('averageCycleTime')} days, delivered ${figure('delivered')}, `
+      + `unfinished ${figure('unfinished')}, average age ${figure('averageAge')} days, busy ${figure('percentBusy')}%`);
+  }
+}
+
+const push = playAll(PUSH);
+const pull = playAll(PULL);
+const limited = playAll(PULL_WITH_LIMITS);
+const limitsOfOne = playAll(LIMITS_OF_ONE);
+const limitsNeverReached = playAll(LIMITS_NEVER_REACHED);
+
+test('NFR2 the median cycle time falls from round 1 to 2 and from round 2 to 3', (t) => {
+  report(t, 'Medians over 200 games, hopping on (1 in 4):', [
+    ['Round 1, push', push],
+    ['Round 2, pull', pull],
+    ['Round 3, limits', limited],
+    ['Limit of 1 everywhere', limitsOfOne],
+  ]);
+  const [first, second, third] = [push, pull, limited].map((games) => medianOf(games, 'averageCycleTime'));
+  assert.ok(second < first, `round 2 (${second}) should be below round 1 (${first})`);
+  assert.ok(third < second, `round 3 (${third}) should be below round 2 (${second})`);
+});
+
+test('NFR3 round 3 delivers at least as many cards as round 2', () => {
+  assert.ok(medianOf(limited, 'delivered') >= medianOf(pull, 'delivered'));
+});
+
+test('NFR4 a limit of 1 in every column delivers fewer cards than sensible limits', () => {
+  assert.ok(medianOf(limitsOfOne, 'delivered') < medianOf(limited, 'delivered'));
+});
+
+test('NFR5 limits that are never reached give a longer cycle time than sensible limits', () => {
+  assert.ok(medianOf(limitsNeverReached, 'averageCycleTime') > medianOf(limited, 'averageCycleTime'));
+});
+
+test('NFR7 every one of the 200 games delivers at least one card in every round', () => {
+  for (const games of [push, pull, limited]) {
+    assert.equal(games.length, 200);
+    assert.ok(games.every((summary) => summary.delivered >= 1));
+  }
+});
+
+test('FR6.3 limits that are never reached give exactly round 2, card for card', () => {
+  for (const seed of SEEDS) {
+    const setup = engine.drawSetup(seed);
+    const { policy: pullPolicy, ...pullOutcome } = playRound(PULL, setup);
+    const { policy: limitPolicy, ...limitOutcome } = playRound(LIMITS_NEVER_REACHED, setup);
+    assert.deepEqual(limitOutcome, pullOutcome);
+  }
+});
+
+test('FR5.6 automatic players never put a column over its limit, and do reach the limits', () => {
+  let timesFull = 0;
+  for (const seed of SEEDS) {
+    const round = playRound(PULL_WITH_LIMITS, engine.drawSetup(seed)); // checks after every turn
+    timesFull += engine.WORKING_COLUMNS
+      .filter((column) => engine.countCards(round, column) === round.policy.limits[column]).length;
+  }
+  assert.ok(timesFull > 0);
+});
+
+test('NFR8 the games are also run with hopping turned off, for the owner to see', (t) => {
+  const setup = engine.drawSetup(1, { hoppingChance: 0 });
+  assert.ok(Object.values(setup.hopRolls).flat().every((hops) => hops === false));
+  assert.deepEqual(setup.deck, engine.drawSetup(1).deck);
+  assert.deepEqual(setup.dailyCapacity, engine.drawSetup(1).dailyCapacity);
+  report(t, 'Medians over 200 games, hopping off:', [
+    ['Round 1, push', playAll(PUSH, { hoppingChance: 0 })],
+    ['Round 2, pull', playAll(PULL, { hoppingChance: 0 })],
+    ['Round 3, limits', playAll(PULL_WITH_LIMITS, { hoppingChance: 0 })],
+  ]);
+});

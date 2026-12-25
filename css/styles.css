@@ -1,0 +1,624 @@
+/* The look of the board game. Fonts come from the computer itself, never from the internet. (NFR6) */
+
+:root {
+  --ink: #1d2733;
+  --ink-soft: #46535f;
+  --page: #eef1f4;
+  --surface: #ffffff;
+  --line: #c3ccd5;
+  --main: #1f5f8b;
+  --main-dark: #17486a;
+  --main-pale: #e3eff8;
+  --waiting: #fdf3dc;
+  --waiting-stripe: #f8e6bd;
+  --waiting-line: #96690a;
+  --allowed: #1b7a3d;
+  --refused: #a3281f;
+  --refused-pale: #fdecea;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.35 "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+h1, h2, h3, h4, p, ul {
+  margin: 0;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---- Top bar and buttons ---- */
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 16px;
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.top-bar h1 {
+  font-size: 16px;
+}
+
+.round-name {
+  margin-left: auto;
+}
+
+.day {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.button {
+  padding: 6px 14px;
+  border: 1px solid var(--main);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--main-dark);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--main-pale);
+}
+
+.button-main {
+  background: var(--main);
+  color: #ffffff;
+}
+
+.button-main:hover {
+  background: var(--main-dark);
+}
+
+.button:disabled {
+  border-color: var(--line);
+  background: var(--page);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.top-bar :focus-visible {
+  outline-color: #ffffff;
+}
+
+/* ---- Introduction and end screen ---- */
+
+.panel {
+  max-width: 680px;
+  margin: 48px auto;
+  padding: 28px 32px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 16px;
+}
+
+.panel-wide {
+  max-width: 980px;
+}
+
+.panel h2 {
+  margin-bottom: 12px;
+  font-size: 24px;
+}
+
+.panel h2:focus {
+  outline: none;
+}
+
+.panel h3 {
+  margin: 20px 0 6px;
+  font-size: 16px;
+}
+
+.panel li {
+  margin: 4px 0 4px 20px;
+}
+
+.panel .button {
+  margin-top: 22px;
+  padding: 10px 20px;
+}
+
+.intro-text {
+  font-size: 18px;
+}
+
+.intro-reason {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-left: 5px solid var(--main);
+  background: var(--main-pale);
+}
+
+.results {
+  width: 100%;
+  margin-top: 18px;
+  border-collapse: collapse;
+}
+
+.results th, .results td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.results tbody td {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.results tbody th {
+  white-space: nowrap; /* Keeps the "?" beside its label. */
+}
+
+.hint {
+  display: block;
+  white-space: normal;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* The "?" beside each figure, and its explanation. (FR7.1) */
+.explain {
+  position: relative;
+  margin-left: 6px;
+}
+
+.explain-button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--main);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--main);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: help;
+}
+
+.explain-text {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 100%;
+  width: 290px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 400;
+  white-space: normal;
+  transform: translateY(-50%);
+  visibility: hidden;
+}
+
+.explain:hover .explain-text, .explain-button:focus + .explain-text {
+  visibility: visible;
+}
+
+.explain.explain-closed .explain-text {
+  visibility: hidden;
+}
+
+/* ---- People and messages ---- */
+
+#board-screen {
+  padding: 8px 16px 12px;
+}
+
+.people {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.person {
+  display: grid;
+  grid-template-areas: "name name role" "turn capacity capacity" "switching switching switching";
+  grid-template-columns: auto 1fr auto;
+  gap: 0 8px;
+  padding: 5px 10px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.person:hover {
+  border-color: var(--main);
+}
+
+.person[aria-pressed="true"] {
+  border-color: var(--main-dark);
+  background: var(--main-pale);
+  box-shadow: inset 5px 0 0 var(--main-dark);
+}
+
+.person-name {
+  grid-area: name;
+}
+
+.person-role {
+  grid-area: role;
+}
+
+.person-turn {
+  grid-area: turn;
+}
+
+.person-name, .person-capacity {
+  font-weight: 700;
+}
+
+.person-role, .person-capacity {
+  text-align: right;
+}
+
+.person-role, .person-turn {
+  color: var(--ink-soft);
+}
+
+.person-capacity {
+  grid-area: capacity;
+  white-space: nowrap;
+}
+
+/* This line keeps its height when it is empty, so the board never jumps. */
+.person-switching {
+  grid-area: switching;
+  min-height: 1.35em;
+}
+
+.message-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.simulation {
+  display: flex;
+  flex-direction: column;
+  width: 176px;
+  padding: 3px 10px;
+  border: 1px solid var(--main);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.simulation label {
+  font-weight: 600;
+}
+
+.simulation input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--main);
+  cursor: pointer;
+}
+
+.simulation-on {
+  border-color: var(--waiting-line);
+  background: var(--waiting);
+}
+
+.message {
+  flex: 1;
+  min-height: 48px;
+  padding: 4px 12px;
+  border-left: 5px solid var(--main);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.message-refused {
+  border-left-color: var(--refused);
+  background: var(--refused-pale);
+}
+
+.message-refused p {
+  color: var(--refused);
+  font-weight: 700;
+}
+
+/* The options read as one line of text, which takes the least room. */
+.message-options ul, .message-options li {
+  display: inline;
+  margin-left: 6px;
+}
+
+.message-options li + li::before {
+  content: " or ";
+}
+
+.message-options li {
+  font-weight: 600;
+}
+
+/* ---- The board ---- */
+
+.board {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1.9fr) minmax(0, 1.9fr) minmax(0, 1fr) 168px;
+  gap: 8px;
+  min-height: calc(100vh - 202px);
+  user-select: none; /* A drag that misses a card should not select text. */
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #dde3e9;
+}
+
+.column-drop-target {
+  border-color: var(--main-dark);
+}
+
+/* Where the card being dragged can go. (FR2.5) */
+.column-can-drop {
+  border: 2px dashed var(--allowed);
+  background: #dcefe2;
+}
+
+.column-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 2px 4px;
+}
+
+.column-header h3 {
+  font-size: 15px;
+}
+
+.limit {
+  padding: 0 8px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  font-weight: 700;
+}
+
+.column-full .limit {
+  border-color: var(--refused);
+  background: var(--refused);
+  color: #ffffff;
+}
+
+.parts {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+}
+
+.part {
+  flex: 1;
+  min-width: 0;
+}
+
+.part + .part {
+  padding-left: 6px;
+  border-left: 2px dashed #9aa7b3;
+}
+
+.part h4 {
+  margin-bottom: 4px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.cards {
+  display: grid;
+  gap: 5px;
+  list-style: none;
+}
+
+.part-backlog .cards, .part-done .cards {
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+/* Two short lines per card, so that a pile of eight still fits a 720 pixel window. */
+.card-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 6px;
+}
+
+.card {
+  padding: 4px 7px;
+  border: 1px solid #8795a3;
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.card[draggable="true"] {
+  cursor: grab;
+}
+
+.card-title {
+  font-weight: 700;
+}
+
+.card-batch {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.card-backlog, .card-done {
+  padding: 3px 6px;
+  font-size: 12px;
+}
+
+/* Waiting cards look different in shape as well as colour, so a pile-up stands out. */
+.card-ready {
+  border: 2px dashed var(--waiting-line);
+  background: repeating-linear-gradient(135deg, var(--waiting) 0 8px, var(--waiting-stripe) 8px 16px);
+}
+
+.card-workable {
+  border-left: 5px solid var(--main);
+  cursor: pointer;
+}
+
+.card-action {
+  padding: 1px 10px;
+  border: 1px solid var(--main);
+  border-radius: 5px;
+  background: var(--main);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.card-action:hover {
+  background: var(--main-dark);
+}
+
+/* On a narrower window, or one that is zoomed in, the middle columns get the space. */
+@media (max-width: 1100px) {
+  /* Room for the longest message, so the board does not move when it appears. */
+  .message {
+    min-height: 66px;
+  }
+
+  .board {
+    min-height: calc(100vh - 220px);
+    grid-template-columns: 138px minmax(0, 2.1fr) minmax(0, 2.1fr) minmax(0, 1fr) 138px;
+    gap: 6px;
+  }
+
+  .person {
+    padding: 5px 8px;
+    font-size: 13px;
+    column-gap: 4px;
+  }
+
+  .column {
+    padding: 4px;
+  }
+
+  .part + .part {
+    padding-left: 4px;
+  }
+
+  .card {
+    padding: 3px 5px;
+    font-size: 12px;
+  }
+
+  .card-action {
+    padding: 0 6px;
+  }
+}
+
+/* ---- The simulation: whose turn it is, and what they do (FR3.12) ---- */
+
+.person-acting {
+  border-color: var(--waiting-line);
+  background: var(--waiting);
+  box-shadow: inset 5px 0 0 var(--waiting-line), 0 0 0 3px var(--waiting-stripe);
+}
+
+/* The buttons belong to the player, so they step aside while the simulation plays. */
+.simulating .card-action {
+  display: none;
+}
+
+.card {
+  position: relative;
+}
+
+.card-moving {
+  z-index: 2;
+}
+
+.card-acted-on {
+  z-index: 3;
+  outline: 3px solid var(--waiting-line);
+}
+
+.card-work {
+  animation: card-hit calc(var(--action-time) * 0.5);
+}
+
+/* Work coming off a card, like damage in a game. */
+.hit {
+  position: absolute;
+  top: -21px;
+  right: 2px;
+  color: var(--refused);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 0 3px #ffffff, 0 0 3px #ffffff, 0 0 5px #ffffff;
+  pointer-events: none;
+  animation: hit-rise var(--action-time) ease-out both;
+}
+
+@keyframes card-hit {
+  0%, 60% { background: #ffd9d4; }
+}
+
+@keyframes hit-rise {
+  0% { opacity: 0; transform: translateY(14px) scale(0.5); }
+  20% { opacity: 1; transform: translateY(0) scale(1.35); }
+  40% { transform: translateY(-2px) scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-16px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hit, .card-work {
+    animation: none;
+  }
+}
+
+/* The cards that match a refusal message. (FR5.4) */
+.card-highlighted {
+  outline: 4px solid var(--allowed);
+}
