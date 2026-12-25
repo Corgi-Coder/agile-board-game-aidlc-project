@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agile board game</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="top-bar">
+    <h1>Agile board game</h1>
+    <p id="round-name" class="round-name" data-testid="round-name"></p>
+    <p id="day" class="day" data-testid="day"></p>
+    <button type="button" id="new-game" class="button" data-testid="new-game">New game</button>
+  </header>
+
+  <main>
+    <!-- Shown before each round. (FR1.5) -->
+    <section id="intro-screen" class="panel" data-testid="intro-screen">
+      <h2 id="intro-title" tabindex="-1"></h2>
+      <p id="intro-text" class="intro-text" data-testid="intro-text"></p>
+      <p id="intro-reason" class="intro-reason" data-testid="intro-reason" hidden></p>
+      <h3>How to play</h3>
+      <ul>
+        <li>Choose who you are playing as. You can play one person or several each day.</li>
+        <li>Click a card in "Doing" to work on it. People work at half speed outside their specialty.</li>
+        <li>End the day when you are ready. Anyone you did not play takes their turn automatically.</li>
+        <li>To watch instead, move the "Simulation" slider: further right is faster. Slide it back to stop. It also stops when the round is over.</li>
+      </ul>
+      <button type="button" id="start-round" class="button button-main" data-testid="start-round">Start the round</button>
+    </section>
+
+    <section id="board-screen" data-testid="board-screen" hidden>
+      <h2 class="visually-hidden">Board</h2>
+      <div id="people" class="people" role="group" aria-label="Playing as" data-testid="people"></div>
+
+      <div class="message-bar">
+        <!-- Refusals and results of moves are announced here. (FR5.3, FR5.4) -->
+        <div id="message" class="message" aria-live="polite" data-testid="message">
+          <p id="message-text" data-testid="message-text"></p>
+          <div id="message-options" class="message-options" data-testid="message-options" hidden>
+            <span id="message-options-title"></span>
+            <ul id="message-options-list"></ul>
+          </div>
+        </div>
+        <button type="button" id="pass" class="button" data-testid="pass"></button>
+        <button type="button" id="end-day" class="button button-main" data-testid="end-day">End day</button>
+        <!-- Any speed above 0 plays day after day, until the round is over. (FR3.11) -->
+        <div id="simulation-controls" class="simulation">
+          <label for="simulation">Simulation: <span id="simulation-speed"></span></label>
+          <input type="range" id="simulation" min="0" max="4" step="1" value="0" list="simulation-stops" data-testid="simulation">
+          <datalist id="simulation-stops">
+            <option value="0"></option><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option>
+          </datalist>
+        </div>
+        <button type="button" id="leave-board" class="button button-main" data-testid="leave-board" hidden></button>
+      </div>
+
+      <div id="board" class="board" data-testid="board"></div>
+    </section>
+
+    <!-- The three rounds side by side. (FR7.1) -->
+    <section id="results-screen" class="panel panel-wide" data-testid="results-screen" hidden>
+      <h2 id="results-title" tabindex="-1">How the three rounds compare</h2>
+      <p>The cards, the people and their daily capacity were the same in every round. Only the way of working changed.</p>
+      <table class="results" data-testid="results-table">
+        <thead><tr id="results-head"></tr></thead>
+        <tbody id="results-body"></tbody>
+      </table>
+      <button type="button" id="play-again" class="button button-main" data-testid="play-again">Play a new game</button>
+    </section>
+  </main>
+
+  <noscript><p class="panel">This game needs JavaScript to run.</p></noscript>
+
+  <script src="js/engine.js"></script>
+  <script src="js/view.js"></script>
+  <script src="js/page.js"></script>
+</body>
+</html>

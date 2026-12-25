@@ -108,3 +108,4 @@ from `file://`. Node's built-in test runner for the engine. No packages.
 
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
+- ALWAYS make the game simulate a real work environment where possible, for example people start new work and hop between tasks to stay busy (learned 2026-12-24) <!-- cid:261224-board-game-increment-1:requirements-analysis:d82e21ded6090144c81a1cf4399998202d4d402485629db505eba3c2b8ec57d6 -->
