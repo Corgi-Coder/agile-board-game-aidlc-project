@@ -17,6 +17,12 @@
     test: ['doing'], // Finished Test work goes straight to Done. (FR2.1)
     done: [null],
   };
+  // What each problem is, three for every column. (FR13.1)
+  const PROBLEM_TEXTS = {
+    analysis: ['The customer hasn\'t answered yet', 'Two managers want different things', 'Nobody knows who decides'],
+    dev: ['The build is broken', 'An outside service is down', 'A password has expired'],
+    test: ['Test server is down', 'The test data is missing', 'The test accounts are locked'],
+  };
 
   // ---- Words and figures ----
 
@@ -44,7 +50,17 @@
     return `Round ${roundIndex + 1} of ${engine.ROUND_POLICIES.length}: ${ROUND_NAMES[roundIndex]}`;
   }
 
-  // One or two sentences on how this round works. (FR1.5)
+  // What can go wrong, before Round 1, and in every round who deals with it. (FR18.9)
+  const TROUBLE_NEWS = [
+    'New: work can go wrong. Problems block a card, some cards need another card first, and testing can find defects. '
+      + 'Whoever does the Dev work on a card can\'t test it. In this round only the person holding a card can clear its problem, '
+      + 'and defects go back to whoever did the Dev work.',
+    'Anyone can clear a problem or fix a defect. Whoever takes a card into Dev can\'t test it. '
+      + 'If nobody works on it that day, it goes back.',
+    'Anyone can clear a problem or fix a defect. Blocked cards take up room too.',
+  ];
+
+  // One or two sentences on how this round works, and then what can go wrong in it. (FR1.5, FR18.9)
   function describeIntroduction({ roundIndex, round: { policy } }) {
     const { batchSize, limits } = policy;
     const texts = [
@@ -59,20 +75,28 @@
     // True of the limits in engine.js, and checked by a test. (FR4.5)
     const reason = limits && 'Why these limits? Each is one card per specialist, plus one spare. '
       + 'Lower limits leave people without work, and higher ones let cards pile up.';
-    return { title: describeRoundName(roundIndex), text: texts[roundIndex], reason };
+    return { title: describeRoundName(roundIndex), text: texts[roundIndex], news: TROUBLE_NEWS[roundIndex], reason };
   }
 
   function describeProgress({ roundIndex, round }) {
-    const day = Math.min(round.day, engine.ROUND_DAYS);
-    return { round: describeRoundName(roundIndex), day: `Day ${day} of ${engine.ROUND_DAYS}` };
+    const day = Math.min(round.day, round.dayCount);
+    return { round: describeRoundName(roundIndex), day: `Day ${day} of ${round.dayCount}` };
   }
 
-  // Announces the new day, or the end of the round. (FR1.2)
-  function describeDay({ roundIndex, round, results }) {
+  // (FR17.5)
+  function describeUntouched({ cardId, takerId, helperId }) {
+    return helperId === null
+      ? `Nobody worked on ${titleOf(cardId)}, so it went back to Analysis.`
+      : `${nameOf(takerId)} did no work on ${titleOf(cardId)}, so ${nameOf(helperId)} took it over.`;
+  }
+
+  // Announces the new day, with the cards left untouched the day before, or the end of the round. (FR1.2, FR17.5)
+  function describeDay({ roundIndex, round, results }, untouched = []) {
+    const withUntouched = (text) => [text, ...untouched.map(describeUntouched)].join(' ');
     if (engine.isRoundOver(round)) {
       const { delivered, unfinished } = results[roundIndex];
-      return `Round ${roundIndex + 1} is over: ${formatCount(delivered, 'card')} done, `
-        + `${unfinished} started but not finished.`;
+      return withUntouched(`Round ${roundIndex + 1} is over: ${formatCount(delivered, 'card')} done, `
+        + `${unfinished} started but not finished.`);
     }
     const start = `Day ${round.day} begins.`;
     if (round.day === 1) {
@@ -81,7 +105,7 @@
         : `${start} Drag a card from the backlog into Analysis, then click it to work on it.`;
     }
     const finished = round.cards.filter((card) => card.doneDay === round.day - 1).length;
-    return `${start} ${formatCount(finished, 'card')} reached Done yesterday.`;
+    return withUntouched(`${start} ${formatCount(finished, 'card')} reached Done yesterday.`);
   }
 
   // ---- The board ----
@@ -120,10 +144,34 @@
     return `Waits for ${holdingUp.length ? listCards(holdingUp.map(({ id }) => id)) : 'someone free'}`;
   }
 
+  // Whether that this card needs another one goes on its second line. Where that line has something
+  // else to say, it goes on a tag. (FR14.3, FR18.1)
+  function isNeedOnSecondLine(round, card) {
+    if (!engine.needsUnfinishedCard(round, card)) return false;
+    return card.part === 'ready' ? round.policy.assignment !== 'push' : card.column === 'dev';
+  }
+
   function describeWorkOnCard(round, card) {
+    if (engine.hasOpenProblem(card)) return `Blocked: ${formatCount(card.problem.pointsLeft, 'point')}`;
+    if (engine.hasFoundDefect(card)) return `Defect: ${formatCount(card.defect.pointsLeft, 'point')}`;
+    if (isNeedOnSecondLine(round, card)) return `Needs card ${card.neededCardId}`;
     if (card.part === 'doing') return `${formatCount(card.workLeft, 'point')} left`;
     if (card.part === 'ready') return describeWaiting(round, card);
     return null;
+  }
+
+  // A few more words for the top edge of the card, or null. Only one thing that is wrong shows at a time. (FR18.1)
+  function describeTag(round, card) {
+    if (engine.hasFoundDefect(card)) return 'Rework';
+    const needsTag = engine.needsUnfinishedCard(round, card)
+      && !engine.hasOpenProblem(card) && !isNeedOnSecondLine(round, card);
+    return needsTag ? `Needs card ${card.neededCardId}` : null;
+  }
+
+  // The kind of trouble that changes the look of a card, or null. (NFR23)
+  function describeTrouble(card) {
+    if (engine.hasOpenProblem(card)) return 'problem';
+    return engine.hasFoundDefect(card) ? 'rework' : null;
   }
 
   function describePeopleOnCard(card) {
@@ -134,14 +182,16 @@
 
   // What to show on a card, for the person now being played. (FR2.2, FR3.8, FR4.6)
   function describeCard(round, card, personId) {
-    const ownOrHelp = card.ownerId === personId ? 'Work' : 'Help';
+    const actions = { clear: 'Clear', fix: 'Fix', work: card.ownerId === personId ? 'Work' : 'Help' };
     return {
       title: titleOf(card.id),
       batch: card.batch === null ? null : `Batch ${card.batch}`,
       state: card.part || card.column,
       work: describeWorkOnCard(round, card),
       people: describePeopleOnCard(card),
-      action: engine.canWorkOn(round, personId, card.id) ? ownOrHelp : null,
+      tag: describeTag(round, card),
+      trouble: describeTrouble(card),
+      action: engine.canWorkOn(round, personId, card.id) ? actions[engine.kindOfWork(card)] : null,
     };
   }
 
@@ -157,7 +207,7 @@
   function describePerson(round, personId) {
     const { name, specialty } = engine.findPerson(personId);
     const personDay = round.personDays[personId];
-    const day = Math.min(round.day, engine.ROUND_DAYS);
+    const day = Math.min(round.day, round.dayCount);
     const capacity = round.dailyCapacity[personId][day - 1];
     const { mostExtraCards } = personDay;
     return {
@@ -185,9 +235,41 @@
     return `${titleOf(card.id)} is waiting. Drag it to ${next} to take it.`;
   }
 
+  const NOT_YET = ['needed-card-not-started', 'needed-card-not-done', 'built-it'];
+
+  // A click on a waiting card asks for a drag, unless this person could not make it. (FR14.6, FR17.2)
+  function describeClickOnWaiting(round, personId, card) {
+    const refusal = card.column !== 'done' && engine.whyNotTake(round, personId, card, engine.nextColumn(card.column));
+    return refusal && NOT_YET.includes(refusal.reason)
+      ? describeReason(round, personId, card, refusal)
+      : describeWaitingCard(round, card);
+  }
+
+  // In a round where cards are handed out. (FR15.2)
+  function describeOtherWorkFirst(name, card, firstCard) {
+    const first = engine.kindOfWork(firstCard) === 'clear' ? 'clear' : 'finish';
+    const second = engine.kindOfWork(card) === 'clear' ? 'clearing' : 'fixing';
+    return `${name} has to ${first} ${titleOf(firstCard.id)} before ${second} ${titleOf(card.id)}.`;
+  }
+
+  // Why this person counts as the builder. Someone who was given the card, or took it over, never took it
+  // into Dev. (FR17.1, FR17.5)
+  function describeBuilding(round, card, what) {
+    return round.policy.assignment === 'push' || card.isTakenOver ? `did the Dev work on ${what}` : `took ${what} into Dev`;
+  }
+
   function describeReason(round, personId, card, refusal) {
     const name = nameOf(personId);
     switch (refusal.reason) {
+      case 'needed-card-not-started': // (FR14.4)
+        return `${titleOf(card.id)} needs card ${card.neededCardId}, which hasn't been started. `
+          + `Start card ${card.neededCardId} first.`;
+      case 'needed-card-not-done': // (FR14.6)
+        return `${titleOf(card.id)} needs card ${card.neededCardId}, which isn't done yet. Choose something else for ${name}.`;
+      case 'built-it': // (FR17.2)
+        return `${name} ${describeBuilding(round, card, titleOf(card.id))}, so someone else has to test it. Choose something else for ${name}.`;
+      case 'other-work-first':
+        return describeOtherWorkFirst(name, card, engine.findCard(round, refusal.firstCardId));
       case 'column-full': // (FR5.3)
         return `${COLUMN_NAMES[refusal.column]} is full (${refusal.count} of ${refusal.limit}). `
           + `Choose something else for ${name}.`;
@@ -196,7 +278,7 @@
       case 'not-your-card':
         return `${titleOf(card.id)} was given to ${nameOf(card.ownerId)}. Nobody can help on it in this round.`;
       case 'not-in-doing':
-        return describeWaitingCard(round, card);
+        return describeClickOnWaiting(round, personId, card);
       case 'wrong-column':
         return `${titleOf(card.id)} can only move to ${COLUMN_NAMES[engine.nextColumn(card.column)]} next.`;
       case 'work-not-finished':
@@ -216,17 +298,20 @@
     }
   }
 
-  // Why the move was refused, what this person can really do now, and which cards match. (FR5.3, FR5.4)
+  function nameWithOwner({ id, ownerId }) {
+    return ownerId === null ? titleOf(id) : `${titleOf(id)} (${nameOf(ownerId)})`;
+  }
+
+  // Why the move was refused, what this person can really do now, and which cards match. (FR5.3, FR5.4, FR18.3)
   function describeRefusal(round, personId, cardId, refusal) {
     const workable = round.cards.filter((card) => engine.canWorkOn(round, personId, card.id));
-    const own = workable.filter((card) => card.ownerId === personId);
-    const others = workable.filter((card) => card.ownerId !== personId);
-    const options = [];
-    if (own.length) options.push(`Finish a card: ${own.map((card) => titleOf(card.id)).join(', ')}`);
-    if (others.length) {
-      const cards = others.map((card) => `${titleOf(card.id)} (${nameOf(card.ownerId)})`);
-      options.push(`Help someone: ${cards.join(', ')}`);
-    }
+    const normalWork = workable.filter((card) => engine.kindOfWork(card) === 'work');
+    const options = [
+      ['Clear a problem', workable.filter(engine.hasOpenProblem).map(nameWithOwner)],
+      ['Fix a defect', workable.filter(engine.hasFoundDefect).map(nameWithOwner)],
+      ['Finish a card', normalWork.filter(({ ownerId }) => ownerId === personId).map(({ id }) => titleOf(id))],
+      ['Help someone', normalWork.filter(({ ownerId }) => ownerId !== personId).map(nameWithOwner)],
+    ].filter(([, cards]) => cards.length > 0).map(([option, cards]) => `${option}: ${cards.join(', ')}`);
     if (engine.canPass(round, personId)) options.push('Pass');
     return {
       text: describeReason(round, personId, engine.findCard(round, cardId), refusal),
@@ -235,33 +320,82 @@
     };
   }
 
-  function describeTake(personId, cardId, column, { switchingCost }) {
+  function describeTake(personId, cardId, column, { switchingCost, mayGoBack }) {
     const taken = `${nameOf(personId)} took ${titleOf(cardId)} into ${COLUMN_NAMES[column]}.`;
-    return switchingCost > 0
-      ? `${taken} Switching between cards cost ${formatCount(switchingCost, 'point')}.`
-      : taken;
+    const cost = switchingCost > 0 ? [`Switching between cards cost ${formatCount(switchingCost, 'point')}.`] : [];
+    const warning = mayGoBack // (FR17.5)
+      ? [`${nameOf(personId)} has no points left, so it goes back at the end of the day unless a teammate works on it.`] : [];
+    return [taken, ...cost, ...warning].join(' ');
   }
 
   function describeProgressOfCard(round, card) {
     if (card.column === 'done') return 'It is done.';
     if (card.part === 'doing') return `It has ${formatCount(card.workLeft, 'point')} left.`;
+    if (isNeedOnSecondLine(round, card)) return `It needs card ${card.neededCardId} before it can go on.`; // (FR14.6)
     const next = COLUMN_NAMES[engine.nextColumn(card.column)];
     return round.policy.assignment === 'push' ? `It is ready for ${next}.` : `It is ready: drag it to ${next} to go on.`;
   }
 
-  // Call this after the work is done. In a push round it also names the card given next. (FR4.2)
-  function describeWork(round, personId, cardId, { spent, finished }) {
-    const name = nameOf(personId);
-    const card = engine.findCard(round, cardId);
-    // The finished card itself may already have been handed to someone for its next column.
-    const progress = finished && card.part === 'doing'
-      ? `It moved on to ${COLUMN_NAMES[card.column]}, with ${nameOf(card.ownerId)}.`
-      : describeProgressOfCard(round, card);
-    const sentences = [`${name} spent ${formatCount(spent, 'point')} on ${titleOf(cardId)}.`, progress];
-    if (finished && round.policy.assignment === 'push') {
-      const [nextCard] = engine.cardsInProgress(round, personId);
-      if (nextCard && nextCard.id !== cardId) sentences.push(`${name} was given ${titleOf(nextCard.id)}.`);
+  function describeSpent(personId, cardId, spent) {
+    return `${nameOf(personId)} spent ${formatCount(spent, 'point')} on ${titleOf(cardId)}.`;
+  }
+
+  function describeClearing(round, personId, card, { spent, finished }) {
+    return [describeSpent(personId, card.id, spent), ...(finished
+      ? ['The problem is cleared.', describeProgressOfCard(round, card)]
+      : [`The problem has ${formatCount(card.problem.pointsLeft, 'point')} left.`])];
+  }
+
+  // Someone who held another card paid for this one first, perhaps with their last point. (FR16.7)
+  function describeFixing(round, personId, card, { spent, finished, switchingCost }) {
+    const pickedUp = switchingCost > 0 ? [`Switching between cards cost ${formatCount(switchingCost, 'point')}.`] : [];
+    if (spent === 0) {
+      return [...pickedUp, `${nameOf(personId)} now holds ${titleOf(card.id)}, but has no capacity left to fix it today.`];
     }
+    return [...pickedUp, describeSpent(personId, card.id, spent), ...(finished
+      ? ['The defect is fixed.', describeProgressOfCard(round, card)]
+      : [`The defect has ${formatCount(card.defect.pointsLeft, 'point')} left.`])];
+  }
+
+  function describeDaysAgo(days) {
+    return days === 0 ? 'earlier today' : `${formatCount(days, 'day')} ago`;
+  }
+
+  // Who found it, whose card it was in Dev, and what follows. (FR18.2)
+  function describeFoundDefect(round, personId, card, { builderSwitchingCost }) {
+    const builder = nameOf(card.builderId);
+    const sentences = [
+      `${nameOf(personId)} found a defect in ${titleOf(card.id)}.`,
+      `${builder} ${describeBuilding(round, card, 'it')}.`,
+      `Dev was finished ${describeDaysAgo(round.day - card.devFinishedDay)}.`,
+      `Fixing it takes ${formatCount(card.defect.cost, 'point')}.`,
+    ];
+    if (card.ownerId !== null) sentences.push(`${titleOf(card.id)} is back with ${builder}.`);
+    if (builderSwitchingCost > 0) {
+      sentences.push(`Switching between cards cost ${builder} ${formatCount(builderSwitchingCost, 'point')}.`);
+    }
+    return sentences;
+  }
+
+  function describeNormalWork(round, personId, card, result) {
+    if (result.defectFound) return describeFoundDefect(round, personId, card, result);
+    const spent = describeSpent(personId, card.id, result.spent);
+    if (result.problemAppeared) {
+      const { column, textNumber } = card.problem;
+      return [spent, `${PROBLEM_TEXTS[column][textNumber - 1]}.`, `${titleOf(card.id)} is blocked.`];
+    }
+    // The finished card itself may already have been handed to someone for its next column.
+    return [spent, result.finished && card.part === 'doing'
+      ? `It moved on to ${COLUMN_NAMES[card.column]}, with ${nameOf(card.ownerId)}.`
+      : describeProgressOfCard(round, card)];
+  }
+
+  // Call this after the work is done. In a push round it also names the cards given next. (FR4.2, FR15.1, FR18.2)
+  function describeWork(round, personId, cardId, result) {
+    const describe = { clear: describeClearing, fix: describeFixing, work: describeNormalWork }[result.kind];
+    const sentences = describe(round, personId, engine.findCard(round, cardId), result);
+    const given = result.givenCardIds.filter((id) => id !== cardId).map(titleOf);
+    if (given.length) sentences.push(`${nameOf(personId)} was given ${given.join(' and ')}.`);
     return sentences.join(' ');
   }
 
@@ -298,13 +432,20 @@
     return describePass(personId);
   }
 
-  // The number that pops off a card when work is done on it, with a tick when that finished it. (FR3.12)
+  // The number that pops off a card when work is done on it, with a tick when that finished it. It is
+  // the same for clearing and fixing. Someone may have spent nothing after picking up a defect. (FR3.12, FR16.7)
   function describeHit({ type, result }) {
-    if (type !== 'work') return null;
+    if (type !== 'work' || result.workDone === 0) return null;
     return `\u2212${formatNumber(result.workDone)}${result.finished ? ' \u2713' : ''}`;
   }
 
   // ---- The end screen ----
+
+  // What a defect took to fix on average, and how many are fixed. No defect found is not the same as none made. (FR18.6)
+  function describeDefects({ averageDefectCost, defectsFound, defectsFixed, cardsTested }) {
+    if (defectsFound === 0) return cardsTested < engine.NUMBERS.deckSize / 2 ? 'None found yet: few cards tested' : 'None found';
+    return `${formatCount(averageDefectCost, 'point')} (${defectsFixed} of ${defectsFound} fixed)`;
+  }
 
   // The three rounds side by side. A missing average is said in words, never as 0. (FR7.1, FR7.2, FR7.3)
   function describeResults(results) {
@@ -330,6 +471,12 @@
         row('Average age of unfinished cards', 'Days since they were started',
           'how long half-made drinks have been sitting on the counter.',
           (result) => inDays(result.averageAge, 'None left')),
+        row('Average time blocked', 'Days a stuck card waited. Shorter is better', // (FR18.4, FR18.5)
+          'how long an order waits because the milk ran out.',
+          (result) => inDays(result.averageBlocked, 'Nothing got stuck')),
+        row('Points to fix each defect', 'Found sooner costs less. Fewer is better', // (FR18.4, FR18.6)
+          'how much work it is to put a wrong drink right. A mistake is only found in a drink that somebody checked.',
+          describeDefects),
       ],
     };
   }
@@ -343,12 +490,14 @@
       case 'batch': return 'batch';
       case 'full': return `${next} full`;
       case 'pull': return 'nobody pulled';
+      case 'needs': return 'needs a card'; // (FR18.7)
       default: throw new Error(`Unknown reason for waiting: ${reason}`);
     }
   }
 
-  // The same words on a card, with the cards of its batch that it waited for. (FR10.2)
+  // The same words on a card, with the cards that it waited for. (FR10.2, FR18.7)
   function describeCardReason({ reason, waitsFor }, next) {
+    if (reason === 'needs') return `Needs card ${waitsFor[0]}`;
     const words = describeWaitReason(reason, next);
     const label = words[0].toUpperCase() + words.slice(1);
     return reason === 'batch' ? `${label}: ${waitsFor.join(', ')}` : label;
@@ -356,7 +505,7 @@
 
   // The day, then how many cards waited for each reason. (FR10.1)
   function describePileDetails({ day, cards }, next) {
-    const counts = ['free', 'batch', 'full', 'pull']
+    const counts = ['free', 'batch', 'needs', 'full', 'pull']
       .map((reason) => ({ reason, count: cards.filter((card) => card.reason === reason).length }))
       .filter(({ count }) => count > 0)
       .map(({ reason, count }) => `${count} ${describeWaitReason(reason, next)}`);
@@ -417,21 +566,21 @@
 
   // ---- The review after each round ----
 
-  // For the group to discuss, as agreed in docs/increments.md. (FR9.4)
+  // For the group to discuss, as agreed in docs/increments.md. (FR9.4, FR18.8)
   const ROUND_QUESTIONS = [
     [
       'Everyone was busy. So why did so little get finished?',
-      'Pick a card that waited. What was it waiting for?',
+      'Pick a card that got stuck. What did everyone do while it was stuck?',
       'Where have you seen this at work?',
     ],
     [
       'What changed when people chose their own work?',
-      'Where did cards still pile up, and why there?',
+      'When a card got stuck, who helped, and how soon?',
       'If you could change one rule for the next round, what would it be?',
     ],
     [
       'What did you do when a column was full?',
-      'How did it feel to stop starting new work?',
+      'When something went wrong, what did the limits make you do differently?',
       'What limit could your own team try next week, and what might get in the way?',
     ],
   ];

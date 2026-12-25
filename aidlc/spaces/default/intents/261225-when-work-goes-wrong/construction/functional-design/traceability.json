@@ -1,0 +1,253 @@
+{
+  "stage": "functional-design",
+  "upstream_ids": [
+    "FR13.1",
+    "FR13.2",
+    "FR13.3",
+    "FR13.4",
+    "FR13.5",
+    "FR14.1",
+    "FR14.2",
+    "FR14.3",
+    "FR14.4",
+    "FR14.5",
+    "FR14.6",
+    "FR14.7",
+    "FR15.1",
+    "FR15.2",
+    "FR15.3",
+    "FR15.4",
+    "FR15.5",
+    "FR15.6",
+    "FR15.7",
+    "FR16.1",
+    "FR16.2",
+    "FR16.3",
+    "FR16.4",
+    "FR16.5",
+    "FR16.6",
+    "FR16.7",
+    "FR17.1",
+    "FR17.2",
+    "FR17.3",
+    "FR17.4",
+    "FR17.5",
+    "FR18.1",
+    "FR18.2",
+    "FR18.3",
+    "FR18.4",
+    "FR18.5",
+    "FR18.6",
+    "FR18.7",
+    "FR18.8",
+    "FR18.9",
+    "FR18.10"
+  ],
+  "coverage": [
+    {
+      "id": "FR13.1",
+      "status": "OK",
+      "target": "BR1.1, BR1.4"
+    },
+    {
+      "id": "FR13.2",
+      "status": "OK",
+      "target": "BR2.1"
+    },
+    {
+      "id": "FR13.3",
+      "status": "OK",
+      "target": "BR2.2, BR2.3, BR8.6"
+    },
+    {
+      "id": "FR13.4",
+      "status": "OK",
+      "target": "BR2.3"
+    },
+    {
+      "id": "FR13.5",
+      "status": "OK",
+      "target": "BR2.4"
+    },
+    {
+      "id": "FR14.1",
+      "status": "OK",
+      "target": "BR1.3, BR1.4"
+    },
+    {
+      "id": "FR14.2",
+      "status": "OK",
+      "target": "BR1.3"
+    },
+    {
+      "id": "FR14.3",
+      "status": "OK",
+      "target": "BR3.5, BR9.1"
+    },
+    {
+      "id": "FR14.4",
+      "status": "OK",
+      "target": "BR3.1"
+    },
+    {
+      "id": "FR14.5",
+      "status": "OK",
+      "target": "BR3.2"
+    },
+    {
+      "id": "FR14.6",
+      "status": "OK",
+      "target": "BR3.3"
+    },
+    {
+      "id": "FR14.7",
+      "status": "OK",
+      "target": "BR3.4"
+    },
+    {
+      "id": "FR15.1",
+      "status": "OK",
+      "target": "BR4.1, BR4.5"
+    },
+    {
+      "id": "FR15.2",
+      "status": "OK",
+      "target": "BR4.1, BR4.2, BR4.3, BR4.4"
+    },
+    {
+      "id": "FR15.3",
+      "status": "OK",
+      "target": "BR5.1, BR5.3"
+    },
+    {
+      "id": "FR15.4",
+      "status": "OK",
+      "target": "BR5.2"
+    },
+    {
+      "id": "FR15.5",
+      "status": "OK",
+      "target": "BR5.1"
+    },
+    {
+      "id": "FR15.6",
+      "status": "OK",
+      "target": "BR5.4"
+    },
+    {
+      "id": "FR15.7",
+      "status": "OK",
+      "target": "BR5.5"
+    },
+    {
+      "id": "FR16.1",
+      "status": "OK",
+      "target": "BR1.2, BR1.4"
+    },
+    {
+      "id": "FR16.2",
+      "status": "OK",
+      "target": "BR6.1"
+    },
+    {
+      "id": "FR16.3",
+      "status": "OK",
+      "target": "BR6.2"
+    },
+    {
+      "id": "FR16.4",
+      "status": "OK",
+      "target": "BR6.3, BR8.6"
+    },
+    {
+      "id": "FR16.5",
+      "status": "OK",
+      "target": "BR6.5"
+    },
+    {
+      "id": "FR16.6",
+      "status": "OK",
+      "target": "BR6.6"
+    },
+    {
+      "id": "FR16.7",
+      "status": "OK",
+      "target": "BR4.5, BR6.4"
+    },
+    {
+      "id": "FR17.1",
+      "status": "OK",
+      "target": "BR7.1, BR7.2"
+    },
+    {
+      "id": "FR17.2",
+      "status": "OK",
+      "target": "BR7.2"
+    },
+    {
+      "id": "FR17.3",
+      "status": "OK",
+      "target": "BR7.4"
+    },
+    {
+      "id": "FR17.4",
+      "status": "OK",
+      "target": "BR7.3"
+    },
+    {
+      "id": "FR17.5",
+      "status": "OK",
+      "target": "BR7.5"
+    },
+    {
+      "id": "FR18.1",
+      "status": "OK",
+      "target": "BR9.1"
+    },
+    {
+      "id": "FR18.2",
+      "status": "OK",
+      "target": "BR9.2"
+    },
+    {
+      "id": "FR18.3",
+      "status": "OK",
+      "target": "BR9.3"
+    },
+    {
+      "id": "FR18.4",
+      "status": "OK",
+      "target": "BR9.4"
+    },
+    {
+      "id": "FR18.5",
+      "status": "OK",
+      "target": "BR8.1, BR8.2"
+    },
+    {
+      "id": "FR18.6",
+      "status": "OK",
+      "target": "BR8.3"
+    },
+    {
+      "id": "FR18.7",
+      "status": "OK",
+      "target": "BR8.4"
+    },
+    {
+      "id": "FR18.8",
+      "status": "OK",
+      "target": "BR9.5"
+    },
+    {
+      "id": "FR18.9",
+      "status": "OK",
+      "target": "BR9.6"
+    },
+    {
+      "id": "FR18.10",
+      "status": "OK",
+      "target": "BR8.5"
+    }
+  ]
+}

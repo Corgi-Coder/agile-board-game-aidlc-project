@@ -554,6 +554,14 @@ test('FR7.2 FR7.3 FR7.4 the worked example gives 3 days, 1 card of 4 days, and 7
     unfinished: 1,
     averageAge: 4,
     percentBusy: 70,
+    // Nothing went wrong here. (FR18.5, FR18.6)
+    averageBlocked: null,
+    defectPoints: 0,
+    defectsFound: 0,
+    defectsFixed: 0,
+    averageDefectCost: null,
+    cardsTested: 2,
+    cardsHeldUp: 0,
   });
 });
 
@@ -668,7 +676,7 @@ function makeDay(day, afterAnalysis, afterDev) {
 }
 
 test('FR8.1 every day of a finished round has a record that accounts for the whole deck', () => {
-  const game = engine.newGame(7);
+  const game = engine.newGame(7, { troubleIsOn: false }); // The reasons to wait when nothing goes wrong.
   for (const reasons of [['batch', 'free'], ['pull'], ['full', 'pull']]) {
     finishRound(game);
     const { days, cards } = game.round;
@@ -717,7 +725,8 @@ test('FR10.2 in full games, a card waits for its batch while part of it is behin
   const progressOf = ({ column, part }) => COLUMNS.indexOf(column) * 2 + (part === 'ready' ? 1 : 0);
   const seen = { batch: 0, free: 0 };
   for (let seed = 1; seed <= 50; seed += 1) {
-    const { round } = engine.newGame(seed);
+    // With nothing going wrong. Otherwise someone can be free and still not get a card, such as one they built.
+    const { round } = engine.newGame(seed, { troubleIsOn: false });
     engine.startDay(round);
     while (!engine.isRoundOver(round)) {
       playDayInActions(round); // Everyone has played, and the cards are where the record will find them.

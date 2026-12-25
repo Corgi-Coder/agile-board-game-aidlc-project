@@ -1,6 +1,7 @@
 'use strict';
 
 // The rules must stay as they were before Increment 2. (NFR10)
+// Increment 3 added what can go wrong. With that switched off, nothing else may have changed. (NFR18)
 // saved-results.json was made once from the unchanged engine. It holds one line per game, for
 // seeds 1 to 200, and per round the five figures and a fingerprint of what happened to every card.
 // Never make it again to get this test to pass.
@@ -20,7 +21,7 @@ function fingerprint(cards) {
 }
 
 function playGame(seed) {
-  const game = engine.newGame(seed);
+  const game = engine.newGame(seed, { troubleIsOn: false });
   return engine.ROUND_POLICIES.map((_, index) => {
     engine.startDay(game.round);
     while (!engine.isRoundOver(game.round)) engine.endDayOfGame(game);
@@ -30,7 +31,7 @@ function playGame(seed) {
   });
 }
 
-test('NFR10 all 200 games give exactly the saved results, in every round', () => {
+test('NFR10 NFR18 with the new rules off, all 200 games give exactly the saved results, in every round', () => {
   assert.equal(savedGames.length, 200);
   savedGames.forEach((savedRounds, index) => {
     assert.equal(savedRounds.length, 3);

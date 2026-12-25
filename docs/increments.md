@@ -79,20 +79,98 @@ In:
 Out: drawn faces, new colours, a different person for some stages, blockers,
 defects, predictions, following one card, sick days, and the RPG theme.
 
+## Increment 3: when work goes wrong
+
+**Question: when work goes wrong, does limiting work in progress help the team
+recover?**
+
+Agreed with the owner on 2026-12-25. If the answer is no, the game shows that.
+The rules are not tilted to make Round 3 win.
+
+Built and played on 2026-12-25. The owner's answer: "yes, it forced people to
+resolve/clear the work". In 200 automatic games, a stuck card typically waits 4.5
+days in Round 1, 2 days in Round 2 and 0.75 days in Round 3.
+
+The same cards are affected in every round, and the costs are the same. The
+numbers below were checked with 200 automatic games. All of them stayed. Round 1
+may deliver nothing in up to 5 of those games. (owner, 2026-12-25)
+
+In:
+- **Problems**, such as "Test server is down"
+  - About 1 card in 5. It is a surprise partway through the work, and it stops
+    all work on that card.
+  - Clearing it costs 3 points, the same for everyone whatever their specialty.
+    Several people can share it in Rounds 2 and 3.
+- **Dependencies**, such as "Card 9 needs card 5"
+  - About 3 of the 24 cards. It is printed on the card from the start. The card
+    cannot start Dev until the other card is done.
+  - The needed card always comes from an earlier batch, and must be started
+    first. Otherwise the board could lock up for good. (owner, 2026-12-25)
+  - In Round 1 the manager hands out cards without checking dependencies. The
+    person holds the stuck card and is given another one at once.
+- **Habits when a card has a problem**
+  - Round 1: the owner is given a new card at once. Only they can clear the
+    problem, after they finish the new card.
+  - Round 2: they start something new and return to the stuck card the next day.
+  - Round 3: the same habit, but with no room to start something new they clear
+    the problem right away.
+  - The player can choose to clear it at once in Rounds 2 and 3, and anyone can
+    help. Blocked cards count towards the limits.
+- **Defects**
+  - About 1 card in 5 leaves Dev with a hidden defect, found when testing
+    finishes. The card stays in Test, marked "Rework", and keeps its space.
+  - Fixing it costs 2 points, plus 1 for each day since Dev finished, up to 6.
+    It is Dev work: full speed for developers, half speed for others.
+  - Round 1: it goes back to the developer who built it, once they finish their
+    current card. Rounds 2 and 3: anyone can fix it, and simulated developers do
+    so before they start a new card.
+  - After the fix the card is done. It is not tested again.
+- **A different person tests the card**
+  - In every round, whoever took a card into Dev cannot work on it in Test.
+    People who only helped in Dev can test it. Analysis and Dev can be the same
+    person, and fixing a defect is always allowed.
+  - In Rounds 2 and 3, a card that nobody worked on the day it was taken into
+    Dev goes back to Analysis. If only a teammate worked on it, that teammate
+    takes it over. (owner, 2026-12-25)
+  - A refused try costs no turn: "Sam took Card 7 into Dev, so someone else has
+    to test it. Choose something else for Sam." Simulated teammates and the Round 1
+    manager follow the same rule.
+- **Screens**
+  - Two new rows of figures, "Average time blocked" and "Points to fix
+    each defect", each with a coffee shop example. That makes seven rows.
+  - Short labels on the board: "Blocked: 3 points", "Needs card 5" and "Defect:
+    5 points". Pile-ups say "Needs card 5" too.
+  - "Average time blocked" counts every card that got stuck, including those
+    still stuck at the end. One that is cleared the same day counts as 0 days.
+  - The defects row also shows how many were fixed: "4.3 points (1 of 3 fixed)".
+  - One review question per round is swapped for one about blockers or defects.
+    There are still three each. (owner, 2026-12-25)
+
+    | Round | New question | Replaces |
+    |---|---|---|
+    | 1 | Pick a card that got stuck. What did everyone do while it was stuck? | Pick a card that waited. What was it waiting for? |
+    | 2 | When a card got stuck, who helped, and how soon? | Where did cards still pile up, and why there? |
+    | 3 | When something went wrong, what did the limits make you do differently? | How did it feel to stop starting new work? |
+
+  - The headline and the charts stay as they are.
+
+Out: urgent work, value decay, predictions, following one card, drawn faces, new
+colours, sick days, a Code Review column, and the RPG theme.
+
 ## Likely next
 
 | # | Increment | Question it answers |
 |---|---|---|
-| 3 | Blockers, defects, urgent work, value decay, a different person for some stages | Does it feel like real work, and does low WIP help the team react? |
-| 4 | Predictions, follow one card, 2 to 12 people, team-chosen limits, "What if?", practice round, facilitator controls | Can a facilitator run it for a real class size? |
-| 5 | Trial with a real group on one shared screen | Does it teach, and is multiplayer worth building? |
+| 4 | Urgent work and value decay | Does low WIP help the team react to change? |
+| 5 | Predictions, follow one card, 2 to 12 people, team-chosen limits, "What if?", practice round, facilitator controls | Can a facilitator run it for a real class size? |
+| 6 | Trial with a real group on one shared screen | Does it teach, and is multiplayer worth building? |
 
 ## How AI-DLC is used
 
 - **Increment 1** uses `poc`: intent capture, requirements, code generation, build
   and test. Secret Santa's `mvp` run had 17 working stages, which is too heavy here.
 - **Later increments** start with `/aidlc compose`, to pick only the stages that
-  increment needs. Add mockups for screens (2 and 4) and functional design for
+  increment needs. Add mockups for screens (2 and 5) and functional design for
   rule changes (3).
 - **Before multiplayer**, switch to `mvp` or `feature`, because it brings a server,
   shared data and security.

@@ -10,6 +10,8 @@ You run a team of four: an analyst, two developers and a tester. You play three 
 2. **Pull:** people choose their own work and can start as much as they like.
 3. **Pull with WIP limits:** each column only has room for a few cards.
 
+Work also goes wrong, in the same way in every round. Problems block cards, some cards need another card first, and testing finds defects.
+
 After each round, a short review shows its figures, its worst pile-up and a chart of where the cards were each day. It also has questions for a group to discuss.
 
 At the end, you compare the rounds. A headline says how much faster or slower the cards moved, followed by the figures, the pile-ups and the charts of all three rounds.
@@ -31,12 +33,13 @@ No round gets a bonus or a penalty. The rules are the same in all three, apart f
 
 | | Push in batches | Pull | Pull with WIP limits |
 |---|---|---|---|
-| Cards delivered | 10 | 14 | 15 |
-| Average time per card | 7.4 days | 4.2 days | 2.7 days |
-| Started but not finished | 14 | 9 | 3 |
-| Team busy | 100% | 96% | 96% |
+| Cards delivered | 3 | 12 | 13 |
+| Average time per card | 7.7 days | 5.0 days | 3.2 days |
+| Started but not finished | 21 | 11 | 4 |
+| Time a stuck card waits | 4.5 days | 2.0 days | 0.8 days |
+| Team busy | 92% | 93% | 95% |
 
-Limits only help when they are sensible. With a limit of 1 in every column, the team delivers just 10 cards. Any single game can turn out differently.
+Limits only help when they are sensible. With a limit of 1 in every column, the team delivers just 9 cards. Any single game can turn out differently.
 
 ## Run the tests
 
@@ -59,10 +62,11 @@ node --test "tests/*.test.js"
 
 ## Status
 
-Two increments are finished:
+Three increments are finished:
 
 1. A whole game for one person.
 2. Reviews, pile-ups and charts that explain the result.
+3. Problems, dependencies and defects, to see how each way of working recovers.
 
 Playing together on several computers is not built yet.
 

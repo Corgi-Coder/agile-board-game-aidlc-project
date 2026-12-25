@@ -15,6 +15,7 @@
   --allowed: #1b7a3d;
   --refused: #a3281f;
   --refused-pale: #fdecea;
+  --rework: #6b3a99;
 
   /* Only for the flow chart. */
   --band-done: #1762a5;
@@ -156,6 +157,11 @@ h1, h2, h3, h4, p, ul {
 
 .intro-text {
   font-size: 18px;
+}
+
+.intro-news {
+  display: block;
+  margin-top: 10px;
 }
 
 .intro-reason {
@@ -663,6 +669,7 @@ h1, h2, h3, h4, p, ul {
 .cards {
   display: grid;
   gap: 5px;
+  align-items: end; /* A card beside one with a tag keeps its own height. */
   list-style: none;
 }
 
@@ -718,6 +725,50 @@ h1, h2, h3, h4, p, ul {
   cursor: pointer;
 }
 
+/* Trouble shows in the kind of edge as well as in words. The padding gives back what the thicker
+   edge takes, so that the card stays as tall as the others. (NFR23) */
+.card-problem {
+  padding: 2px 5px;
+  border: 3px solid var(--refused);
+  background: var(--refused-pale);
+}
+
+.card-rework {
+  padding: 1px 4px;
+  border: 4px double var(--rework);
+}
+
+/* Sits on the top edge, to the left of where the number of the simulation pops up. (FR18.1) */
+.card-tag {
+  position: absolute;
+  z-index: 1;
+  top: -11px;
+  left: 5px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 13px;
+  white-space: nowrap;
+}
+
+/* Its thicker edge would push the tag down onto the title. */
+.card-rework .card-tag {
+  top: -14px;
+}
+
+/* Keeps the tag off the card above. */
+.card-tagged {
+  margin-top: 7px;
+}
+
+/* The tag is wider than a small card, and would seem to belong to the one beside it as well. */
+.card-backlog.card-tagged {
+  grid-column: 1 / -1;
+}
+
 .card-action {
   padding: 1px 10px;
   border: 1px solid var(--main);
@@ -740,10 +791,24 @@ h1, h2, h3, h4, p, ul {
     min-height: 66px;
   }
 
+  #board-screen {
+    padding: 8px 8px 12px;
+  }
+
+  /* Wide enough in "Doing" and in Test for "Blocked: 3 points" and a name on one line. */
   .board {
     min-height: calc(100vh - 220px);
-    grid-template-columns: 138px minmax(0, 2.1fr) minmax(0, 2.1fr) minmax(0, 1fr) 138px;
-    gap: 6px;
+    grid-template-columns: 124px minmax(0, 1.83fr) minmax(0, 1.83fr) minmax(0, 1fr) 124px;
+    gap: 4px;
+  }
+
+  .part-doing {
+    flex: 1.2; /* Any wider, and "Waits for card 16" takes two lines. */
+  }
+
+  .card-problem .card-line, .card-rework .card-line {
+    gap: 0 4px;
+    letter-spacing: -0.25px;
   }
 
   .person {
@@ -753,7 +818,7 @@ h1, h2, h3, h4, p, ul {
   }
 
   .column {
-    padding: 4px;
+    padding: 4px 3px;
   }
 
   .part + .part {
@@ -763,6 +828,14 @@ h1, h2, h3, h4, p, ul {
   .card {
     padding: 3px 5px;
     font-size: 12px;
+  }
+
+  .card-problem {
+    padding: 1px 3px;
+  }
+
+  .card-rework {
+    padding: 0 2px;
   }
 
   .card-action {

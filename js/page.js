@@ -51,9 +51,10 @@
 
   // (FR1.5)
   function showIntroduction() {
-    const { title, text, reason } = view.describeIntroduction(game);
+    const { title, text, news, reason } = view.describeIntroduction(game);
     byId('intro-title').textContent = title;
     byId('intro-text').textContent = text;
+    byId('intro-text').append(createElement('span', { className: 'intro-news', text: news })); // (FR18.9)
     setOptionalText('intro-reason', reason); // (FR4.5)
     showScreen('intro-screen');
     focusTitle('intro-title');
@@ -123,7 +124,7 @@
     return createElement('div', {}, [createElement('h4', { text: name }), ...children]);
   }
 
-  // The five figures, for the rounds played so far. With a current round, that one stands out. (FR7.1, FR9.2)
+  // The seven figures, for the rounds played so far. With a current round, that one stands out. (FR7.1, FR9.2)
   function drawFigures(tableName, { rounds, rows }, explanationId, currentIndex = null) {
     const classFor = (index) => {
       if (currentIndex === null) return '';
@@ -393,9 +394,11 @@
     ]);
   }
 
-  // (FR2.2, FR4.6)
+  // (FR2.2, FR4.6, FR18.1)
   function createCard(card) {
-    const { title, batch, state, work, people, action: buttonText } = view.describeCard(game.round, card, playingAs);
+    const {
+      title, batch, state, work, people, tag, trouble, action: buttonText,
+    } = view.describeCard(game.round, card, playingAs);
     const isHighlighted = message.cardIds.includes(card.id);
     const button = buttonText && createElement('button', {
       className: 'card-action', text: buttonText, testId: `card-${card.id}-action`,
@@ -409,6 +412,7 @@
     if (hit) hit.setAttribute('aria-hidden', 'true'); // The message says the same.
     const element = createElement('li', {
       className: `card card-${state}${button ? ' card-workable' : ''}${isHighlighted ? ' card-highlighted' : ''}`
+        + `${trouble ? ` card-${trouble}` : ''}${tag ? ' card-tagged' : ''}`
         + `${isActedOn ? ` card-acted-on card-${action.type}` : ''}`,
       testId: `card-${card.id}`,
     }, [
@@ -421,6 +425,7 @@
         createElement('span', { text: work }),
         people && createElement('span', { text: people }),
       ]),
+      tag && createElement('span', { className: 'card-tag', text: tag }),
       hit,
     ]);
     // A click on the button inside also arrives here, so this works with mouse and keyboard.
@@ -515,8 +520,8 @@
   }
 
   function goToNextDay() {
-    engine.endDayOfGame(game);
-    say(view.describeDay(game));
+    const { untouched } = engine.endDayOfGame(game);
+    say(view.describeDay(game, untouched));
     if (engine.isRoundOver(game.round)) byId('leave-board').focus();
   }
 

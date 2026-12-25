@@ -14,7 +14,7 @@ test('NFR6 the page loads only local classic scripts, in the order they need eac
   assert.deepEqual(tags, SCRIPTS.map((file) => `<script src="${file}">`));
 });
 
-test('NFR6 the page loads one local style sheet, and nothing comes from the internet', () => {
+test('NFR6 NFR21 the page loads one local style sheet, and nothing comes from the internet', () => {
   const html = read('index.html');
   assert.deepEqual(html.match(/<link\b[^>]*>/g), ['<link rel="stylesheet" href="css/styles.css">']);
   const everything = [html, read('css/styles.css'), ...SCRIPTS.map(read)].join('\n');
@@ -39,6 +39,36 @@ test('NFR11 every url(#...) in the game points to something that is in the page 
   const links = [html, ...SCRIPTS.map(read)].join('\n').match(/\burl\(#[^)]*\)/g) || [];
   assert.ok(links.length > 0);
   for (const link of links) assert.ok(html.includes(`id="${link.slice('url(#'.length, -1)}"`), link);
+});
+
+// The declarations of the first rule for exactly this selector, and where it starts.
+function readRule(selector) {
+  const css = read('css/styles.css').replaceAll('\r\n', '\n');
+  const start = css.indexOf(`\n${selector} {`);
+  assert.ok(start >= 0, `${selector} has no rule`);
+  return { text: css.slice(start, css.indexOf('}', start)), start };
+}
+
+test('NFR23 a waiting card, a problem and rework each have their own kind of edge, not only a colour', () => {
+  assert.match(readRule('.card-ready').text, /border: 2px dashed /);
+  assert.match(readRule('.card-problem').text, /border: 3px solid /);
+  assert.match(readRule('.card-rework').text, /border: 4px double /);
+  // Later rules win, and a card that can be worked on also has an edge of its own.
+  for (const selector of ['.card-problem', '.card-rework']) {
+    assert.ok(readRule(selector).start > readRule('.card-workable').start, selector);
+  }
+});
+
+test('FR18.1 NFR23 the tag sits on the top edge of a card, where it adds no height', () => {
+  assert.match(readRule('.card-tag').text, /position: absolute;/);
+  assert.match(readRule('.card-tag').text, /top: -/);
+});
+
+test('FR18.1 FR18.9 the page shows the tag, the look of the trouble and the news of the round', () => {
+  const page = read('js/page.js');
+  assert.match(page, /className: 'card-tag', text: tag/);
+  assert.match(page, /card-\$\{trouble\}/);
+  assert.match(page, /className: 'intro-news', text: news/);
 });
 
 // The part of the page that belongs to one screen.
