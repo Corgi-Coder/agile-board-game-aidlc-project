@@ -1,0 +1,22 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-product-lead-agent
+**Date:** 2026-12-25T03:55:51Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261225-explain-the-result/inception/refined-mockups/mockups.md > Wording of a pile-up | The batch wording is wrong for a single card. The text for one card is "It waited..." and the batch reason is "for the rest of their batch", so the screen would read "1 card finished in Dev, waiting for Test. It waited for the rest of their batch." With mixed reasons it reads "1 waited for the rest of their batch". `mockup.html` (`pileSummary`) builds exactly these sentences. The seed 2 game shown never reaches this case, so it cannot be seen by looking. | Give the singular wording (for example "for the rest of its batch") for both the one-reason and mixed-reason forms. | New |
+| R-02 | Major | aidlc/spaces/default/intents/261225-explain-the-result/inception/refined-mockups/mockups.md > Wording of the headline and reason | The file says this table settles the rarer headline wording, but none of the three recorded questions asks about it. They cover earlier rounds, card reasons, and whether these screens are easy to read. It includes text that no requirement defines: "There was no less in progress and no smaller pile-up this time. What else was different?" The first sentence reads awkwardly, and the second asks the players something on a screen that otherwise states results. | Before approving, read the "Other headlines" tab of `mockup.html` and say whether each row is acceptable, in particular the "neither reason shows" row (for example "This time, no fewer cards were in progress and the pile-up was no smaller."). | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261225-explain-the-result/inception/refined-mockups/mockups.md > Results screen (changed) | The sentence "The cards, the people and their daily capacity were the same in every round. Only the way of working changed." is removed because the headline says "Same team, same cards". Only the winning headline says that. On a tie, a loss or a game with no finished card, the results screen no longer says the rounds were run on equal terms. | Keep the old sentence, at least when the headline does not include "Same team, same cards", or accept the loss. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261225-explain-the-result/inception/refined-mockups/mockups.md > Wording of the headline and reason, NFR14 bullet | "The owner's check is made on a game that shows both halves" adds a condition that NFR14 does not have, and does not say what happens if the owner's game shows only one. "All 1,000 automatic games tried did" says nothing about a game played by hand. | State what the owner does if the played game shows one half or none (for example play again, or record the answer as it stands). | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261225-explain-the-result/inception/refined-mockups/interaction-spec.md > Review screen | `mockup.html` shows the top bar on a review as the round name plus "Round over". Neither document says so, and today's page code shows the day only on the board screen, so a developer following the documents would leave it blank. | State what the top bar shows on the review screen (and that it stays empty on results). | New |
+| R-06 | Minor | aidlc/spaces/default/intents/261225-explain-the-result/inception/refined-mockups/interaction-spec.md > Flow chart, Show the numbers | The results screen has three controls all named "Show the numbers", and their tables have no caption naming the round, so a screen reader user moving between controls cannot tell which round each one is (FR11.5). The table also heads a column "Worked on" while the band is named "Being worked on". | Give each control or table an accessible name with its round, and use "Being worked on" in the table. | New |
+
+### Summary
+
+The design covers the screen requirements. The embedded figures agree with each other, the group questions match `docs/increments.md` word for word, and `mockup.html` at 940 by 640 showed no sideways scrolling on the three reviews or the results. Two things to weigh before approving are the wrong singular batch sentence and the rarer headline wording, which the record does not show being put to you.

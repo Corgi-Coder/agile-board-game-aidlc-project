@@ -1,8 +1,8 @@
 # Increments
 
 Each increment ends with a game someone can play, answers one question, and is
-its own AI-DLC piece of work. Only Increment 1 is a commitment. The rest is a
-backlog, reordered after each round of feedback.
+its own AI-DLC piece of work. Only the increment in progress is a commitment.
+The rest is a backlog, reordered after each round of feedback.
 
 ## Increment 1: the thinnest whole game
 
@@ -36,13 +36,55 @@ The automatic players' habits affect this result, so they are written down as
 requirements. For example: "without a limit, people start new work in their own
 specialty before helping someone else".
 
+## Increment 2: explain the result
+
+**Question: can someone who just played explain why Round 3 won?**
+
+Finished on 2026-12-25. The owner could explain it. Nobody new to the game has
+played it yet, so the question stays open for newcomers.
+
+Agreed with the owner on 2026-12-24. It was the third row of the backlog, and
+moved ahead because the results screen was only "partly" obvious.
+
+In:
+- A results screen that opens with the main difference in one plain sentence,
+  taken from the game just played, with the figures below it
+  - It leads with the average time per card, Round 3 against Round 1, and then
+    gives the reason: less started at once, so less sat waiting. It never claims
+    a win that the game just played does not show. (owner, 2026-12-24)
+- Pile-up snapshots: the worst pile-up in each round, shown again at the end
+  - The worst pile-up is the most cards waiting in one column at the end of a
+    day. If that happened more than once, show the first time. Show every round,
+    even when the pile is small or nothing waited. (owner, 2026-12-24)
+- A cumulative flow diagram for each round, with the snapshots marked on it
+  - Three bands, from the bottom: Done, Being worked on, Waiting. Each review
+    shows its own round. The results screen shows all three side by side, at the
+    same scale. Drawn in the page, with no library. (owner, 2026-12-24)
+- A short review after each round: that round's figures and worst pile-up, and
+  facilitator questions behind a button. After Round 3 it comes before the final
+  comparison, so a group can work out the reason first. (owner, 2026-12-24)
+  - Round 1:
+    - Everyone was busy. So why did so little get finished?
+    - Pick a card that waited. What was it waiting for?
+    - Where have you seen this at work?
+  - Round 2:
+    - What changed when people chose their own work?
+    - Where did cards still pile up, and why there?
+    - If you could change one rule for the next round, what would it be?
+  - Round 3:
+    - What did you do when a column was full?
+    - How did it feel to stop starting new work?
+    - What limit could your own team try next week, and what might get in the way?
+
+Out: drawn faces, new colours, a different person for some stages, blockers,
+defects, predictions, following one card, sick days, and the RPG theme.
+
 ## Likely next
 
 | # | Increment | Question it answers |
 |---|---|---|
-| 2 | Blockers, defects, urgent work, value decay | Does it feel like real work, and does low WIP help the team react? |
-| 3 | Predictions, flow charts, follow one card, debrief prompts | Can someone explain *why* Round 3 won? |
-| 4 | 2 to 12 people, team-chosen limits, "What if?", practice round, facilitator controls | Can a facilitator run it for a real class size? |
+| 3 | Blockers, defects, urgent work, value decay, a different person for some stages | Does it feel like real work, and does low WIP help the team react? |
+| 4 | Predictions, follow one card, 2 to 12 people, team-chosen limits, "What if?", practice round, facilitator controls | Can a facilitator run it for a real class size? |
 | 5 | Trial with a real group on one shared screen | Does it teach, and is multiplayer worth building? |
 
 ## How AI-DLC is used
@@ -50,8 +92,8 @@ specialty before helping someone else".
 - **Increment 1** uses `poc`: intent capture, requirements, code generation, build
   and test. Secret Santa's `mvp` run had 17 working stages, which is too heavy here.
 - **Later increments** start with `/aidlc compose`, to pick only the stages that
-  increment needs. Add functional design for rule changes (2) and mockups for
-  screens (3 and 4).
+  increment needs. Add mockups for screens (2 and 4) and functional design for
+  rule changes (3).
 - **Before multiplayer**, switch to `mvp` or `feature`, because it brings a server,
   shared data and security.
 - The `poc` scope treats its code as throwaway. Keep the game engine separate and

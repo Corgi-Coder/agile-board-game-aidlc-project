@@ -1,0 +1,163 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR8.1",
+    "FR8.2",
+    "FR8.3",
+    "FR8.4",
+    "FR9.1",
+    "FR9.2",
+    "FR9.3",
+    "FR9.4",
+    "FR10.1",
+    "FR10.2",
+    "FR10.3",
+    "FR10.4",
+    "FR11.1",
+    "FR11.2",
+    "FR11.3",
+    "FR11.4",
+    "FR11.5",
+    "FR12.1",
+    "FR12.2",
+    "FR12.3",
+    "FR12.4",
+    "NFR10",
+    "NFR11",
+    "NFR12",
+    "NFR13",
+    "NFR14"
+  ],
+  "coverage": [
+    {
+      "id": "FR8.1",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "FR8.2",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "FR8.3",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "FR8.4",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "FR9.1",
+      "status": "OK",
+      "target": "js/page.js"
+    },
+    {
+      "id": "FR9.2",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR9.3",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR9.4",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR10.1",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR10.2",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR10.3",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR10.4",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR11.1",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR11.2",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR11.3",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR11.4",
+      "status": "OK",
+      "target": "css/styles.css"
+    },
+    {
+      "id": "FR11.5",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR12.1",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR12.2",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR12.3",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR12.4",
+      "status": "OK",
+      "target": "index.html"
+    },
+    {
+      "id": "NFR10",
+      "status": "OK",
+      "target": "tests/unchanged-rules.test.js"
+    },
+    {
+      "id": "NFR11",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "NFR12",
+      "status": "OK",
+      "target": "css/styles.css"
+    },
+    {
+      "id": "NFR13",
+      "status": "OK",
+      "target": "css/styles.css"
+    },
+    {
+      "id": "NFR14",
+      "status": "N/A",
+      "target": "Only the owner can answer this, after playing"
+    }
+  ]
+}

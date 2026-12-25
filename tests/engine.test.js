@@ -650,6 +650,144 @@ test('FR2.5 whether a person can take a card is known before it is dropped, and 
   assert.equal(engine.canTake(round, 'amir', 2), false);
 });
 
+// ---- Remembering each day ----
+
+// Ends a day on which nobody does anything, so the cards stay exactly where they were placed.
+function endIdleDay(round) {
+  for (const person of engine.TEAM) engine.pass(round, person.id);
+  engine.endDay(round);
+  return round.days.at(-1);
+}
+
+// A day record with this many cards waiting after Analysis and after Dev.
+function makeDay(day, afterAnalysis, afterDev) {
+  const wait = (column, count) => Array.from({ length: count }, (_, index) => (
+    { cardId: index + 1, column, reason: 'pull', waitsFor: [] }
+  ));
+  return { day, backlog: 0, doing: 0, done: 0, waiting: [...wait('analysis', afterAnalysis), ...wait('dev', afterDev)] };
+}
+
+test('FR8.1 every day of a finished round has a record that accounts for the whole deck', () => {
+  const game = engine.newGame(7);
+  for (const reasons of [['batch', 'free'], ['pull'], ['full', 'pull']]) {
+    finishRound(game);
+    const { days, cards } = game.round;
+    assert.deepEqual(days.map(({ day }) => day), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    for (const { backlog, doing, done, waiting } of days) {
+      assert.equal(backlog + doing + done + waiting.length, 24);
+      assert.ok(waiting.every(({ reason }) => reasons.includes(reason)));
+    }
+    assert.equal(days[9].done, cards.filter((card) => card.column === 'done').length);
+    engine.startNextRound(game);
+  }
+});
+
+test('FR8.1 a record counts the cards after everyone has played and before the next day begins', () => {
+  const round = makeRound(PUSH, Array(7).fill([2, 4, 2]));
+  place(round, 1, 'done', null);
+  place(round, 2, 'test', 'doing', { ownerId: 'tess' });
+  place(round, 3, 'analysis', 'ready');
+  place(round, 4, 'analysis', 'ready');
+  const { waiting, ...counts } = endIdleDay(round);
+  assert.deepEqual(counts, { day: 1, backlog: 3, doing: 1, done: 1 });
+  assert.deepEqual(waiting.map(({ cardId, column }) => [cardId, column]), [[3, 'analysis'], [4, 'analysis']]);
+  assert.equal(cardOf(round, 3).column, 'dev'); // Handed out as day 2 began, after the record was made.
+});
+
+test('FR8.1 FR10.2 when cards are handed out, one waits for its batch or for someone to be free', () => {
+  const round = makeRound({ ...PUSH, batchSize: 3 }, Array(9).fill([2, 4, 2]));
+  place(round, 1, 'analysis', 'ready');
+  place(round, 2, 'analysis', 'doing', { ownerId: 'amir' });
+  for (const id of [4, 5, 6]) place(round, id, 'dev', 'ready');
+  // Nobody is free.
+  place(round, 7, 'dev', 'doing', { ownerId: 'priya' });
+  place(round, 8, 'dev', 'doing', { ownerId: 'sam' });
+  place(round, 9, 'dev', 'doing', { ownerId: 'tess' });
+  assert.deepEqual(endIdleDay(round).waiting, [
+    { cardId: 1, column: 'analysis', reason: 'batch', waitsFor: [2, 3] },
+    { cardId: 4, column: 'dev', reason: 'free', waitsFor: [] },
+    { cardId: 5, column: 'dev', reason: 'free', waitsFor: [] },
+    { cardId: 6, column: 'dev', reason: 'free', waitsFor: [] },
+  ]);
+});
+
+test('FR10.2 in full games, a card waits for its batch while part of it is behind, and otherwise for someone to be free', () => {
+  // How far a card has come: being worked on in a column, and then waiting after it.
+  const COLUMNS = ['backlog', 'analysis', 'dev', 'test', 'done'];
+  const progressOf = ({ column, part }) => COLUMNS.indexOf(column) * 2 + (part === 'ready' ? 1 : 0);
+  const seen = { batch: 0, free: 0 };
+  for (let seed = 1; seed <= 50; seed += 1) {
+    const { round } = engine.newGame(seed);
+    engine.startDay(round);
+    while (!engine.isRoundOver(round)) {
+      playDayInActions(round); // Everyone has played, and the cards are where the record will find them.
+      const cards = structuredClone(round.cards);
+      engine.endDay(round);
+      const peopleWithCard = new Set(cards.filter(({ part }) => part === 'doing').map(({ ownerId }) => ownerId));
+      for (const { cardId, reason, waitsFor } of round.days.at(-1).waiting) {
+        const card = cards.find(({ id }) => id === cardId);
+        const behind = cards.filter((other) => other.batch === card.batch && progressOf(other) < progressOf(card));
+        assert.deepEqual([reason, waitsFor], [behind.length ? 'batch' : 'free', behind.map(({ id }) => id)]);
+        if (reason === 'free') assert.equal(peopleWithCard.size, engine.TEAM.length);
+        seen[reason] += 1;
+      }
+    }
+  }
+  assert.ok(seen.batch > 0 && seen.free > 0);
+});
+
+test('FR8.1 FR10.2 when people choose, a card waits because the next column is full, or to be pulled', () => {
+  const reasonsWith = (policy) => {
+    const round = makeRound(policy, Array(3).fill([2, 4, 2]));
+    place(round, 1, 'analysis', 'ready');
+    place(round, 2, 'dev', 'ready');
+    return endIdleDay(round).waiting.map(({ reason, waitsFor }) => [reason, waitsFor]);
+  };
+  assert.deepEqual(reasonsWith(withLimits(2, 1, 2)), [['full', []], ['pull', []]]);
+  assert.deepEqual(reasonsWith(withLimits(2, 2, 2)), [['pull', []], ['pull', []]]);
+  assert.deepEqual(reasonsWith(PULL), [['pull', []], ['pull', []]]);
+});
+
+test('FR8.2 the worst pile-up is the most cards in one column, the first time that happened', () => {
+  const days = [makeDay(3, 2, 0), makeDay(4, 5, 1), makeDay(5, 3, 5), makeDay(6, 5, 0)];
+  const { day, column, cards } = engine.findWorstPileUp(days);
+  assert.deepEqual([day, column], [4, 'analysis']);
+  assert.deepEqual(cards, days[1].waiting.slice(0, 5)); // Not the one that waited after Dev.
+});
+
+test('FR8.2 when two columns tie on the same day, the worst pile-up is the one further left', () => {
+  assert.equal(engine.findWorstPileUp([makeDay(1, 1, 0), makeDay(2, 3, 3)]).column, 'analysis');
+  assert.equal(engine.findWorstPileUp([makeDay(1, 1, 0), makeDay(2, 3, 4)]).column, 'dev');
+});
+
+test('FR8.3 a round in which nothing waited has no worst pile-up', () => {
+  assert.equal(engine.findWorstPileUp([makeDay(1, 0, 0), makeDay(2, 0, 0)]), null);
+});
+
+test('FR8.4 the average in progress counts the cards worked on and waiting at the end of each day', () => {
+  const days = [8, 10, 12, 14, 15, 16, 16, 17, 17, 13].map((inProgress, index) => (
+    { ...makeDay(index + 1, 3, 1), doing: inProgress - 4, backlog: 2, done: 5 }
+  ));
+  assert.equal(engine.averageInProgress(days), 13.8);
+});
+
+test('FR8.4 FR9.3 FR10.4 the game keeps a review of each finished round, once', () => {
+  const game = engine.newGame(7);
+  assert.deepEqual(game.reviews, []);
+  for (let index = 0; index < 3; index += 1) {
+    finishRound(game);
+    engine.endDayOfGame(game); // Refused, because the round is over.
+    const { days } = game.round;
+    assert.equal(game.reviews.length, index + 1);
+    assert.deepEqual(game.reviews[index], {
+      days,
+      worstPileUp: engine.findWorstPileUp(days),
+      averageInProgress: engine.averageInProgress(days),
+    });
+    engine.startNextRound(game);
+  }
+});
+
 // ---- One automatic action at a time (the simulation) ----
 
 function playDayInActions(round) {

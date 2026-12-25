@@ -9,14 +9,14 @@ Add notes while playing. Sort them afterwards: fix now, next increment, later, n
 | 2026-12-24 | 1 | In the owner's window, card text and headings wrap onto extra lines (seen in both screenshots). | Cards to stay compact, so pile-ups fit on screen | Fix now: done. |
 | 2026-12-24 | 1 | "Why 8 days? 10 days would be a typical sprint length of two weeks." The game should not drag out unnecessarily. | 10 days, if it does not slow the game too much | Fix now: done. Rounds last 10 days. |
 | 2026-12-24 | 1 | Someone should not be able to do Dev and Test on the same ticket, or at least not Dev and Code Review once that exists. | A different person for some stages. Which ones is still to be discussed. | To decide |
-| 2026-12-24 | 1 | Between phases, review the metrics and give the facilitator a guide of powerful questions, perhaps not shown on every screen. | A review step after each round | To decide |
+| 2026-12-24 | 1 | Between phases, review the metrics and give the facilitator a guide of powerful questions, perhaps not shown on every screen. | A review step after each round | Next increment: agreed for Increment 2 |
 | 2026-12-24 | 1 | Passed someone's day by accident, without spending their points. This gave the idea of sick days, maybe under a "chaos meter". | Possible future feature | Later |
 | 2026-12-24 | 1 | "I'm not a fan of the color palette." | Better colours | Next increment or later |
 | 2026-12-24 | 1 | Round 1: "Why do we even have people working outside their specialty?" Checked: people start 69% of their days on work outside it. | People wait for work in their specialty, or begin with some | Fix now: done. Specialty first, and other work only when there is none. |
 | 2026-12-24 | 1 | "Since we're currently dictating WIP limits I wonder if we should explain our rationale." | The reason for 2, 3 and 2, in the game | Fix now: done. Shown before Round 3. |
 | 2026-12-24 | 1 | Results: in "Average age of those cards", "those" is not clear. | "Average age of unfinished cards" | Fix now: done. |
 | 2026-12-24 | 1 | Results: add a tooltip icon that explains each item, with an analogy such as packages being delivered. | Each figure explained in everyday words | Fix now: done, with a coffee shop. |
-| 2026-12-24 | 1 | Asked for charts of delivery over time: burndown, burnup or cumulative flow. | A chart per round | Later: flow charts are already planned for increment 3 in `increments.md` |
+| 2026-12-24 | 1 | Asked for charts of delivery over time: burndown, burnup or cumulative flow. | A chart per round | Next increment: a cumulative flow diagram, agreed for Increment 2 |
 | 2026-12-24 | 1 | Drawn faces for the people. Random for now, and possible to choose once several people play. | Each person is easy to recognise | Next increment |
 | 2026-12-24 | 1 | "Is there a way to auto play on a speed so I don't have to constantly click and drag just to see how this plays out?" | Watch a round at a chosen speed, and pause to review | Fix now: done. "Simulation", with a choice of speeds. It goes off at the end of each round. |
 | 2026-12-24 | 1 | Make the simulation more visible: highlight whose turn it is, show cards moving, and flash a card that is worked on, like "a damage counter on an enemy in a game". | To follow what is happening, with some whimsy | Fix now: done. |
@@ -24,3 +24,6 @@ Add notes while playing. Sort them afterwards: fix now, next increment, later, n
 | 2026-12-24 | 1 | "I almost missed the speed drop down for simulation." | Speeds that expand from the switch, or one slider from 0 (Off) to 4 (Fast) | Fix now: done, as one slider. |
 | 2026-12-24 | 1 | Does the results screen make the difference between the rounds obvious? "Partly." | It stands out without working it out | Next increment |
 | 2026-12-24 | 1 | "Would be neat if the application could sense and snapshot when pileups happened to show them in the final review to help people remember." | See the worst pile-ups again at the end | Next increment |
+| 2026-12-25 | 2 | The pile-up cards are "definitely busy". Suggested shorthand: "Nobody free", "Nobody pulled", "Waiting pull". | Short labels that are read at a glance | Fix now: done. "Nobody free", "Nobody pulled", "Batch: 4, 5" and "Dev full". |
+| 2026-12-25 | 2 | Results: "there's so much context I find myself not reading the brief summary under each round". | The summary is noticed | Fix now: done. Larger and bold, with the cards behind "Show the cards". |
+| 2026-12-25 | 2 | Nobody new to the game has played it yet. | A newcomer explains why Round 3 won | Open |
