@@ -53,8 +53,9 @@ and the comparison screen. The owner plays it before anything is added.
 
 <!-- Project-specific specialisation. -->
 
-None. The owner opens `index.html` from disk. There is no server or hosting
-until real multiplayer is chosen.
+GitHub Pages serves the game from `master`, so pushing `master` updates the
+playable link (owner, 2026-12-24). It must still open from disk. There is no
+server until real multiplayer is chosen.
 
 ## Code Style
 
