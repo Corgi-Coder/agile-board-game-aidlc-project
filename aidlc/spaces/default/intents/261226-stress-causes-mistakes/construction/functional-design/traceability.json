@@ -1,0 +1,74 @@
+{
+  "stage": "functional-design",
+  "upstream_ids": [
+    "FR26.1",
+    "FR26.2",
+    "FR26.3",
+    "FR26.4",
+    "FR26.5",
+    "FR27.1",
+    "FR27.2",
+    "FR27.3",
+    "FR27.4",
+    "FR27.5"
+  ],
+  "coverage": [
+    {
+      "id": "FR26.1",
+      "status": "OK",
+      "target": "BR18.1, BR18.2, BR18.3"
+    },
+    {
+      "id": "FR26.2",
+      "status": "OK",
+      "target": "BR18.4, BR18.5"
+    },
+    {
+      "id": "FR26.3",
+      "status": "OK",
+      "target": "BR18.5"
+    },
+    {
+      "id": "FR26.4",
+      "status": "OK",
+      "target": "BR18.5"
+    },
+    {
+      "id": "FR26.5",
+      "status": "OK",
+      "target": "BR18.3"
+    },
+    {
+      "id": "FR27.1",
+      "status": "OK",
+      "target": "BR19.2"
+    },
+    {
+      "id": "FR27.2",
+      "status": "OK",
+      "target": "BR19.1, BR19.3"
+    },
+    {
+      "id": "FR27.3",
+      "status": "OK",
+      "target": "BR19.1"
+    },
+    {
+      "id": "FR27.4",
+      "status": "OK",
+      "target": "BR19.4"
+    },
+    {
+      "id": "FR27.5",
+      "status": "OK",
+      "target": "BR19.5"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "BR18.6",
+      "status": "N/A",
+      "target": "comes from NFR44, the game never locks up"
+    }
+  ]
+}

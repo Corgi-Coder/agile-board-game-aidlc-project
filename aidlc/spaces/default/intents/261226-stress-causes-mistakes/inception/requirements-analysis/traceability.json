@@ -1,0 +1,25 @@
+{
+  "stage": "requirements-analysis",
+  "ids": [
+    {"id":"FR26","kind":"functional"},
+    {"id":"FR26.1","kind":"functional","of":"FR26"},
+    {"id":"FR26.2","kind":"functional","of":"FR26"},
+    {"id":"FR26.3","kind":"functional","of":"FR26"},
+    {"id":"FR26.4","kind":"functional","of":"FR26"},
+    {"id":"FR26.5","kind":"functional","of":"FR26"},
+    {"id":"FR27","kind":"functional"},
+    {"id":"FR27.1","kind":"functional","of":"FR27"},
+    {"id":"FR27.2","kind":"functional","of":"FR27"},
+    {"id":"FR27.3","kind":"functional","of":"FR27"},
+    {"id":"FR27.4","kind":"functional","of":"FR27"},
+    {"id":"FR27.5","kind":"functional","of":"FR27"},
+    {"id":"NFR40","kind":"non-functional"},
+    {"id":"NFR41","kind":"non-functional"},
+    {"id":"NFR42","kind":"non-functional"},
+    {"id":"NFR43","kind":"non-functional"},
+    {"id":"NFR44","kind":"non-functional"},
+    {"id":"NFR45","kind":"non-functional"},
+    {"id":"NFR46","kind":"non-functional"},
+    {"id":"NFR47","kind":"non-functional"}
+  ]
+}

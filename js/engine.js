@@ -21,6 +21,9 @@
   // Changes the seed for the animals, so that drawing them leaves every other number as it was. (NFR34)
   const ANIMAL_SEED_CHANGE = 0x9e3779b9;
 
+  // And for the cards that stress can spoil, for the same reason. (NFR43)
+  const STRESS_SEED_CHANGE = 0x5bd1e995;
+
   // The one set of numbers that every round shares. (NFR1)
   const NUMBERS = {
     deckSize: 24,
@@ -48,6 +51,9 @@
     urgentTroubleChance: 0.2, // For a problem, and separately for a defect.
     planChangeDay: 6,
     unwantedCount: 3,
+    // The cards in which stress leads to a mistake. The owner is asked before these change. (FR26.1, NFR41)
+    sensitivePerFifth: 2,
+    urgentSensitiveChance: 0.5,
   };
 
   // The urgent card has a number like any other, so that the same rules find it. The screens never show it. (FR22.2)
@@ -99,14 +105,19 @@
     };
   }
 
-  // One card from each equal part of the deck, so that every game meets some early. (FR13.1, FR16.1, NFR20)
-  // Each part first leaves out the cards that may not be drawn. (FR21.1)
-  function drawSpreadCards(random, count, leftOut = []) {
-    const lastOf = (group) => Math.ceil((group * NUMBERS.deckSize) / count);
-    return Array.from({ length: count }, (_, index) => {
-      const ids = listNumbers(lastOf(index) + 1, lastOf(index + 1)).filter((id) => !leftOut.includes(id));
-      return ids[drawWhole(random, [0, ids.length - 1])];
-    });
+  // One card or more from each equal part of the deck, so that every game meets some early. (FR13.1, FR16.1,
+  // NFR20, FR26.1) Each part first leaves out the cards that may not be drawn. (FR21.1)
+  function drawSpreadCards(random, partCount, leftOut = [], cardsPerPart = 1) {
+    const lastOf = (part) => Math.ceil((part * NUMBERS.deckSize) / partCount);
+    return Array.from({ length: partCount }, (_, index) => {
+      const idsLeft = listNumbers(lastOf(index) + 1, lastOf(index + 1)).filter((id) => !leftOut.includes(id));
+      return Array.from({ length: cardsPerPart }, () => takeAny(random, idsLeft));
+    }).flat();
+  }
+
+  // Draws one of these values and takes it out, so that it is not drawn again.
+  function takeAny(random, values) {
+    return values.splice(drawWhole(random, [0, values.length - 1]), 1)[0];
   }
 
   function listNumbers(first, last) {
@@ -127,9 +138,17 @@
   function drawAnimals(seed) {
     const random = createRandom(seed ^ ANIMAL_SEED_CHANGE);
     const namesLeft = [...ANIMAL_NAMES];
-    return Object.fromEntries(TEAM.map(({ id }) => (
-      [id, namesLeft.splice(drawWhole(random, [0, namesLeft.length - 1]), 1)[0]]
-    )));
+    return Object.fromEntries(TEAM.map(({ id }) => [id, takeAny(random, namesLeft)]));
+  }
+
+  // The cards that get a defect if someone stressed works on them in Dev, from random numbers of their own. Each
+  // fifth of the deck has one planned defect, and that card is left out. (FR26.1, NFR40, NFR43)
+  function drawSensitiveCards(seed, { defectIds }) {
+    const random = createRandom(seed ^ STRESS_SEED_CHANGE);
+    return {
+      sensitiveIds: drawSpreadCards(random, NUMBERS.defectCount, defectIds, NUMBERS.sensitivePerFifth),
+      urgentIsSensitive: random() < NUMBERS.urgentSensitiveChance,
+    };
   }
 
   function drawProblem(random) {
@@ -193,10 +212,11 @@
   // Everything random in a game, drawn before play so all rounds share it. (FR1.3, FR3.3, FR6.4)
   // The options are for tests. A hopping chance of 0 turns hopping off, troubleIsOn turns off all that can
   // go wrong, and plansChange turns off worth, the urgent card and the unwanted cards, with everything else
-  // the same. (NFR8, NFR18, NFR28) More draws always come after the older ones, and the extra days last, so
-  // that a seed keeps its cards and its first 10 days. (NFR19)
+  // the same. (NFR8, NFR18, NFR28) stressIsOn turns off only what stress leads to. (NFR43) More draws always
+  // come after the older ones, and the extra days last, so that a seed keeps its cards and its first 10 days. (NFR19)
   function drawSetup(seed, options = {}) {
     const { hoppingChance = NUMBERS.hoppingChance, troubleIsOn = true, plansChange = true, dayCount = ROUND_DAYS } = options;
+    const stressIsOn = troubleIsOn && options.stressIsOn !== false;
     const random = createRandom(seed);
     const cards = Array.from({ length: NUMBERS.deckSize }, (_, index) => ({ id: index + 1, work: drawWork(random) }));
     const drawCapacity = () => drawWhole(random, NUMBERS.capacity);
@@ -205,16 +225,20 @@
     const hopRolls = drawForEachDay(ROUND_DAYS, drawHop);
     const trouble = drawTrouble(random);
     const { worths, urgentCard, unwantedIds } = drawPlans(random, trouble);
+    const { sensitiveIds, urgentIsSensitive } = drawSensitiveCards(seed, trouble);
     const extraDays = dayCount - ROUND_DAYS;
     const deck = troubleIsOn ? cards.map((card) => addTrouble(card, trouble)) : cards;
     const urgentInThisGame = troubleIsOn ? urgentCard : { ...urgentCard, problem: null, hasDefect: false };
     return {
-      deck: deck.map((card, index) => ({ ...card, worth: plansChange ? worths[index] : 1 })),
-      urgentCard: plansChange ? urgentInThisGame : null,
+      deck: deck.map((card, index) => ({
+        ...card, worth: plansChange ? worths[index] : 1, isSensitive: stressIsOn && sensitiveIds.includes(card.id),
+      })),
+      urgentCard: plansChange ? { ...urgentInThisGame, isSensitive: stressIsOn && urgentIsSensitive } : null,
       unwantedIds: plansChange ? unwantedIds : [],
       dailyCapacity: addDays(dailyCapacity, drawForEachDay(extraDays, drawCapacity)),
       hopRolls: addDays(hopRolls, drawForEachDay(extraDays, drawHop)),
       troubleIsOn,
+      stressIsOn,
       plansChange,
       dayCount,
     };
@@ -235,12 +259,16 @@
     };
   }
 
-  // A defect is hidden until Test is finished. Its cost is set then. (FR16.1, FR16.3)
-  function createDefect() {
-    return { state: 'hidden', cost: null, pointsLeft: null, capacitySpent: 0 }; // Then 'found', and then 'fixed'.
+  // A defect is hidden until Test is finished. Its cost is set then. A planned one and one from stress are
+  // the same in everything else. (FR16.1, FR16.3, FR26.4)
+  function createDefect({ isFromStress }) {
+    return { state: 'hidden', cost: null, pointsLeft: null, capacitySpent: 0, isFromStress }; // Then 'found', and then 'fixed'.
   }
 
-  function createCard({ id, work, worth = 1, isUrgent = false, problem = null, hasDefect = false, neededCardId = null }, batch) {
+  function createCard(card, batch) {
+    const {
+      id, work, worth = 1, isUrgent = false, problem = null, hasDefect = false, neededCardId = null, isSensitive = false,
+    } = card;
     return {
       id,
       batch,
@@ -263,19 +291,22 @@
       gotStuck: false,
       stuckDays: 0,
       problem: problem && createProblem(problem, work),
-      defect: hasDefect ? createDefect() : null,
+      defect: hasDefect ? createDefect({ isFromStress: false }) : null,
+      isSensitive, // Whether stress leads to a defect in it. The screens never read it. (FR26.1, FR27.4)
+      stressedBuilders: [], // Who did Dev work on it while they were stressed, in the order they did. (FR26.2, FR27.1)
     };
   }
 
   // A round on day 1 with every card still in the backlog. (FR1.3, FR1.4)
   function createRound(policy, setup) {
-    const { troubleIsOn = true, dayCount = ROUND_DAYS, urgentCard = null, unwantedIds = [] } = setup;
+    const { troubleIsOn = true, stressIsOn = troubleIsOn, dayCount = ROUND_DAYS, urgentCard = null, unwantedIds = [] } = setup;
     const batchOf = (index) => (policy.batchSize ? Math.floor(index / policy.batchSize) + 1 : null);
     const round = {
       policy,
       day: 1,
       dayCount,
       troubleIsOn,
+      stressIsOn,
       cards: setup.deck.map((card, index) => createCard(card, batchOf(index))), // Those on the board now.
       urgentCard: urgentCard && createCard(urgentCard, null), // Waits here until its day, and has no batch. (FR20.1, FR20.5)
       unwantedIds: [...unwantedIds], // Waits here until its day. The screens never read it. (FR21.2)
@@ -320,6 +351,13 @@
     round.news = changePlans(round);
     for (const person of TEAM) chargeSwitching(round, person.id);
     if (round.policy.assignment === 'push') handOutCards(round);
+    if (round.stressIsOn) keepOnePoint(round);
+  }
+
+  // However many cards someone holds, they start the day with a point. Otherwise someone with 8 cards could
+  // never finish one, because switching between them takes every point, every day. (NFR44)
+  function keepOnePoint({ personDays }) {
+    for (const personDay of Object.values(personDays)) personDay.capacityLeft = Math.max(1, personDay.capacityLeft);
   }
 
   // ---- When plans change ----
@@ -743,11 +781,25 @@
   function doWork(round, personId, card) {
     const points = workBeforeProblem(card);
     const { spent, workDone } = spendOn(round, personId, card, points, speedOf(personId, card.column));
+    if (card.column === 'dev') noteStressedBuilder(round, personId, card);
     card.workLeft -= workDone;
     const finished = card.workLeft === 0;
     const problemAppeared = !finished && workDone === points;
     if (problemAppeared) openProblem(round, card);
     return { spent, workDone, finished, problemAppeared, ...(finished && finishColumn(round, card)) };
+  }
+
+  // Stressed is having held two cards or more at any time today, up to now. (FR26.2)
+  function noteStressedBuilder(round, personId, { stressedBuilders }) {
+    const isStressed = round.personDays[personId].mostExtraCards > 0;
+    if (isStressed && !stressedBuilders.includes(personId)) stressedBuilders.push(personId);
+  }
+
+  // A sensitive card that somebody stressed worked on gets a defect, unless it has one already. (FR26.2, FR26.3)
+  function finishDev(round, card) {
+    card.devFinishedDay = round.day;
+    const isSpoiled = card.isSensitive && card.stressedBuilders.length > 0;
+    if (isSpoiled && card.defect === null) card.defect = createDefect({ isFromStress: true });
   }
 
   function openProblem(round, card) {
@@ -767,7 +819,7 @@
       return null;
     }
     card.part = 'ready';
-    if (card.column === 'dev') card.devFinishedDay = round.day;
+    if (card.column === 'dev') finishDev(round, card);
     else if (needsUnfinishedCard(round, card)) {
       card.gotStuck = true;
       round.cardsHeldUp += 1;
@@ -1067,7 +1119,8 @@
     return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
   }
 
-  // Only defects that testing found are known, so a round that tests less also finds less. (FR18.6)
+  // Only defects that testing found are known, so a round that tests less also finds less. (FR18.6) How many
+  // came from stress is counted also when nobody found them, for after the round. (FR27.2)
   function summariseDefects(cards) {
     const found = cards.map(({ defect }) => defect).filter((defect) => defect !== null && defect.state !== 'hidden');
     return {
@@ -1076,6 +1129,8 @@
       defectsFixed: found.filter(({ state }) => state === 'fixed').length,
       averageDefectCost: average(found.map(({ cost }) => cost)),
       cardsTested: cards.filter(({ column, defect }) => column === 'done' || found.includes(defect)).length,
+      stressDefectsMade: cards.filter(({ defect }) => defect !== null && defect.isFromStress).length,
+      stressDefectsFound: found.filter(({ isFromStress }) => isFromStress).length,
     };
   }
 
@@ -1091,7 +1146,7 @@
   }
 
   // An average with no cards behind it is null, never 0. (FR7.2, FR7.3, FR18.5)
-  // Cards that left the board still count in the time blocked and the defects. (FR22.12)
+  // Cards that left the board still count in the time blocked and the defects. (FR22.12, FR27.3)
   function summariseRound(round) {
     const allCards = [...round.cards, ...round.droppedCards];
     const done = round.cards.filter((card) => card.column === 'done');
@@ -1113,18 +1168,19 @@
   // ---- The game ----
 
   // A new game waits on day 1 with an empty board. startDay(game.round) begins play. (FR1.4)
-  // The options are for tests only, and hold for all three rounds. (NFR18, NFR19, NFR28)
-  function newGame(seed, { troubleIsOn = true, plansChange = true, dayCount = ROUND_DAYS } = {}) {
+  // The options are for tests only, and hold for all three rounds. (NFR18, NFR19, NFR28, NFR43)
+  function newGame(seed, { troubleIsOn = true, stressIsOn = true, plansChange = true, dayCount = ROUND_DAYS } = {}) {
     return {
       seed,
       troubleIsOn,
+      stressIsOn,
       plansChange,
       dayCount,
       animals: drawAnimals(seed), // By person, for all three rounds. (FR24.2, FR24.3)
       roundIndex: 0,
       results: [],
       reviews: [],
-      round: createRound(ROUND_POLICIES[0], drawSetup(seed, { troubleIsOn, plansChange, dayCount })),
+      round: createRound(ROUND_POLICIES[0], drawSetup(seed, { troubleIsOn, stressIsOn, plansChange, dayCount })),
     };
   }
 
@@ -1143,8 +1199,8 @@
     if (!isRoundOver(game.round)) return refuse('round-not-over');
     if (game.roundIndex === ROUND_POLICIES.length - 1) return refuse('game-over');
     game.roundIndex += 1;
-    const { seed, troubleIsOn, plansChange, dayCount } = game;
-    game.round = createRound(ROUND_POLICIES[game.roundIndex], drawSetup(seed, { troubleIsOn, plansChange, dayCount }));
+    const { seed, troubleIsOn, stressIsOn, plansChange, dayCount } = game;
+    game.round = createRound(ROUND_POLICIES[game.roundIndex], drawSetup(seed, { troubleIsOn, stressIsOn, plansChange, dayCount }));
     return { ok: true };
   }
 

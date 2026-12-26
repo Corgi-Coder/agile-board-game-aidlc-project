@@ -40,6 +40,8 @@ Add notes while playing. Sort them afterwards: fix now, next increment, later, n
 | 2026-12-26 | 5 | Nicer to look at? "Yes, a lot." Animals easy to tell apart? "Yes." Shorter words on the cards? "Clear enough." | The new look works | Yes. |
 | 2026-12-26 | 5 | Could you see who was overloaded without reading the numbers? "I assume this is what mood is trying to tell me." | Overload is seen at a glance | Yes: confirmed after playing again. |
 | 2026-12-26 | 5 | "I typically hear 'happy teams are productive teams', but not everyone believes it at face value." | A review question, a result that shows it, or both | Fix now: done. "Stressed days" in the tables, and a question in the Round 3 review. |
-| 2026-12-26 | 5 | "Stressed people are more likely to make mistakes." Consider more rework when a developer was stressed during development. | Stress has a price in the game | Later: in the backlog, as a rule change. |
+| 2026-12-26 | 5 | "Stressed people are more likely to make mistakes." Consider more rework when a developer was stressed during development. | Stress has a price in the game | Next increment: agreed for Increment 6. |
 | 2026-12-26 | 5 | The new row and question about stress: "Yes, makes it more clear and gives people space to reflect on it." | The point about happy teams comes across | Yes. |
 | 2026-12-26 | 5 | "When playing simulation on fast there shouldn't be a news break", or add a speed without one. | A round that plays out without a stop | Fix now: done. Fast has no news break. |
+| 2026-12-26 | 6 | Could you see that stress caused mistakes? "Yes." Anything wrong or hard to read? "No." | The increment's question is answered | Yes. |
+| 2026-12-26 | 6 | Did it feel like real work? "Mostly, yes." | It feels real | No change for now. |

@@ -72,9 +72,9 @@ test('FR4.5 round 3 explains its limits, and the explanation is true of the team
 
 test('FR7.1 every figure on the end screen is explained with the coffee shop', () => {
   const { rows } = view.describeResults([]);
-  assert.equal(rows.length, 10);
+  assert.equal(rows.length, 11);
   for (const { label, explanation } of rows) assert.match(explanation, /^In a coffee shop: /, label);
-  assert.equal(new Set(rows.map(({ explanation }) => explanation)).size, 10);
+  assert.equal(new Set(rows.map(({ explanation }) => explanation)).size, 11);
 });
 
 test('FR1.2 the screen names the round, and the day out of 10, also when the round is over', () => {
@@ -307,17 +307,20 @@ test('FR4.3 in round 1 the message says when finishing a card moved its whole ba
   );
 });
 
-test('FR7.1 FR7.2 FR22.5 FR22.6 FR22.7 FR25.8 the end screen compares the three rounds in ten rows, in words where there is no figure', () => {
+test('FR7.1 FR7.2 FR22.5 FR22.6 FR22.7 FR25.8 FR27.2 the end screen compares the three rounds in eleven rows, in words where there is no figure', () => {
   const { rounds, rows } = view.describeResults([
     { delivered: 8, averageCycleTime: 6.375, unfinished: 7, averageAge: 1, percentBusy: 100,
       averageBlocked: 2, averageDefectCost: 4.25, defectsFound: 3, defectsFixed: 1,
-      value: 725, urgentDays: 3, wastedPoints: 14, wastedCards: 3, stressedDays: 17 },
+      value: 725, urgentDays: 3, wastedPoints: 14, wastedCards: 3, stressedDays: 17,
+      stressDefectsMade: 3, stressDefectsFound: 1 },
     { delivered: 1, averageCycleTime: 1, unfinished: 0, averageAge: null, percentBusy: 96.4,
       averageBlocked: null, averageDefectCost: null, defectsFound: 0, defectsFixed: 0, cardsTested: 12,
-      value: 100, urgentDays: 1, wastedPoints: 1, wastedCards: 1, stressedDays: 1 },
+      value: 100, urgentDays: 1, wastedPoints: 1, wastedCards: 1, stressedDays: 1,
+      stressDefectsMade: 1, stressDefectsFound: 1 },
     { delivered: 0, averageCycleTime: null, unfinished: 3, averageAge: 1.5, percentBusy: 95.5,
       averageBlocked: 0, averageDefectCost: 1, defectsFound: 1, defectsFixed: 0,
-      value: 0, urgentDays: null, wastedPoints: 0, wastedCards: 0, stressedDays: 0 },
+      value: 0, urgentDays: null, wastedPoints: 0, wastedCards: 0, stressedDays: 0,
+      stressDefectsMade: 0, stressDefectsFound: 0 },
   ]);
   assert.deepEqual(rounds, ['Round 1: Push in batches', 'Round 2: Pull', 'Round 3: Pull with WIP limits']);
   assert.deepEqual(rows.map(({ label, values }) => [label, ...values]), [
@@ -327,6 +330,7 @@ test('FR7.1 FR7.2 FR22.5 FR22.6 FR22.7 FR25.8 the end screen compares the three 
     ['Average cycle time', '6.4 days (8 cards)', '1 day (1 card)', 'No card finished'],
     ['Percent busy', '100%', '96%', '96%'],
     ['Stressed days', '17 days', '1 day', '0 days'],
+    ['Mistakes made under stress', '3 cards (1 found)', '1 card (1 found)', 'None'],
     ['Started but not finished', '7 cards', '0 cards', '3 cards'],
     ['Work wasted on unwanted cards', '14 points (3 cards)', '1 point (1 card)', 'No work wasted'],
     ['Average time blocked', '2 days', 'Nothing got stuck', '0 days'], // (FR18.5)
@@ -342,7 +346,7 @@ test('FR1.2 the end of a day and of a round are announced', () => {
   const { delivered, unfinished } = game.results[0];
   assert.equal(
     view.describeDay(game),
-    `Round 1 is over: ${delivered} cards done, ${unfinished} started but not finished.`,
+    `Round 1 is over: ${delivered} ${delivered === 1 ? 'card' : 'cards'} done, ${unfinished} started but not finished.`,
   );
 });
 
@@ -617,7 +621,7 @@ test('FR9.1 each review names its round, and its button says where it leads', ()
 test('FR9.2 a review shows the same figures and explanations as the results screen, up to its own round', () => {
   const { game, reviews } = playWithReviews();
   const final = view.describeComparison(game).figures;
-  assert.equal(final.rows.length, 10);
+  assert.equal(final.rows.length, 11);
   reviews.forEach(({ figures }, index) => {
     assert.deepEqual(figures.rounds, final.rounds.slice(0, index + 1));
     assert.deepEqual(figures.rows, final.rows.map((row) => ({ ...row, values: row.values.slice(0, index + 1) })));
@@ -1294,7 +1298,7 @@ test('FR22.11 before each round the game says that plans can change and who deal
 
 test('FR22.5 the three new figures have their own hint and coffee shop example', () => {
   const { rows } = view.describeResults([]);
-  assert.deepEqual(rows.filter((_, index) => [0, 2, 7].includes(index)).map(({ label, hint, explanation }) => [label, hint, explanation]), [
+  assert.deepEqual(rows.filter((_, index) => [0, 2, 8].includes(index)).map(({ label, hint, explanation }) => [label, hint, explanation]), [
     ['Value delivered', 'A card earns more when it is done sooner. More is better',
       'In a coffee shop: what customers pay. A coffee that comes late is worth less to them.'],
     ['Urgent request cycle time', 'From arriving to done. Shorter is better',

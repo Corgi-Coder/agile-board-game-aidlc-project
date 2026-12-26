@@ -167,6 +167,22 @@ test('FR17.3 no builder does Test work on their own card, in any round', () => {
   }
 });
 
+// What stress costs the team. For the owner to see, and not a line to pass or fail. (NFR42)
+test('NFR42 for each round, the mistakes made under stress are reported, and the value with and without them', (t) => {
+  t.diagnostic('Medians over 200 games, with and without mistakes from stress:');
+  [push, pull, limited].forEach((withStress, index) => {
+    const withoutStress = playAll(engine.ROUND_POLICIES[index], { stressIsOn: false });
+    const [value, valueWithout] = [withStress, withoutStress].map((games) => (medianOf(games, 'value') / 100).toFixed(2));
+    const gamesWithout = (measure) => withStress.filter((summary) => summary[measure] === 0).length;
+    t.diagnostic(`  Round ${index + 1}: value ${value} coins with, ${valueWithout} without, mistakes made ${medianOf(withStress, 'stressDefectsMade')}, `
+      + `found ${medianOf(withStress, 'stressDefectsFound')}, no mistake in ${gamesWithout('stressDefectsMade')} games, `
+      + `none found in ${gamesWithout('stressDefectsFound')}`);
+    assert.ok(withStress.some(({ stressDefectsMade }) => stressDefectsMade > 0));
+    assert.ok(withStress.every(({ stressDefectsMade, stressDefectsFound }) => stressDefectsFound <= stressDefectsMade && stressDefectsMade <= 11));
+    assert.ok(withoutStress.every(({ stressDefectsMade }) => stressDefectsMade === 0));
+  });
+});
+
 test('NFR8 the games are also run with hopping turned off, for the owner to see', (t) => {
   const setup = engine.drawSetup(1, { hoppingChance: 0 });
   assert.ok(Object.values(setup.hopRolls).flat().every((hops) => hops === false));

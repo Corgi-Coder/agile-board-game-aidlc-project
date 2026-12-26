@@ -292,6 +292,11 @@ test('FR25.6 "How to play" explains the three moods in one line', () => {
   ));
 });
 
+test('FR27.5 "How to play" says right after the line about the faces that stressed people make more mistakes', () => {
+  assert.match(readScreen('intro-screen').replaceAll('\r\n', '\n'),
+    /<li>Each face shows .+? when no useful work is left\.<\/li>\n +<li>Stressed people make more mistakes\.<\/li>\n/);
+});
+
 test('NFR38 no face moves by itself', () => {
   const rules = read('css/styles.css').match(/[^{}]+\{[^{}]*\}/g);
   const ofFaces = rules.filter((rule) => /\.(face|card-person|person)\b/.test(rule.split('{')[0]));

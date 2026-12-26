@@ -136,7 +136,7 @@
 
   // "Card 3", or "Cards 3, 12 and 20".
   function listTitles(ids) {
-    return `${ids.length === 1 ? 'Card' : 'Cards'} ${listNumbers(ids)}`;
+    return `${ids.length === 1 ? 'Card' : 'Cards'} ${joinWithAnd(ids)}`;
   }
 
   // Which cards left the board, the work that was wasted, and which cards were done in time. (FR22.4)
@@ -208,12 +208,13 @@
     });
   }
 
-  function listNumbers(ids) {
-    return ids.length === 1 ? String(ids[0]) : `${ids.slice(0, -1).join(', ')} and ${ids[ids.length - 1]}`;
+  // "3", "3 and 12", or "3, 12 and 20". The same for names.
+  function joinWithAnd(items) {
+    return items.length === 1 ? String(items[0]) : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
   }
 
   function listCards(ids) {
-    return `${ids.length === 1 ? 'card' : 'cards'} ${listNumbers(ids)}`;
+    return `${ids.length === 1 ? 'card' : 'cards'} ${joinWithAnd(ids)}`;
   }
 
   // Why a card in "ready" is not moving, and what to do about it. (FR2.2, FR2.5, FR4.3)
@@ -503,12 +504,20 @@
     return days === 0 ? 'earlier today' : `${formatCount(days, 'day')} ago`;
   }
 
-  // Who found it, whose card it was in Dev, and what follows. (FR18.2)
+  // Who was stressed while building the card, if that is where its defect came from. This is said only once
+  // testing has found it, so that nothing gives it away before. (FR27.1, FR27.4)
+  function describeStressedBuilders({ defect, stressedBuilders }) {
+    if (!defect.isFromStress) return [];
+    return [`${joinWithAnd(stressedBuilders.map(nameOf))} ${stressedBuilders.length === 1 ? 'was' : 'were'} stressed while working on it.`];
+  }
+
+  // Who found it, whose card it was in Dev, who was stressed then, and what follows. (FR18.2, FR27.1)
   function describeFoundDefect(round, personId, card, { builderSwitchingCost }) {
     const builder = nameOf(card.builderId);
     const sentences = [
       `${nameOf(personId)} found a defect in ${nameCard(card.id)}.`,
       `${builder} ${describeBuilding(round, card, 'it')}.`,
+      ...describeStressedBuilders(card),
       `Dev was finished ${describeDaysAgo(round.day - card.devFinishedDay)}.`,
       `Fixing it takes ${formatCount(card.defect.cost, 'point')}.`,
     ];
@@ -605,6 +614,11 @@
     return `${formatCount(averageDefectCost, 'point')} (${defectsFixed} of ${defectsFound} fixed)`;
   }
 
+  // Also those that nobody has found, because after the round they may be known. (FR27.2)
+  function describeStressDefects({ stressDefectsMade, stressDefectsFound }) {
+    return stressDefectsMade === 0 ? 'None' : `${formatCount(stressDefectsMade, 'card')} (${stressDefectsFound || 'none'} found)`;
+  }
+
   // With the number of cards behind it, because one quick card can make a slow round look fast. (FR22.12)
   function describeCycleTime({ averageCycleTime, delivered }) {
     if (averageCycleTime === null) return 'No card finished';
@@ -643,6 +657,9 @@
         row('Stressed days', `Someone switching between cards for a day, out of ${engine.TEAM.length * engine.ROUND_DAYS}. Fewer is better`, // (FR25.8)
           'how often someone makes several drinks at once. That is when milk boils over and orders get mixed up.',
           (result) => formatCount(result.stressedDays, 'day')),
+        row('Mistakes made under stress', 'Found means that testing saw it. Fewer is better', // (FR27.2)
+          'wrong drinks made in a rush. The ones nobody tasted are still on their way to a customer.',
+          describeStressDefects),
         row('Started but not finished', 'Fewer is better',
           'half-made drinks that nobody has paid you for. The beans and the work are gone, and the till is empty.',
           (result) => formatCount(result.unfinished, 'card')),
