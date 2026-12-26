@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const SCRIPTS = ['js/engine.js', 'js/view.js', 'js/page.js'];
+const SCRIPTS = ['js/engine.js', 'js/view.js', 'js/faces.js', 'js/page.js'];
 
 test('NFR6 the page loads only local classic scripts, in the order they need each other', () => {
   const tags = read('index.html').match(/<script\b[^>]*>/g);
@@ -126,7 +126,7 @@ test('FR22.1 NFR31 the coins sit on the top right edge of a card, where they add
 test('FR22.1 FR22.2 NFR32 a coin has an edge and the urgent card a dark band, so neither needs colour', () => {
   assert.match(readRule('.coin').text, /border: [\d.]+px solid var\(--coin-dark\);/);
   const band = readRule('.card-urgent .card-title').text;
-  assert.match(band, /background: var\(--ink\);/);
+  assert.match(band, /background: var\(--label\);/);
   assert.match(band, /color: #ffffff;/);
 });
 
@@ -159,4 +159,148 @@ test('FR22.13 a falling coin keeps its own place above the page, and clicks go t
 
 test('FR22.1 the coins and tags on the first card of a list stay clear of the heading above it', () => {
   assert.match(readRule('.cards').text, /padding-top: 7px;/);
+});
+
+// ---- The colours ----
+
+const [ROOT_RULE] = read('css/styles.css').replaceAll('\r\n', '\n').match(/^:root \{[^}]*\}/m);
+const COLOURS = Object.fromEntries([...ROOT_RULE.matchAll(/--([a-z-]+): (#[0-9a-f]{6});/g)].map(([, name, value]) => [name, value]));
+const WHITE = '#ffffff';
+
+// The approved colours, from design-system-mapping.md.
+const APPROVED = {
+  ink: '#261c4d', 'ink-soft': '#574d7d', page: '#f4f1ff', surface: WHITE, line: '#cfc4f3',
+  main: '#5a3cc4', 'main-dark': '#43299f', 'main-pale': '#e9e2ff', dark: '#3f2b8c', label: '#261c4d',
+  column: '#e2daf9', 'card-line': '#8573bd',
+  waiting: '#fff3d6', 'waiting-stripe': '#ffe5b0', 'waiting-line': '#955500',
+  allowed: '#1b7a3d', 'allowed-pale': '#d9f2e0', refused: '#b3203f', 'refused-pale': '#ffe9ee',
+  rework: '#0b6e68', hit: '#ffcfd8',
+  coin: '#f7b718', 'coin-light': '#ffd964', 'coin-dark': '#8a5200', 'coin-lost': '#d8d4e4',
+  'band-done': '#4226a4', 'band-doing': '#9b7fe6', 'band-waiting': '#b87a00', 'band-waiting-pale': '#ffdf9a',
+};
+
+// Those of Increment 4 that were replaced, with a name or without one.
+const REPLACED = [
+  '#1d2733', '#46535f', '#eef1f4', '#c3ccd5', '#1f5f8b', '#17486a', '#e3eff8', '#fdf3dc', '#f8e6bd', '#96690a', '#a3281f',
+  '#fdecea', '#6b3a99', '#d3d8de', '#1762a5', '#3f97dd', '#f3d08a', '#dde3e9', '#dcefe2', '#9aa7b3', '#8795a3', '#ffd9d4',
+];
+
+test('FR23.1 FR23.4 the game has exactly the approved colours, and the coins keep their gold', () => {
+  assert.deepEqual(COLOURS, APPROVED);
+});
+
+test('FR23.2 every colour but white is named in one place, and every name is used', () => {
+  const css = read('css/styles.css').replaceAll('\r\n', '\n');
+  const rules = css.replace(ROOT_RULE, '');
+  const elsewhere = [rules, read('index.html'), ...SCRIPTS.filter((file) => file !== 'js/faces.js').map(read)].join('\n');
+  assert.deepEqual([...new Set(elsewhere.match(/(?<!&)#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b(?!-)/gi))], [WHITE]); // #face-circle is no colour.
+  assert.doesNotMatch(elsewhere, /\b(?:rgb|hsl|hwb|lab|lch|color)a?\(/);
+  assert.doesNotMatch(rules, /(?:color|background|border[a-z-]*|fill|stroke|outline): [^;]*\b(?:black|white|red|green|blue|gr[ae]y|gold|purple|orange|yellow|teal|pink)\b(?!-)/);
+  const used = new Set([...rules.matchAll(/var\(--([a-z-]+)/g)].map(([, name]) => name));
+  for (const name of Object.keys(COLOURS)) assert.ok(used.has(name), `--${name} is never used`);
+  const setByPage = ['lost', 'wait', 'action-time'];
+  for (const name of used) assert.ok(name in COLOURS || setByPage.includes(name), `--${name} has no value`);
+});
+
+test('FR23.2 none of the replaced colours is left', () => {
+  const everything = ['css/styles.css', 'index.html', ...SCRIPTS].map(read).join('\n').toLowerCase();
+  for (const colour of REPLACED) assert.ok(!everything.includes(colour), colour);
+});
+
+test('FR23.3 tags and the urgent card have almost black labels, and the top bar is purple', () => {
+  assert.match(readRule('.card-tag').text, /background: var\(--label\);/);
+  assert.match(readRule('.card-urgent .card-title').text, /background: var\(--label\);/);
+  assert.match(readRule('.top-bar').text, /background: var\(--dark\);/);
+});
+
+test('FR23.3 FR23.5 waiting cards and the waiting band of the chart keep their stripes', () => {
+  assert.match(readRule('.card-ready').text, /repeating-linear-gradient\(135deg, var\(--waiting\) 0 8px, var\(--waiting-stripe\) 8px 16px\)/);
+  assert.match(read('index.html'), /<pattern id="waiting-stripes"[^>]*>\s*<rect class="stripe-dark"[^>]*>\s*<rect class="stripe-pale"/);
+  assert.match(readRule('.stripe-dark').text, /fill: var\(--band-waiting\);/);
+  assert.match(readRule('.stripe-pale').text, /fill: var\(--band-waiting-pale\);/);
+});
+
+test('FR23.4 a coin keeps its ring and its bar', () => {
+  const { text } = readRule('.coin');
+  assert.match(text, /linear-gradient\(var\(--coin-dark\), var\(--coin-dark\)\) center \/ 2px 5px no-repeat/);
+  assert.match(text, /radial-gradient\(circle, var\(--coin-light\) 3\.2px, var\(--coin\) 3\.8px\)/);
+});
+
+// How bright a colour is, and the contrast of two, as in the web's accessibility guidelines.
+function brightnessOf(colour) {
+  const [red, green, blue] = [1, 3, 5].map((start) => {
+    const part = parseInt(colour.slice(start, start + 2), 16) / 255;
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrastOf(first, second) {
+  const [light, dark] = [first, second].map(brightnessOf).sort((one, other) => other - one);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+// Each colour with everything it is seen on.
+function assertContrast(pairs, atLeast) {
+  for (const [name, backgrounds] of Object.entries(pairs)) {
+    for (const background of backgrounds) {
+      const contrast = contrastOf(COLOURS[name], COLOURS[background]);
+      assert.ok(contrast >= atLeast, `${name} on ${background}: ${contrast.toFixed(2)}`);
+    }
+  }
+}
+
+test('NFR37 text has a contrast of at least 4.5 to 1 on everything it is written on', () => {
+  assertContrast({
+    ink: ['page', 'surface', 'main-pale', 'column', 'allowed-pale', 'waiting', 'waiting-stripe', 'refused-pale', 'hit'],
+    'ink-soft': ['page', 'surface', 'main-pale', 'column', 'allowed-pale', 'waiting', 'waiting-stripe', 'refused-pale', 'hit'],
+    main: ['surface'],
+    'main-dark': ['surface', 'main-pale'],
+    refused: ['surface', 'refused-pale'],
+    surface: ['main', 'main-dark', 'dark', 'label', 'ink', 'refused'], // White text.
+  }, 4.5);
+});
+
+test('NFR37 edges and marks that mean something have a contrast of at least 3 to 1', () => {
+  assertContrast({
+    'card-line': ['column', 'surface'],
+    'waiting-line': ['column', 'waiting', 'waiting-stripe', 'surface'],
+    refused: ['column', 'refused-pale', 'surface'],
+    rework: ['column', 'surface'],
+    main: ['column', 'surface'],
+    'main-dark': ['column', 'page', 'main-pale'],
+    allowed: ['column', 'allowed-pale', 'surface'],
+    'coin-dark': ['surface', 'column', 'coin', 'coin-light', 'coin-lost'],
+    'band-done': ['surface'],
+    'band-doing': ['surface'],
+    'band-waiting': ['surface'],
+    ink: ['page', 'column'], // Where the focus is.
+    surface: ['dark'],
+  }, 3);
+});
+
+// ---- The faces ----
+
+test('FR24.4 every face is cut to the same circle, which is as big as the drawing', () => {
+  const [, id] = read('js/page.js').match(/'clip-path': 'url\(#([a-z-]+)\)'/) || [];
+  assert.match(read('index.html'), new RegExp(`<clipPath id="${id}">\\s*<circle cx="32" cy="32" r="32"/>\\s*</clipPath>`));
+});
+
+test('FR25.6 "How to play" explains the three moods in one line', () => {
+  assert.ok(readScreen('intro-screen').includes(
+    '<li>Each face shows how someone is doing: happy, stressed from switching between cards, or relaxed with a coffee when no useful work is left.</li>',
+  ));
+});
+
+test('NFR38 no face moves by itself', () => {
+  const rules = read('css/styles.css').match(/[^{}]+\{[^{}]*\}/g);
+  const ofFaces = rules.filter((rule) => /\.(face|card-person|person)\b/.test(rule.split('{')[0]));
+  assert.ok(ofFaces.length >= 5);
+  for (const rule of ofFaces) assert.doesNotMatch(rule, /animation|transition/);
+  assert.doesNotMatch(['index.html', ...SCRIPTS].map(read).join('\n'), /<animate|<set\b|animateTransform|animateMotion/);
+});
+
+test('NFR36 a small face is held by its name and adds no height to the card', () => {
+  assert.match(readRule('.card-person').text, /position: relative;/);
+  assert.match(readRule('.face-small').text, /position: absolute;/);
 });

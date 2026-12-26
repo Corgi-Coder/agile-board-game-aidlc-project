@@ -1,0 +1,4306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mockup: look and feel</title>
+  <style>
+/* The look of the board game. Fonts come from the computer itself, never from the internet. (NFR6) */
+
+:root {
+  --ink: #261c4d;
+  --ink-soft: #574d7d;
+  --page: #f4f1ff;
+  --surface: #ffffff;
+  --line: #cfc4f3;
+  --main: #5a3cc4;
+  --main-dark: #43299f;
+  --main-pale: #e9e2ff;
+  --dark: #3f2b8c;
+  --label: #261c4d;
+  --column: #e2daf9;
+  --card-line: #8573bd;
+  --waiting: #fff3d6;
+  --waiting-stripe: #ffe5b0;
+  --waiting-line: #955500;
+  --allowed: #1b7a3d;
+  --allowed-pale: #d9f2e0;
+  --refused: #b3203f;
+  --refused-pale: #ffe9ee;
+  --rework: #0b6e68;
+  --hit: #ffcfd8;
+  --coin: #f7b718;
+  --coin-light: #ffd964;
+  --coin-dark: #8a5200;
+  --coin-lost: #d8d4e4;
+
+  /* Only for the flow chart. */
+  --band-done: #4226a4;
+  --band-doing: #9b7fe6;
+  --band-waiting: #b87a00;
+  --band-waiting-pale: #ffdf9a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.35 "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+h1, h2, h3, h4, p, ul {
+  margin: 0;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---- Top bar and buttons ---- */
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 16px;
+  background: var(--dark);
+  color: #ffffff;
+}
+
+.top-bar h1 {
+  font-size: 16px;
+}
+
+.round-name {
+  margin-left: auto;
+}
+
+.day {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* What was lost since yesterday. (FR22.13) */
+.day-loss {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--refused);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.falling-coins {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.falling-coins .coin {
+  position: absolute;
+}
+
+.falling-coins .falling-coin-small {
+  width: 9px;
+  height: 9px;
+  background: var(--coin);
+}
+
+.button {
+  padding: 6px 14px;
+  border: 1px solid var(--main);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--main-dark);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--main-pale);
+}
+
+.button-main {
+  background: var(--main);
+  color: #ffffff;
+}
+
+.button-main:hover {
+  background: var(--main-dark);
+}
+
+.button:disabled {
+  border-color: var(--line);
+  background: var(--page);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.top-bar :focus-visible {
+  outline-color: #ffffff;
+}
+
+/* ---- Introduction and end screen ---- */
+
+.panel {
+  max-width: 680px;
+  margin: 48px auto;
+  padding: 28px 32px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 16px;
+}
+
+.panel-wide {
+  max-width: 980px;
+  margin: 24px auto;
+}
+
+.panel h2 {
+  margin-bottom: 12px;
+  font-size: 24px;
+}
+
+.panel h2:focus {
+  outline: none;
+}
+
+.panel h3 {
+  margin: 20px 0 6px;
+  font-size: 16px;
+}
+
+.panel li {
+  margin: 4px 0 4px 20px;
+}
+
+.panel .button {
+  margin-top: 22px;
+  padding: 10px 20px;
+}
+
+.intro-text {
+  font-size: 18px;
+}
+
+.intro-news {
+  display: block;
+  margin-top: 10px;
+}
+
+.intro-reason {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-left: 5px solid var(--main);
+  background: var(--main-pale);
+}
+
+.results {
+  width: 100%;
+  margin-top: 18px;
+  border-collapse: collapse;
+}
+
+.results th, .results td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.results tbody td {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.results tbody th {
+  white-space: nowrap; /* Keeps the "?" beside its label. */
+}
+
+.hint {
+  display: block;
+  white-space: normal;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* The "?" beside each figure, and its explanation. (FR7.1) */
+.explain {
+  position: relative;
+  margin-left: 6px;
+}
+
+.explain-button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--main);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--main);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: help;
+}
+
+.explain-text {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 100%;
+  width: 290px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 400;
+  white-space: normal;
+  transform: translateY(-50%);
+  visibility: hidden;
+}
+
+.explain:hover .explain-text, .explain-button:focus + .explain-text {
+  visibility: visible;
+}
+
+.explain.explain-closed .explain-text {
+  visibility: hidden;
+}
+
+/* ---- The review after each round, and the top of the results screen ---- */
+
+.panel .section-title {
+  margin: 26px 0 8px;
+  font-size: 18px;
+}
+
+/* The round just played stands out from the earlier ones. (FR9.2) */
+.results .this-round {
+  background: var(--main-pale);
+}
+
+.results td.earlier-round {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.results thead th {
+  vertical-align: bottom;
+}
+
+.review-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.review-buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.questions {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--main-pale);
+  font-size: 18px;
+}
+
+.panel .questions li {
+  margin: 8px 0 8px 22px;
+}
+
+.headline {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.headline-reason {
+  margin: 8px 0 14px;
+  padding: 8px 12px;
+  border-left: 5px solid var(--main);
+  background: var(--main-pale);
+  font-size: 18px;
+}
+
+.headline-note {
+  margin-top: 8px;
+}
+
+/* The three rounds side by side, also in a window 940 pixels wide. (FR11.4) */
+.round-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.round-columns h4 {
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+
+/* ---- Pile-ups and flow charts ---- */
+
+.pile-summary {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.pile-details {
+  margin-top: 2px;
+  font-size: 15px;
+}
+
+.pile-cards {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+  list-style: none;
+}
+
+.panel .pile-cards li {
+  margin: 0;
+}
+
+.pile-cards .card {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  list-style: none;
+}
+
+.panel .legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.legend svg {
+  flex: none;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart text {
+  fill: var(--ink-soft);
+  font-size: 12px;
+}
+
+/* The Waiting band is striped, like waiting cards on the board. Its fill is set in page.js. (FR11.5) */
+.band-done {
+  fill: var(--band-done);
+}
+
+.band-doing {
+  fill: var(--band-doing);
+}
+
+.stripe-dark {
+  fill: var(--band-waiting);
+}
+
+.stripe-pale {
+  fill: var(--band-waiting-pale);
+}
+
+.chart-grid, .chart-edge, .chart-mark, .chart-mark-edge {
+  fill: none;
+}
+
+.chart-grid {
+  stroke: var(--line);
+}
+
+.chart-edge {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+/* Dark dashes on a white edge, so the mark shows over every band. (FR11.2) */
+.chart-mark-edge {
+  stroke: var(--surface);
+  stroke-width: 4.5;
+}
+
+.chart-mark {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.chart .chart-mark-text {
+  fill: var(--ink);
+  font-weight: 700;
+}
+
+.fold {
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.fold summary {
+  color: var(--main-dark);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.numbers {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.numbers th, .numbers td {
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-size: 13px;
+}
+
+/* ---- People and messages ---- */
+
+#board-screen {
+  padding: 8px 16px 12px;
+}
+
+.people {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.person {
+  display: grid;
+  grid-template-areas: "name name role" "turn capacity capacity" "switching switching switching";
+  grid-template-columns: auto 1fr auto;
+  gap: 0 8px;
+  padding: 5px 10px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.person:hover {
+  border-color: var(--main);
+}
+
+.person[aria-pressed="true"] {
+  border-color: var(--main-dark);
+  background: var(--main-pale);
+  box-shadow: inset 5px 0 0 var(--main-dark);
+}
+
+.person-name {
+  grid-area: name;
+}
+
+.person-role {
+  grid-area: role;
+}
+
+.person-turn {
+  grid-area: turn;
+}
+
+.person-name, .person-capacity {
+  font-weight: 700;
+}
+
+.person-role, .person-capacity {
+  text-align: right;
+}
+
+.person-role, .person-turn {
+  color: var(--ink-soft);
+}
+
+.person-capacity {
+  grid-area: capacity;
+  white-space: nowrap;
+}
+
+/* This line keeps its height when it is empty, so the board never jumps. */
+.person-switching {
+  grid-area: switching;
+  min-height: 1.35em;
+}
+
+.message-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.simulation {
+  display: flex;
+  flex-direction: column;
+  width: 176px;
+  padding: 3px 10px;
+  border: 1px solid var(--main);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.simulation label {
+  font-weight: 600;
+}
+
+.simulation input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--main);
+  cursor: pointer;
+}
+
+.simulation-on {
+  border-color: var(--waiting-line);
+  background: var(--waiting);
+}
+
+.message {
+  flex: 1;
+  min-height: 48px;
+  padding: 4px 12px;
+  border-left: 5px solid var(--main);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+/* The bar runs out while the simulation waits for the news to be read. (FR22.3, FR22.4) */
+.message-waiting {
+  position: relative;
+}
+
+.message-waiting::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--main);
+  transform-origin: left;
+  animation: wait-runs-out var(--wait) linear both;
+}
+
+@keyframes wait-runs-out {
+  to { transform: scaleX(0); }
+}
+
+.message-refused {
+  border-left-color: var(--refused);
+  background: var(--refused-pale);
+}
+
+.message-refused p {
+  color: var(--refused);
+  font-weight: 700;
+}
+
+/* The options read as one line of text, which takes the least room. */
+.message-options ul, .message-options li {
+  display: inline;
+  margin-left: 6px;
+}
+
+.message-options li + li::before {
+  content: " or ";
+}
+
+.message-options li {
+  font-weight: 600;
+}
+
+/* ---- The board ---- */
+
+.board {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1.9fr) minmax(0, 1.9fr) minmax(0, 1fr) 168px;
+  gap: 8px;
+  min-height: calc(100vh - 202px);
+  user-select: none; /* A drag that misses a card should not select text. */
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: var(--column);
+}
+
+.column-drop-target {
+  border-color: var(--main-dark);
+}
+
+/* Where the card being dragged can go. (FR2.5) */
+.column-can-drop {
+  border: 2px dashed var(--allowed);
+  background: var(--allowed-pale);
+}
+
+.column-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 2px 4px;
+}
+
+.column-header h3 {
+  font-size: 15px;
+}
+
+.limit {
+  padding: 0 8px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  font-weight: 700;
+}
+
+.column-full .limit {
+  border-color: var(--refused);
+  background: var(--refused);
+  color: #ffffff;
+}
+
+.parts {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+}
+
+.part {
+  flex: 1;
+  min-width: 0;
+}
+
+.part + .part {
+  padding-left: 6px;
+  border-left: 2px dashed var(--card-line);
+}
+
+.part h4 {
+  margin-bottom: 4px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.cards {
+  display: grid;
+  gap: 12px; /* A coin or a tag on a card stays clear of the card above, and of the heading. */
+  padding-top: 7px;
+  align-items: end; /* A card beside one with a tag keeps its own height. */
+  list-style: none;
+}
+
+.part-backlog .cards, .part-done .cards {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 4px;
+}
+
+/* Two short lines per card, so that a pile of eight still fits a 720 pixel window. */
+.card-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 6px;
+}
+
+.card {
+  padding: 4px 7px;
+  border: 1px solid var(--card-line);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.card[draggable="true"] {
+  cursor: grab;
+}
+
+.card-title {
+  font-weight: 700;
+}
+
+.card-batch {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.card-backlog, .card-done {
+  padding: 3px 6px;
+  font-size: 12px;
+}
+
+/* Waiting cards look different in shape as well as colour, so a pile-up stands out. */
+.card-ready {
+  border: 2px dashed var(--waiting-line);
+  background: repeating-linear-gradient(135deg, var(--waiting) 0 8px, var(--waiting-stripe) 8px 16px);
+}
+
+.card-workable {
+  border-left: 5px solid var(--main);
+  cursor: pointer;
+}
+
+/* Trouble shows in the kind of edge as well as in words. The padding gives back what the thicker
+   edge takes, so that the card stays as tall as the others. (NFR23) */
+.card-problem {
+  padding: 2px 5px;
+  border: 3px solid var(--refused);
+  background: var(--refused-pale);
+}
+
+.card-rework {
+  padding: 1px 4px;
+  border: 4px double var(--rework);
+}
+
+/* Sits on the top edge. The coins are on the right, and the number of the simulation pops up above it. (FR18.1) */
+.card-tag {
+  position: absolute;
+  z-index: 1;
+  top: -11px;
+  left: 5px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--label);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 13px;
+  white-space: nowrap;
+}
+
+/* Its thicker edge would push the tag down onto the title. */
+.card-rework .card-tag {
+  top: -14px;
+}
+
+/* Keeps the tag off the card above. */
+.card-tagged {
+  margin-top: 3px;
+}
+
+/* The tag is wider than a small card, and would seem to belong to the one beside it as well. */
+.card-backlog.card-tagged {
+  grid-column: 1 / -1;
+}
+
+/* What a card is worth, on the edge across from the tag. The clicks go through to the card. (FR22.1) */
+.card-coins {
+  position: absolute;
+  z-index: 1;
+  top: -9px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  pointer-events: none;
+}
+
+/* An inner ring with a bar, like a coin in a game. The dark edge tells them apart without colour. (NFR32) */
+.coin {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  overflow: hidden;
+  border: 1.5px solid var(--coin-dark);
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--coin-dark), var(--coin-dark)) center / 2px 5px no-repeat,
+    radial-gradient(circle, var(--coin-light) 3.2px, var(--coin) 3.8px);
+}
+
+/* What is lost is empty, from the top. */
+.card-coins .coin::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--lost, 0) * 100%);
+  background: var(--coin-lost);
+}
+
+.coin-amount {
+  margin-right: 1px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 11px;
+}
+
+/* The tag and three coins only just fit side by side on the narrowest card. (FR18.1) */
+.card-tagged .card-tag {
+  left: 1px;
+  padding: 0 3px;
+}
+
+.card-tagged .card-coins {
+  right: 1px;
+  gap: 0;
+}
+
+.card-tagged .coin + .coin {
+  margin-left: -8px;
+}
+
+/* An amount is higher than a coin, and needs an edge of its own to be readable there. */
+.card-done .card-coins, .card-urgent .card-coins {
+  top: -10px;
+  padding: 0 3px;
+  border: 1px solid var(--ink);
+  border-radius: 7px;
+  background: var(--surface);
+}
+
+.card-done, .card-urgent {
+  margin-top: 2px;
+}
+
+/* Thicker edges would push the coins down onto the card. */
+.card-problem .card-coins {
+  top: -11px;
+}
+
+.card-rework .card-coins {
+  top: -12px;
+}
+
+.card-problem.card-urgent .card-coins {
+  top: -12px;
+}
+
+.card-rework.card-urgent .card-coins {
+  top: -13px;
+}
+
+/* A dark band. The edges stay free for a problem, rework and waiting. (FR22.2, NFR32) */
+.card-urgent .card-title {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--label);
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.card-backlog.card-urgent, .card-done.card-urgent {
+  grid-column: 1 / -1;
+}
+
+.card-action {
+  padding: 1px 10px;
+  border: 1px solid var(--main);
+  border-radius: 5px;
+  background: var(--main);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.card-action:hover {
+  background: var(--main-dark);
+}
+
+/* On a narrower window, or one that is zoomed in, the middle columns get the space. */
+@media (max-width: 1100px) {
+  /* Room for the longest message, so the board does not move when it appears. */
+  .message {
+    min-height: 66px;
+  }
+
+  #board-screen {
+    padding: 8px 8px 12px;
+  }
+
+  /* Wide enough in "Doing" and in Test for "Blocked: 3 points" and a name on one line. */
+  .board {
+    min-height: calc(100vh - 220px);
+    grid-template-columns: 124px minmax(0, 1.83fr) minmax(0, 1.83fr) minmax(0, 1fr) 124px;
+    gap: 4px;
+  }
+
+  .part-doing {
+    flex: 1.2; /* Any wider, and "Waits for card 16" takes two lines. */
+  }
+
+  .card-problem .card-line, .card-rework .card-line {
+    gap: 0 4px;
+    letter-spacing: -0.25px;
+  }
+
+  .person {
+    padding: 5px 8px;
+    font-size: 13px;
+    column-gap: 4px;
+  }
+
+  .column {
+    padding: 4px 3px;
+  }
+
+  .part + .part {
+    padding-left: 4px;
+  }
+
+  .card {
+    padding: 3px 5px;
+    font-size: 12px;
+  }
+
+  .card-problem {
+    padding: 1px 3px;
+  }
+
+  .card-rework {
+    padding: 0 2px;
+  }
+
+  .card-action {
+    padding: 0 6px;
+  }
+
+  /* "Urgent card" and its button on one line in Test. */
+  .card-urgent .card-line {
+    gap: 0 3px;
+    letter-spacing: -0.25px;
+  }
+
+  .card-urgent .card-title {
+    padding: 0 2px;
+  }
+
+  .card-urgent .card-action {
+    padding: 0 5px;
+  }
+}
+
+/* ---- The simulation: whose turn it is, and what they do (FR3.12) ---- */
+
+.person-acting {
+  border-color: var(--waiting-line);
+  background: var(--waiting);
+  box-shadow: inset 5px 0 0 var(--waiting-line), 0 0 0 3px var(--waiting-stripe);
+}
+
+/* The buttons belong to the player, so they step aside while the simulation plays. */
+.simulating .card-action {
+  display: none;
+}
+
+.card {
+  position: relative;
+}
+
+.card-moving {
+  z-index: 2;
+}
+
+.card-acted-on {
+  z-index: 3;
+  outline: 3px solid var(--waiting-line);
+}
+
+.card-work {
+  animation: card-hit calc(var(--action-time) * 0.5);
+}
+
+/* Work coming off a card, like damage in a game. It stays to the left of the coins, and grows away from them. */
+.hit {
+  position: absolute;
+  top: -21px;
+  right: 50px;
+  transform-origin: right bottom;
+  white-space: nowrap;
+  color: var(--refused);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 0 3px #ffffff, 0 0 3px #ffffff, 0 0 5px #ffffff;
+  pointer-events: none;
+  animation: hit-rise var(--action-time) ease-out both;
+}
+
+/* Above the tag. (FR18.1) */
+.card-tagged .hit {
+  top: -36px;
+}
+
+.card-rework.card-tagged .hit {
+  top: -39px;
+}
+
+@keyframes card-hit {
+  0%, 60% { background: var(--hit); }
+}
+
+@keyframes hit-rise {
+  0% { opacity: 0; transform: translateY(14px) scale(0.5); }
+  20% { opacity: 1; transform: translateY(0) scale(1.35); }
+  40% { transform: translateY(-2px) scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-16px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hit, .card-work, .message-waiting::after {
+    animation: none;
+  }
+}
+
+/* The cards that match a refusal message. (FR5.4) */
+.card-highlighted {
+  outline: 4px solid var(--allowed);
+}
+
+.people {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* ---- Faces ---- */
+
+.face {
+  flex: none;
+  overflow: visible;
+}
+
+/* Four short lines beside the face, no taller than the three lines before. */
+.person {
+  grid-template-areas: "face name name" "face role turn" "face capacity capacity" "face switching switching";
+  grid-template-columns: auto auto 1fr;
+  gap: 0 8px;
+  padding: 2px 8px;
+  line-height: 15.5px;
+}
+
+.person-capacity {
+  text-align: left;
+}
+
+.person-turn {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.person-switching {
+  min-height: 15.5px;
+  white-space: nowrap;
+}
+
+.face-large {
+  grid-area: face;
+  align-self: center;
+  width: 56px;
+  height: 56px;
+}
+
+/* The face is taller than the line of text. It reaches down into the edge of the card, which keeps its
+   height, and never up into the button above. */
+.card-person {
+  position: relative;
+  padding-left: 21px;
+  white-space: nowrap;
+}
+
+.face-small {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 1100px) {
+  .person {
+    padding: 2px 6px;
+    line-height: 14.5px;
+    column-gap: 6px;
+  }
+
+  .person-switching {
+    min-height: 14.5px;
+  }
+
+  .face-large {
+    width: 46px;
+    height: 46px;
+  }
+
+  .card-person {
+    padding-left: 19px;
+  }
+
+  .face-small {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+/* The cards as they are today, to compare their height. */
+.old-only { display: none; }
+.compare .face-small, .compare .new-only, .compare .card-plus { display: none; }
+.compare .old-only { display: inline; }
+.compare .card-person { padding-left: 0; }
+.compare .card-people .visually-hidden { position: static; clip-path: none; }
+
+/* ---- Only for this drawing ---- */
+
+.mockup-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 16px;
+  background: #ffe066;
+  color: #261c4d;
+  font-size: 13px;
+}
+
+.mockup-bar button {
+  padding: 2px 9px;
+  border: 1px solid #261c4d;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #261c4d;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mockup-bar button[aria-pressed="true"] {
+  background: #261c4d;
+  color: #ffffff;
+}
+
+.mockup-faces {
+  display: grid;
+  grid-template-columns: 90px repeat(8, 1fr);
+  gap: 12px 6px;
+  align-items: center;
+  max-width: 980px;
+  margin: 16px auto;
+  padding: 18px 20px;
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.mockup-faces .face {
+  width: 72px;
+  height: 72px;
+  margin: 0;
+}
+
+.mockup-faces .face.is-small {
+  width: 18px;
+  height: 18px;
+}
+
+.mockup-faces .is-grey {
+  filter: grayscale(1);
+}
+
+  </style>
+</head>
+<body>
+  <!-- The yellow bar is not part of the game. -->
+  <nav class="mockup-bar" aria-label="Mockup" id="mockup-bar"><strong>Mockup, not part of the game:</strong></nav>
+  <section id="mockup-faces" class="mockup-faces" hidden></section>
+  <header class="top-bar">
+    <h1>Agile board game</h1>
+    <p id="round-name" class="round-name" data-testid="round-name"></p>
+    <p id="day" class="day" data-testid="day"></p>
+    <!-- What all unfinished cards together lost since yesterday. (FR22.13) -->
+    <p id="day-loss" class="day-loss" data-testid="day-loss" hidden></p>
+    <button type="button" id="new-game" class="button" data-testid="new-game">New game</button>
+  </header>
+
+  <main>
+    <!-- Shown before each round. (FR1.5) -->
+    <section id="intro-screen" class="panel" data-testid="intro-screen">
+      <h2 id="intro-title" tabindex="-1"></h2>
+      <p id="intro-text" class="intro-text" data-testid="intro-text"></p>
+      <p id="intro-reason" class="intro-reason" data-testid="intro-reason" hidden></p>
+      <h3>How to play</h3>
+      <ul>
+        <li>Choose who you are playing as. You can play one person or several each day.</li>
+        <li>Click a card in "Doing" to work on it. People work at half speed outside their specialty.</li>
+        <li>Each face shows how someone is doing: happy, stressed from switching between cards, or relaxed with a coffee when no useful work is left.</li>
+        <li>End the day when you are ready. Anyone you did not play takes their turn automatically.</li>
+        <li>To watch instead, move the "Simulation" slider: further right is faster. Slide it back to stop. It also stops when the round is over.</li>
+      </ul>
+      <button type="button" id="start-round" class="button button-main" data-testid="start-round">Start the round</button>
+    </section>
+
+    <section id="board-screen" data-testid="board-screen" hidden>
+      <h2 class="visually-hidden">Board</h2>
+      <div id="people" class="people" role="group" aria-label="Playing as" data-testid="people"></div>
+
+      <div class="message-bar">
+        <!-- Refusals and results of moves are announced here. (FR5.3, FR5.4) -->
+        <div id="message" class="message" aria-live="polite" data-testid="message">
+          <p id="message-text" data-testid="message-text"></p>
+          <div id="message-options" class="message-options" data-testid="message-options" hidden>
+            <span id="message-options-title"></span>
+            <ul id="message-options-list"></ul>
+          </div>
+        </div>
+        <button type="button" id="pass" class="button" data-testid="pass"></button>
+        <button type="button" id="end-day" class="button button-main" data-testid="end-day">End day</button>
+        <!-- Any speed above 0 plays day after day, until the round is over. (FR3.11) -->
+        <div id="simulation-controls" class="simulation">
+          <label for="simulation">Simulation: <span id="simulation-speed"></span></label>
+          <input type="range" id="simulation" min="0" max="4" step="1" value="0" list="simulation-stops" data-testid="simulation">
+          <datalist id="simulation-stops">
+            <option value="0"></option><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option>
+          </datalist>
+        </div>
+        <button type="button" id="leave-board" class="button button-main" data-testid="leave-board" hidden>Review this round</button>
+      </div>
+
+      <div id="board" class="board" data-testid="board"></div>
+    </section>
+
+    <!-- Shown after each round. (FR9.1) -->
+    <section id="review-screen" class="panel panel-wide" data-testid="review-screen" hidden>
+      <h2 id="review-title" tabindex="-1" data-testid="review-title"></h2>
+      <table class="results" data-testid="review-table">
+        <thead><tr id="review-head"></tr></thead>
+        <tbody id="review-body"></tbody>
+      </table>
+      <div class="review-pair">
+        <div>
+          <h3 class="section-title">The worst pile-up</h3>
+          <div id="review-pile-up" data-testid="review-pile-up"></div>
+        </div>
+        <div>
+          <h3 class="section-title">Where the cards were, day by day</h3>
+          <ul id="review-legend" class="legend" data-testid="review-legend"></ul>
+          <div id="review-chart" data-testid="review-chart"></div>
+        </div>
+      </div>
+      <div class="review-buttons">
+        <button type="button" id="toggle-questions" class="button" aria-expanded="false" aria-controls="questions" data-testid="toggle-questions"></button>
+        <button type="button" id="leave-review" class="button button-main" data-testid="leave-review"></button>
+      </div>
+      <!-- For the group to discuss, below the buttons so that nothing above moves. (FR9.4) -->
+      <div id="questions" class="questions" data-testid="questions" hidden>
+        <ul id="questions-list"></ul>
+      </div>
+    </section>
+
+    <!-- What changed and why, and the three rounds side by side. (FR7.1, FR12.4) -->
+    <section id="results-screen" class="panel panel-wide" data-testid="results-screen" hidden>
+      <h2 id="results-title" tabindex="-1">How the three rounds compare</h2>
+      <p id="results-headline" class="headline" data-testid="results-headline"></p>
+      <p id="results-reason" class="headline-reason" data-testid="results-reason" hidden></p>
+      <p id="results-note" class="headline-note" data-testid="results-note" hidden></p>
+      <table class="results" data-testid="results-table">
+        <thead><tr id="results-head"></tr></thead>
+        <tbody id="results-body"></tbody>
+      </table>
+      <h3 class="section-title">The worst pile-up in each round</h3>
+      <div id="results-pile-ups" class="round-columns" data-testid="results-pile-ups"></div>
+      <h3 class="section-title">Where the cards were, day by day</h3>
+      <ul id="results-legend" class="legend" data-testid="results-legend"></ul>
+      <div id="results-charts" class="round-columns" data-testid="results-charts"></div>
+      <button type="button" id="play-again" class="button button-main" data-testid="play-again">Play a new game</button>
+    </section>
+  </main>
+
+  <!-- The stripes of the Waiting band, shared by every chart. A pattern in a hidden drawing would not show. (FR11.5) -->
+  <svg id="chart-patterns" class="visually-hidden" aria-hidden="true">
+    <pattern id="waiting-stripes" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect class="stripe-dark" width="8" height="8"/>
+      <rect class="stripe-pale" width="3" height="8"/>
+    </pattern>
+  </svg>
+
+  <!-- Coins that fall off the cards, above everything else. (FR22.13) -->
+  <div id="falling-coins" class="falling-coins" aria-hidden="true"></div>
+
+  <noscript><p class="panel">This game needs JavaScript to run.</p></noscript>
+
+  <script>
+// The eight animals and their three moods, as shapes to draw. Every drawing is 64 by 64.
+(function () {
+  'use strict';
+  const INK = '#261c4d';
+  const path = (d, fill, more) => ['path', { d, fill, ...more }];
+  const circle = (cx, cy, r, fill, more) => ['circle', { cx, cy, r, fill, ...more }];
+  const oval = (cx, cy, rx, ry, fill, more) => ['ellipse', { cx, cy, rx, ry, fill, ...more }];
+  const line = (d, width, colour) => ['path', { d, fill: 'none', stroke: colour || INK, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }];
+
+  // back: the colour behind the head. eyes: [left x, right x, y]. mouth: its y. dark: the colour of the eyes and mouth.
+  const ANIMALS = {
+    fox: { back: '#ffe3a8', eyes: [22, 42, 34], mouth: 51, head: [
+      path('M8 6 L27 20 L13 34Z', '#e8702a'), path('M56 6 L37 20 L51 34Z', '#e8702a'),
+      path('M12 12 L22 20 L14 27Z', '#5b2a12'), path('M52 12 L42 20 L50 27Z', '#5b2a12'),
+      path('M10 28 Q32 8 54 28 Q56 44 32 60 Q8 44 10 28Z', '#e8702a'),
+      path('M9 36 Q22 38 32 47 Q42 38 55 36 Q52 48 32 60 Q12 48 9 36Z', '#ffffff'),
+      oval(32, 46, 4, 3, INK)] },
+    cat: { back: '#c4ecde', eyes: [22, 42, 34], mouth: 46, head: [
+      path('M10 8 L29 19 L11 34Z', '#74708f'), path('M54 8 L35 19 L53 34Z', '#74708f'),
+      path('M14 14 L22 19 L14 26Z', '#f3a9b8'), path('M50 14 L42 19 L50 26Z', '#f3a9b8'),
+      oval(32, 37, 23, 20, '#8f8bab'),
+      line('M32 18 V25 M25 19.5 L26 25 M39 19.5 L38 25', 3, '#55516f'),
+      oval(32, 47, 10, 7, '#ffffff'), path('M29 41 H35 L32 44.5Z', '#e0607a'),
+      line('M4 38 L15 41 M4 47 L15 45 M60 38 L49 41 M60 47 L49 45', 1.8, INK)] },
+    bear: { back: '#ffd0d9', eyes: [22, 42, 32], mouth: 48, head: [
+      circle(13, 17, 9, '#8a5630'), circle(51, 17, 9, '#8a5630'), circle(13, 17, 4.5, '#d9a273'), circle(51, 17, 4.5, '#d9a273'),
+      circle(32, 36, 23, '#a86c3f'), oval(32, 46, 13, 10.5, '#f0cfa6'), oval(32, 41, 5, 3.5, INK)] },
+    owl: { back: '#d3e2ff', eyes: [21, 43, 31], mouth: 51, isBeaked: true, head: [
+      path('M9 5 L30 17 L10 33Z', '#5d4596'), path('M55 5 L34 17 L54 33Z', '#5d4596'),
+      path('M9 32 Q9 12 32 13 Q55 12 55 32 V48 Q50 62 32 62 Q14 62 9 48Z', '#7a5fb8'),
+      circle(21, 31, 12, '#ffffff'), circle(43, 31, 12, '#ffffff'),
+      path('M26 37 H38 L32 47Z', '#f5a623'),
+      line('M20 52 L23 55 L26 52 M29 55 L32 58 L35 55 M38 52 L41 55 L44 52', 2, '#d8cbf2')] },
+    rabbit: { back: '#cdeeb5', eyes: [23, 41, 40], mouth: 52, head: [
+      oval(21, 15, 6.5, 15, '#ece0cf', { transform: 'rotate(-8 21 15)' }), oval(43, 15, 6.5, 15, '#ece0cf', { transform: 'rotate(8 43 15)' }),
+      oval(21, 16, 3, 11, '#f4a3b5', { transform: 'rotate(-8 21 16)' }), oval(43, 16, 3, 11, '#f4a3b5', { transform: 'rotate(8 43 16)' }),
+      oval(32, 43, 20, 18, '#ece0cf'), circle(18, 48, 4, '#f9c3cf'), circle(46, 48, 4, '#f9c3cf'),
+      path('M29 45.5 H35 L32 49Z', '#e0607a')] },
+    panda: { back: '#ffd9a0', eyes: [22, 42, 34], mouth: 49, light: '#ffffff', head: [
+      circle(12, 17, 9.5, INK), circle(52, 17, 9.5, INK), circle(32, 37, 23, '#ffffff'),
+      oval(21, 34, 7.5, 9.5, INK, { transform: 'rotate(22 21 34)' }), oval(43, 34, 7.5, 9.5, INK, { transform: 'rotate(-22 43 34)' }),
+      oval(32, 44, 4, 3, INK)] },
+    frog: { back: '#ffd3ee', eyes: [18, 46, 20], mouth: 43, isWide: true, head: [
+      circle(18, 20, 11.5, '#3f9a4b'), circle(46, 20, 11.5, '#3f9a4b'),
+      oval(32, 40, 27, 20, '#54b35f'), oval(32, 49, 19, 10, '#b9e6a8'),
+      circle(18, 20, 8, '#ffffff'), circle(46, 20, 8, '#ffffff'),
+      circle(29, 34, 1.3, '#23602c'), circle(35, 34, 1.3, '#23602c')] },
+    penguin: { back: '#ffe9a0', eyes: [23, 41, 31], mouth: 50, isBeaked: true, head: [
+      path('M8 40 Q8 7 32 7 Q56 7 56 40 V64 H8Z', '#2f4a86'),
+      path('M32 25 Q24 14 15 24 Q9 36 20 46 Q26 52 32 52 Q38 52 44 46 Q55 36 49 24 Q40 14 32 25Z', '#ffffff'),
+      oval(32, 40, 9, 4.5, '#f08a1c'), line('M23.5 40 H40.5', 1.5, '#9a4a00'),
+      path('M16 64 Q32 50 48 64Z', '#ffffff')] },
+  };
+  const NAMES = Object.keys(ANIMALS);
+
+  function drawEyes({ eyes: [left, right, y], light }, mood) {
+    const colour = light || INK;
+    if (mood === 'stressed') return [line(`M${left - 4} ${y - 4} L${left + 4} ${y} L${left - 4} ${y + 4} M${right + 4} ${y - 4} L${right - 4} ${y} L${right + 4} ${y + 4}`, 3.4, colour)];
+    if (mood === 'relaxed') return [line(`M${left - 5} ${y - 1} Q${left} ${y + 5} ${left + 5} ${y - 1} M${right - 5} ${y - 1} Q${right} ${y + 5} ${right + 5} ${y - 1}`, 3.4, colour)];
+    return [left, right].flatMap((x) => [circle(x, y, 4.3, colour), circle(x + 1.4, y - 1.5, 1.4, light ? INK : '#ffffff')]);
+  }
+
+  function drawMouth({ mouth: y, isBeaked, isWide }, mood) {
+    if (isBeaked) return []; // A beak has no smile: the eyes tell the mood.
+    const w = isWide ? 14 : 6;
+    if (mood === 'stressed') return [line(`M${32 - w} ${y + 3} L${32 - w / 2} ${y} L32 ${y + 3} L${32 + w / 2} ${y} L${32 + w} ${y + 3}`, 2.4)];
+    return [line(`M${32 - w} ${y} Q32 ${y + (isWide ? 11 : 7)} ${32 + w} ${y}`, 2.4)];
+  }
+
+  const MOOD_MARKS = {
+    happy: [],
+    stressed: [ // A thick dark ring, and a drop of sweat.
+      circle(32, 32, 29.5, 'none', { stroke: 'var(--refused)', 'stroke-width': 5 }),
+      path('M54 1.5 Q62 11 62 16 A8 8 0 0 1 46 16 Q46 11 54 1.5Z', '#35a7e8', { stroke: '#ffffff', 'stroke-width': 2 })],
+    relaxed: [ // A mug of coffee with steam.
+      line('M43 40 Q40 36.5 43 33 M50.5 40 Q47.5 36.5 50.5 33', 4.6, '#ffffff'), line('M43 40 Q40 36.5 43 33 M50.5 40 Q47.5 36.5 50.5 33', 2.2, '#6b4a2a'),
+      circle(57, 51.5, 4, 'none', { stroke: INK, 'stroke-width': 5.6 }), circle(57, 51.5, 4, 'none', { stroke: '#ffffff', 'stroke-width': 2 }),
+      path('M37 43 H57 V56 Q57 62.5 50 62.5 H44 Q37 62.5 37 56Z', '#ffffff', { stroke: INK, 'stroke-width': 2.4 }),
+      path('M39 45 H55 V48.5 H39Z', '#7a4a22')],
+  };
+
+  // Every shape of one face, from back to front. The head is cut off by the round background.
+  function describeFace(name, mood) {
+    const animal = ANIMALS[name];
+    const back = mood === 'stressed' ? '#ffc9d2' : animal.back;
+    return { back: circle(32, 32, 32, back), head: [...animal.head, ...drawEyes(animal, mood), ...drawMouth(animal, mood)], marks: MOOD_MARKS[mood] };
+  }
+  const faces = { NAMES, MOODS: ['happy', 'stressed', 'relaxed'], describeFace };
+  if (typeof module !== 'undefined' && module.exports) module.exports = faces; else window.BoardGameFaces = faces;
+})();
+
+  </script>
+  <script>
+// The game rules. This file knows nothing about the page, and every random
+// number comes from the seed that is passed in.
+(function () {
+  'use strict';
+
+  const ROUND_DAYS = 10;
+  const COLUMNS = ['backlog', 'analysis', 'dev', 'test', 'done'];
+  const WORKING_COLUMNS = ['analysis', 'dev', 'test'];
+
+  // The team is fixed and always acts in this order. (FR1.1, FR6.5)
+  const TEAM = [
+    { id: 'amir', name: 'Amir', specialty: 'analysis' },
+    { id: 'priya', name: 'Priya', specialty: 'dev' },
+    { id: 'sam', name: 'Sam', specialty: 'dev' },
+    { id: 'tess', name: 'Tess', specialty: 'test' },
+  ];
+
+  // The one set of numbers that every round shares. (NFR1)
+  const NUMBERS = {
+    deckSize: 24,
+    work: { analysis: [2, 4], dev: [4, 8], test: [2, 4] },
+    capacity: [5, 7],
+    specialtySpeed: 1,
+    otherSpeed: 0.5,
+    switchingCost: 1,
+    hoppingChance: 0.25,
+    // What goes wrong, and what it costs. Only these may change if the balance check fails. (NFR15, NFR16)
+    problemCount: 5,
+    problemCost: 3,
+    defectCount: 5,
+    defectBaseCost: 2,
+    defectCostPerDay: 1,
+    defectMaxCost: 6,
+    dependencyCount: 3,
+    // How plans change. The worths, the shares, the days and the number of unwanted cards may change if the
+    // balance check fails, but not the chance of trouble. (FR19.1, FR19.2, FR20.1, FR20.2, FR20.3, FR21.1, NFR26)
+    worths: [1, 2, 3], // In coins. Each goes to an equal part of the deck.
+    fadingPerDay: 5, // In percent of the starting worth. Whole numbers keep every sum exact. (FR19.3)
+    urgentDay: 4,
+    urgentWorth: 6,
+    urgentFadingPerDay: 20,
+    urgentTroubleChance: 0.2, // For a problem, and separately for a defect.
+    planChangeDay: 6,
+    unwantedCount: 3,
+  };
+
+  // The urgent card has a number like any other, so that the same rules find it. The screens never show it. (FR22.2)
+  const URGENT_CARD_ID = NUMBERS.deckSize + 1;
+
+  // Each problem has one of this many texts for its column. The words are in view.js. (FR13.1)
+  const PROBLEM_TEXT_COUNT = 3;
+
+  // The three policies, in playing order. Only these differ between rounds. (FR1.2, NFR1)
+  const ROUND_POLICIES = [
+    { assignment: 'push', batchSize: 4, helpingAllowed: false, limits: null },
+    { assignment: 'choose', batchSize: null, helpingAllowed: true, limits: null },
+    { assignment: 'choose', batchSize: null, helpingAllowed: true, limits: { analysis: 2, dev: 3, test: 2 } },
+  ];
+
+  // ---- Seeded numbers ----
+
+  // A small repeatable random number generator (mulberry32). (FR3.3)
+  function createRandom(seed) {
+    let state = seed >>> 0;
+    return function random() {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let mixed = state;
+      mixed = Math.imul(mixed ^ (mixed >>> 15), mixed | 1);
+      mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function drawWhole(random, [low, high]) {
+    return low + Math.floor(random() * (high - low + 1));
+  }
+
+  function drawForEachDay(dayCount, draw) {
+    return Object.fromEntries(TEAM.map((person) => [
+      person.id, Array.from({ length: dayCount }, draw),
+    ]));
+  }
+
+  function addDays(byPerson, extraDays) {
+    return Object.fromEntries(TEAM.map(({ id }) => [id, [...byPerson[id], ...extraDays[id]]]));
+  }
+
+  function drawWork(random) {
+    return {
+      analysis: drawWhole(random, NUMBERS.work.analysis),
+      dev: drawWhole(random, NUMBERS.work.dev),
+      test: drawWhole(random, NUMBERS.work.test),
+    };
+  }
+
+  // One card from each equal part of the deck, so that every game meets some early. (FR13.1, FR16.1, NFR20)
+  // Each part first leaves out the cards that may not be drawn. (FR21.1)
+  function drawSpreadCards(random, count, leftOut = []) {
+    const lastOf = (group) => Math.ceil((group * NUMBERS.deckSize) / count);
+    return Array.from({ length: count }, (_, index) => {
+      const ids = listNumbers(lastOf(index) + 1, lastOf(index + 1)).filter((id) => !leftOut.includes(id));
+      return ids[drawWhole(random, [0, ids.length - 1])];
+    });
+  }
+
+  function listNumbers(first, last) {
+    return Array.from({ length: last - first + 1 }, (_, index) => first + index);
+  }
+
+  // Swaps every value but the first with one at or before its place. (FR19.1)
+  function shuffle(random, values) {
+    const shuffled = [...values];
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+      const other = drawWhole(random, [0, index]);
+      [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
+    }
+    return shuffled;
+  }
+
+  function drawProblem(random) {
+    return {
+      column: WORKING_COLUMNS[drawWhole(random, [0, WORKING_COLUMNS.length - 1])],
+      textNumber: drawWhole(random, [1, PROBLEM_TEXT_COUNT]),
+    };
+  }
+
+  // One card from each batch after the first, and the card it needs from the batch just before. An
+  // older one would usually be done already, and one of the same batch could wait for its own. (FR14.1, FR14.2)
+  function drawDependencies(random) {
+    const { batchSize } = ROUND_POLICIES.find(({ assignment }) => assignment === 'push');
+    const drawFromBatch = (batch) => drawWhole(random, [(batch - 1) * batchSize + 1, batch * batchSize]);
+    return Array.from({ length: NUMBERS.dependencyCount }, (_, index) => (
+      { cardId: drawFromBatch(index + 2), neededCardId: drawFromBatch(index + 1) }
+    ));
+  }
+
+  // What will go wrong, for every card in the deck. Nothing here depends on the round. (NFR15)
+  function drawTrouble(random) {
+    const problems = drawSpreadCards(random, NUMBERS.problemCount).map((cardId) => ({ cardId, ...drawProblem(random) }));
+    return { problems, defectIds: drawSpreadCards(random, NUMBERS.defectCount), dependencies: drawDependencies(random) };
+  }
+
+  function addTrouble(card, { problems, defectIds, dependencies }) {
+    const problem = problems.find(({ cardId }) => cardId === card.id);
+    const dependency = dependencies.find(({ cardId }) => cardId === card.id);
+    return {
+      ...card,
+      problem: problem ? { column: problem.column, textNumber: problem.textNumber } : null,
+      hasDefect: defectIds.includes(card.id),
+      neededCardId: dependency ? dependency.neededCardId : null,
+    };
+  }
+
+  // The urgent card, as big as any other. All its trouble is drawn, also when it has none, so that every
+  // game draws equally many numbers. No other card is involved. (FR20.1, FR20.3, NFR28)
+  function drawUrgentCard(random) {
+    const hasTrouble = () => random() < NUMBERS.urgentTroubleChance;
+    const work = drawWork(random);
+    const hasProblem = hasTrouble();
+    const problem = drawProblem(random);
+    const hasDefect = hasTrouble();
+    return {
+      id: URGENT_CARD_ID, isUrgent: true, worth: NUMBERS.urgentWorth, work, problem: hasProblem ? problem : null, hasDefect,
+    };
+  }
+
+  // How the plans change in this game. Nothing here depends on the round. A card that another one needs
+  // stays wanted, because otherwise that one could never be done. (FR19.1, FR20.1, FR21.1, NFR25)
+  function drawPlans(random, { dependencies }) {
+    const cardsPerWorth = NUMBERS.deckSize / NUMBERS.worths.length;
+    return {
+      worths: shuffle(random, NUMBERS.worths.flatMap((worth) => Array(cardsPerWorth).fill(worth))),
+      urgentCard: drawUrgentCard(random),
+      unwantedIds: drawSpreadCards(random, NUMBERS.unwantedCount, dependencies.map(({ neededCardId }) => neededCardId)),
+    };
+  }
+
+  // Everything random in a game, drawn before play so all rounds share it. (FR1.3, FR3.3, FR6.4)
+  // The options are for tests. A hopping chance of 0 turns hopping off, troubleIsOn turns off all that can
+  // go wrong, and plansChange turns off worth, the urgent card and the unwanted cards, with everything else
+  // the same. (NFR8, NFR18, NFR28) More draws always come after the older ones, and the extra days last, so
+  // that a seed keeps its cards and its first 10 days. (NFR19)
+  function drawSetup(seed, options = {}) {
+    const { hoppingChance = NUMBERS.hoppingChance, troubleIsOn = true, plansChange = true, dayCount = ROUND_DAYS } = options;
+    const random = createRandom(seed);
+    const cards = Array.from({ length: NUMBERS.deckSize }, (_, index) => ({ id: index + 1, work: drawWork(random) }));
+    const drawCapacity = () => drawWhole(random, NUMBERS.capacity);
+    const drawHop = () => random() < hoppingChance;
+    const dailyCapacity = drawForEachDay(ROUND_DAYS, drawCapacity);
+    const hopRolls = drawForEachDay(ROUND_DAYS, drawHop);
+    const trouble = drawTrouble(random);
+    const { worths, urgentCard, unwantedIds } = drawPlans(random, trouble);
+    const extraDays = dayCount - ROUND_DAYS;
+    const deck = troubleIsOn ? cards.map((card) => addTrouble(card, trouble)) : cards;
+    const urgentInThisGame = troubleIsOn ? urgentCard : { ...urgentCard, problem: null, hasDefect: false };
+    return {
+      deck: deck.map((card, index) => ({ ...card, worth: plansChange ? worths[index] : 1 })),
+      urgentCard: plansChange ? urgentInThisGame : null,
+      unwantedIds: plansChange ? unwantedIds : [],
+      dailyCapacity: addDays(dailyCapacity, drawForEachDay(extraDays, drawCapacity)),
+      hopRolls: addDays(hopRolls, drawForEachDay(extraDays, drawHop)),
+      troubleIsOn,
+      plansChange,
+      dayCount,
+    };
+  }
+
+  // ---- Rounds and days ----
+
+  // A problem is hidden until half the work in its column is done, rounded up. (FR13.2)
+  function createProblem({ column, textNumber }, work) {
+    return {
+      column,
+      textNumber,
+      state: 'hidden', // Then 'open', and then 'cleared'.
+      appearsAt: Math.ceil(work[column] / 2),
+      pointsLeft: NUMBERS.problemCost,
+      appearedDay: null,
+      isDue: false, // Whether it comes before a new card, when cards are handed out. (FR15.2)
+    };
+  }
+
+  // A defect is hidden until Test is finished. Its cost is set then. (FR16.1, FR16.3)
+  function createDefect() {
+    return { state: 'hidden', cost: null, pointsLeft: null, capacitySpent: 0 }; // Then 'found', and then 'fixed'.
+  }
+
+  function createCard({ id, work, worth = 1, isUrgent = false, problem = null, hasDefect = false, neededCardId = null }, batch) {
+    return {
+      id,
+      batch,
+      worth, // In coins, on the day it became available. (FR19.1, FR20.2)
+      isUrgent,
+      capacitySpent: 0, // Working, clearing and fixing. It is wasted if the card leaves the board. (FR21.6)
+      work: { ...work },
+      column: 'backlog',
+      part: null,
+      workLeft: 0,
+      ownerId: null,
+      workedTodayBy: [],
+      startedDay: null,
+      doneDay: null,
+      neededCardId, // The card that must be done before this one enters Dev. (FR14.1)
+      builderId: null, // Whoever took it into Dev, or took it over there. (FR17.1, FR17.5)
+      isUntouched: false, // Taken into Dev today, and the taker has done no work on it yet. (FR17.5)
+      isTakenOver: false,
+      devFinishedDay: null,
+      gotStuck: false,
+      stuckDays: 0,
+      problem: problem && createProblem(problem, work),
+      defect: hasDefect ? createDefect() : null,
+    };
+  }
+
+  // A round on day 1 with every card still in the backlog. (FR1.3, FR1.4)
+  function createRound(policy, setup) {
+    const { troubleIsOn = true, dayCount = ROUND_DAYS, urgentCard = null, unwantedIds = [] } = setup;
+    const batchOf = (index) => (policy.batchSize ? Math.floor(index / policy.batchSize) + 1 : null);
+    const round = {
+      policy,
+      day: 1,
+      dayCount,
+      troubleIsOn,
+      cards: setup.deck.map((card, index) => createCard(card, batchOf(index))), // Those on the board now.
+      urgentCard: urgentCard && createCard(urgentCard, null), // Waits here until its day, and has no batch. (FR20.1, FR20.5)
+      unwantedIds: [...unwantedIds], // Waits here until its day. The screens never read it. (FR21.2)
+      droppedCards: [], // The cards that left the board because nobody wants them any more. (FR21.3)
+      news: null, // How the plans changed at the start of today, if they did. (FR22.3, FR22.4)
+      dailyCapacity: setup.dailyCapacity,
+      hopRolls: setup.hopRolls,
+      cardsHeldUp: 0, // Cards that got stuck on a dependency. (NFR17)
+      capacitySpent: 0,
+      capacityTotal: Object.values(setup.dailyCapacity).flat().reduce((sum, points) => sum + points, 0),
+      personDays: {},
+      days: [], // One record for each finished day. (FR8.1)
+      untouched: [], // What became of the cards left untouched in Dev today. (FR17.5)
+    };
+    startPersonDays(round);
+    return round;
+  }
+
+  function startPersonDays(round) {
+    for (const person of TEAM) {
+      const before = round.personDays[person.id];
+      round.personDays[person.id] = {
+        hadTimeToSpare: false,
+        yesterday: before && round.day > 1 ? { extraCards: before.mostExtraCards, hadTimeToSpare: before.hadTimeToSpare } : null,
+        capacityLeft: round.dailyCapacity[person.id][round.day - 1],
+        mostExtraCards: 0,
+        played: false,
+        passed: false,
+        automatic: false, // The turn was begun by the automatic player, not by the player.
+        hopCardId: null,
+      };
+    }
+  }
+
+  // The plans change before anyone pays for the extra cards they hold. (FR20.1, FR21.3)
+  function startDay(round) {
+    startPersonDays(round);
+    for (const card of round.cards) card.workedTodayBy = [];
+    round.news = changePlans(round);
+    for (const person of TEAM) chargeSwitching(round, person.id);
+    if (round.policy.assignment === 'push') handOutCards(round);
+  }
+
+  // ---- When plans change ----
+
+  // What is different from today on, or null on every other day. It never depends on the round. (NFR25)
+  function changePlans(round) {
+    const isUrgentDay = round.day === NUMBERS.urgentDay && round.urgentCard !== null;
+    const isPlanChangeDay = round.day === NUMBERS.planChangeDay && round.unwantedIds.length > 0;
+    if (!isUrgentDay && !isPlanChangeDay) return null;
+    return {
+      urgentArrived: isUrgentDay,
+      holderId: isUrgentDay ? addUrgentCard(round) : null,
+      ...(isPlanChangeDay ? dropUnwantedCards(round) : { droppedIds: [], keptIds: [], wastedPoints: 0 }),
+    };
+  }
+
+  // It is the first card in the backlog. Says who got it at once, if somebody did. (FR20.1, FR20.4)
+  function addUrgentCard(round) {
+    round.cards.unshift(round.urgentCard);
+    round.urgentCard = null;
+    return handOnUrgentCard(round);
+  }
+
+  // Cards that nobody wants any more leave the board from any column, and all work on them is wasted. One
+  // that is already done stays as it is. A list of their own keeps them out of every count. (FR21.3, FR21.4, FR21.6)
+  function dropUnwantedCards(round) {
+    const isDropped = ({ id, column }) => round.unwantedIds.includes(id) && column !== 'done';
+    const keptIds = round.unwantedIds.filter((id) => findCard(round, id).column === 'done');
+    round.droppedCards = round.cards.filter(isDropped);
+    round.cards = round.cards.filter((card) => !isDropped(card));
+    for (const card of round.droppedCards) card.ownerId = null;
+    round.unwantedIds = [];
+    return { droppedIds: round.droppedCards.map(({ id }) => id), keptIds, wastedPoints: pointsWasted(round) };
+  }
+
+  function pointsWasted({ droppedCards }) {
+    return droppedCards.reduce((sum, { capacitySpent }) => sum + capacitySpent, 0);
+  }
+
+  // When cards are handed out, the urgent card never waits: the specialist for its next column gets it,
+  // whatever they hold and even if their day has ended. Of two, the one with fewer cards. Says who got
+  // it, or null when it did not have to move on. They still have to pay for it. (FR20.4, FR20.5)
+  function handOnUrgentCard(round) {
+    const card = round.cards.find(({ isUrgent, part, column }) => isUrgent && part !== 'doing' && column !== 'done');
+    if (!card || round.policy.assignment !== 'push') return null;
+    const countOf = ({ id }) => cardsInProgress(round, id).length;
+    const [{ id }] = TEAM.filter(({ specialty }) => specialty === nextColumn(card.column))
+      .sort((first, second) => countOf(first) - countOf(second)); // Of equals, the team order stays.
+    giveCard(round, id, card);
+    return id;
+  }
+
+  function heldUrgentCard(round, personId) {
+    return cardsInProgress(round, personId).find(({ isUrgent }) => isUrgent);
+  }
+
+  // ---- Handing out cards (push) ----
+
+  // Gives everyone with nothing to do a card, for as long as there is one to hand out: first the work
+  // that matches somebody's specialty, and then any work, so that nobody has to wait. A stuck card
+  // stays with its owner, who pays for the extra one. Returns what was given. (FR4.2, FR15.1)
+  function handOutCards(round) {
+    const given = [];
+    for (;;) {
+      const people = TEAM.filter((person) => needsNewCard(round, person.id));
+      const next = findCardFor(round, people, (person) => person.specialty) || findCardFor(round, people, () => null);
+      if (!next) return given;
+      giveCard(round, next.personId, next.card);
+      chargeSwitching(round, next.personId);
+      given.push({ personId: next.personId, cardId: next.card.id });
+    }
+  }
+
+  // Whether this person holds nothing to work on, to fix, or to clear before a new card. The urgent card
+  // always comes before a new one, whatever it needs. (FR15.1, FR15.2, FR20.6)
+  function needsNewCard(round, personId) {
+    return !cardsInProgress(round, personId).some((card) => (
+      card.isUrgent || isWorkable(round, personId, card) || hasFoundDefect(card) || (hasOpenProblem(card) && card.problem.isDue)
+    ));
+  }
+
+  // The first of these people for whom there is a card, and that card, or null.
+  function findCardFor(round, people, columnFor) {
+    for (const person of people) {
+      const card = nextCardToHandOut(round, person.id, columnFor(person));
+      if (card) return { personId: person.id, card };
+    }
+    return null;
+  }
+
+  // The first card this person may have, of the oldest batch that has one waiting for its current phase.
+  // With a column, only a card that goes into that column next. It does not matter here whether the
+  // card needs another one. The urgent card is in no batch. (FR4.2, FR4.3, FR14.7, FR17.3, FR20.5)
+  function nextCardToHandOut(round, personId, wantedColumn) {
+    const batches = new Set(round.cards.filter(({ isUrgent }) => !isUrgent).map((card) => card.batch));
+    for (const batch of batches) {
+      const cards = round.cards.filter((card) => card.batch === batch && card.column !== 'done');
+      const phase = WORKING_COLUMNS.find((column) => cards.some((card) => columnStillToWork(card) === column));
+      const waiting = cards.find((card) => (
+        card.part !== 'doing' && columnStillToWork(card) === phase && !isTestedByBuilder(card, personId, phase)
+      ));
+      if (waiting && (!wantedColumn || phase === wantedColumn)) return waiting;
+    }
+    return null;
+  }
+
+  // The cards of the same batch that this waiting card must wait for. Empty when it can be handed out. (FR4.3)
+  function cardsHoldingUp(round, card) {
+    const next = COLUMNS.indexOf(nextColumn(card.column));
+    return round.cards.filter((other) => (
+      other.batch === card.batch && other.column !== 'done' && COLUMNS.indexOf(columnStillToWork(other)) < next
+    ));
+  }
+
+  // The column in which this unfinished card has work now, or will have it next.
+  function columnStillToWork(card) {
+    return card.part === 'doing' ? card.column : nextColumn(card.column);
+  }
+
+  // ---- Looking things up ----
+
+  function findPerson(personId) {
+    const person = TEAM.find((member) => member.id === personId);
+    if (!person) throw new Error(`Unknown person: ${personId}`);
+    return person;
+  }
+
+  function findCard(round, cardId) {
+    return round.cards.find((card) => card.id === cardId);
+  }
+
+  function nextColumn(column) {
+    return COLUMNS[COLUMNS.indexOf(column) + 1];
+  }
+
+  // Cards this person has taken whose work in the column is not finished.
+  function cardsInProgress(round, personId) {
+    return round.cards.filter((card) => card.ownerId === personId);
+  }
+
+  // ---- What a card is worth ----
+
+  // In hundredths of a coin, so that every figure is a whole number and adding them never rounds.
+  // A share of the starting worth goes each day, until nothing is left. (FR19.2, FR19.3, FR20.2)
+  function worthOn({ worth, isUrgent }, day) {
+    const percentLost = isUrgent
+      ? (day - NUMBERS.urgentDay) * NUMBERS.urgentFadingPerDay
+      : (day - 1) * NUMBERS.fadingPerDay;
+    return worth * Math.max(0, 100 - percentLost);
+  }
+
+  // What a card earned if it is done, and otherwise what it is worth today. (FR19.2, FR21.4)
+  function worthNow(round, card) {
+    return worthOn(card, card.column === 'done' ? card.doneDay : Math.min(round.day, round.dayCount));
+  }
+
+  // What each card is worth less than yesterday, in hundredths of a coin: those that were not done, and those
+  // that left the board this morning, which lost all they had. (FR19.2, FR21.3, FR22.13)
+  function lossesOvernight(round) {
+    if (round.day === 1 || isRoundOver(round)) return [];
+    const faded = round.cards
+      .filter((card) => card.doneDay === null || card.doneDay >= round.day)
+      .filter(({ isUrgent }) => !isUrgent || round.day > NUMBERS.urgentDay)
+      .map((card) => ({ cardId: card.id, lost: worthOn(card, round.day - 1) - worthOn(card, round.day) }));
+    const leftToday = round.news ? round.droppedCards.filter(({ id }) => round.news.droppedIds.includes(id)) : [];
+    const gone = leftToday.map((card) => ({ cardId: card.id, lost: worthOn(card, round.day - 1) }));
+    return [...faded, ...gone].filter(({ lost }) => lost > 0);
+  }
+
+  // A card that is not done earns nothing. (FR19.3)
+  function valueDelivered(round) {
+    return round.cards.filter(({ column }) => column === 'done').reduce((sum, card) => sum + worthNow(round, card), 0);
+  }
+
+  // ---- What is wrong with a card ----
+
+  function hasOpenProblem({ problem }) {
+    return problem !== null && problem.state === 'open';
+  }
+
+  // A card in rework: its defect is found and not fixed yet. (FR16.2)
+  function hasFoundDefect({ defect }) {
+    return defect !== null && defect.state === 'found';
+  }
+
+  // Whether this card needs another one that is not done yet. (FR14.3)
+  function needsUnfinishedCard(round, { neededCardId }) {
+    return neededCardId !== null && findCard(round, neededCardId).column !== 'done';
+  }
+
+  // Says why this card may not enter this column yet, or null if it may. (FR14.4, FR14.6)
+  function whyNeededCardStops(round, card, column) {
+    if (!needsUnfinishedCard(round, card)) return null;
+    if (column === 'dev') return refuse('needed-card-not-done');
+    const isStarted = findCard(round, card.neededCardId).column !== 'backlog';
+    return isStarted ? null : refuse('needed-card-not-started');
+  }
+
+  // An open problem, or a needed card that is not done once the Analysis is finished. (FR18.5)
+  function isStuck(round, card) {
+    const isPastAnalysis = card.part === 'ready' || card.column === 'dev';
+    return hasOpenProblem(card) || (isPastAnalysis && needsUnfinishedCard(round, card));
+  }
+
+  // What acting on this card does. It never needs more than one of these at once. (FR13.3)
+  function kindOfWork(card) {
+    if (hasOpenProblem(card)) return 'clear';
+    return hasFoundDefect(card) ? 'fix' : 'work';
+  }
+
+  // Says why this person cannot do the work of this column on this card, or null if they can. The one
+  // who built it may still clear its problem and fix its defect. (FR14.5, FR17.1, FR17.4)
+  function whyNotWorkInColumn(round, personId, card, column) {
+    if (isTestedByBuilder(card, personId, column)) return refuse('built-it');
+    return whyNeededCardStops(round, card, column);
+  }
+
+  function isTestedByBuilder({ builderId }, personId, column) {
+    return column === 'test' && builderId === personId;
+  }
+
+  // Whether this card is ready for normal work by the person who holds it. (FR15.1)
+  function isWorkable(round, personId, card) {
+    return kindOfWork(card) === 'work' && whyNotWorkInColumn(round, personId, card, card.column) === null;
+  }
+
+  // The card that comes first when cards are handed out: the urgent card, then one to work on, then a
+  // problem, and then a defect. Undefined when this person holds nothing they can act on. (FR15.2, FR20.6)
+  function firstOfOwnCards(round, personId) {
+    const oldestFirst = cardsInProgress(round, personId).sort(byAge);
+    return heldUrgentCard(round, personId) || oldestFirst.find((card) => isWorkable(round, personId, card))
+      || oldestFirst.find(hasOpenProblem) || oldestFirst.find(hasFoundDefect);
+  }
+
+  // The player keeps to that order too, but may pick any card of the kind that comes first. (FR15.2)
+  function whyNotFirst(round, personId, card) {
+    const first = firstOfOwnCards(round, personId);
+    return kindOfWork(first) === kindOfWork(card) ? null : refuse('other-work-first', { firstCardId: first.id });
+  }
+
+  // ---- Moves ----
+  // A move returns { ok: true, ... }, or { ok: false, reason } with nothing changed. (FR5.1, FR5.2)
+
+  function refuse(reason, details) {
+    return { ok: false, reason, ...details };
+  }
+
+  // Says why this person cannot take this card into this column, or null if they can.
+  function whyNotTake(round, personId, card, column) {
+    if (isRoundOver(round)) return refuse('round-over');
+    if (round.personDays[personId].passed) return refuse('day-ended');
+    if (!card) return refuse('no-such-card');
+    if (round.policy.assignment === 'push') return refuse('cards-assigned'); // (FR4.1)
+    if (card.column === 'done') return refuse('already-done');
+    if (card.part === 'doing') return refuse('work-not-finished'); // (FR2.4)
+    if (column !== nextColumn(card.column)) return refuse('wrong-column'); // (FR2.3)
+    // A reason that room would not solve comes before a full column.
+    return whyNotWorkInColumn(round, personId, card, column) || whyColumnIsFull(round, column);
+  }
+
+  // Whether this person can take this card into its next column now. (FR2.5)
+  function canTake(round, personId, cardId) {
+    const card = findCard(round, cardId);
+    return whyNotTake(round, personId, card, card && nextColumn(card.column)) === null;
+  }
+
+  // A limit counts the "doing" and "ready" cards together. (FR5.1, FR5.5)
+  function whyColumnIsFull(round, column) {
+    if (!round.policy.limits) return null;
+    const limit = round.policy.limits[column];
+    const count = countCards(round, column);
+    return count >= limit ? refuse('column-full', { column, count, limit }) : null;
+  }
+
+  function countCards(round, column) {
+    return round.cards.filter((card) => card.column === column).length;
+  }
+
+  // The person takes a waiting card into the next column. This costs no capacity. (FR2.5)
+  function takeCard(round, personId, cardId, column) {
+    findPerson(personId);
+    const card = findCard(round, cardId);
+    const refusal = whyNotTake(round, personId, card, column);
+    if (refusal) return refusal;
+    giveCard(round, personId, card);
+    Object.assign(round.personDays[personId], { played: true, automatic: false });
+    const switchingCost = chargeSwitching(round, personId);
+    const mayGoBack = card.isUntouched && round.personDays[personId].capacityLeft === 0; // (FR17.5)
+    return { ok: true, switchingCost, mayGoBack };
+  }
+
+  function giveCard(round, personId, card) {
+    card.column = nextColumn(card.column);
+    card.part = 'doing';
+    card.workLeft = card.work[card.column];
+    card.ownerId = personId;
+    if (card.startedDay === null) card.startedDay = round.day;
+    if (card.column === 'dev' && round.troubleIsOn) {
+      card.builderId = personId; // (FR17.1)
+      card.isUntouched = round.policy.assignment !== 'push'; // A card that is handed out is never given back. (FR17.5)
+    }
+  }
+
+  // Charges for the most cards held at once that day, so replacing a finished card is free. (FR3.5)
+  function chargeSwitching(round, personId) {
+    const personDay = round.personDays[personId];
+    const extraCards = Math.max(0, cardsInProgress(round, personId).length - 1);
+    const newExtraCards = Math.max(0, extraCards - personDay.mostExtraCards);
+    const cost = Math.min(personDay.capacityLeft, newExtraCards * NUMBERS.switchingCost);
+    personDay.capacityLeft -= cost;
+    personDay.mostExtraCards += newExtraCards;
+    return cost;
+  }
+
+  // Says why this person cannot work on this card now, or null if they can.
+  function whyNotWork(round, personId, card) {
+    const personDay = round.personDays[personId];
+    if (isRoundOver(round)) return refuse('round-over');
+    if (personDay.passed) return refuse('day-ended');
+    if (!card) return refuse('no-such-card');
+    if (card.part !== 'doing') return refuse('not-in-doing');
+    if (card.ownerId !== personId && !round.policy.helpingAllowed) return refuse('not-your-card'); // (FR3.6, FR4.1, FR13.5)
+    const refusal = whyNotKindOfWork(round, personId, card);
+    if (refusal) return refusal;
+    if (personDay.capacityLeft === 0) return refuse('no-capacity');
+    return null;
+  }
+
+  // Someone who was given the urgent card works on nothing else, not even on the same kind of work. (FR20.6)
+  function whyNotKindOfWork(round, personId, card) {
+    const isHandedOut = round.policy.assignment === 'push';
+    const urgentCard = isHandedOut ? heldUrgentCard(round, personId) : undefined;
+    if (urgentCard && urgentCard !== card) return refuse('urgent-card-first', { firstCardId: urgentCard.id });
+    if (kindOfWork(card) === 'work') return whyNotWorkInColumn(round, personId, card, card.column);
+    return isHandedOut ? whyNotFirst(round, personId, card) : null;
+  }
+
+  function canWorkOn(round, personId, cardId) {
+    return whyNotWork(round, personId, findCard(round, cardId)) === null;
+  }
+
+  const DO_WORK = { clear: clearProblem, fix: fixDefect, work: doWork };
+
+  // One action on a card: it clears a problem, fixes a defect or does the work, whichever the card needs.
+  // It ends when that is finished, when a problem appears, or when the capacity runs out. (FR3.8, FR13.3)
+  function workOn(round, personId, cardId) {
+    findPerson(personId);
+    const card = findCard(round, cardId);
+    const refusal = whyNotWork(round, personId, card);
+    if (refusal) return refusal;
+    Object.assign(round.personDays[personId], { played: true, automatic: false });
+    const kind = kindOfWork(card);
+    const outcome = {
+      problemAppeared: false, defectFound: false, switchingCost: 0, builderSwitchingCost: 0,
+      ...DO_WORK[kind](round, personId, card),
+    };
+    const urgentHolderId = handOnUrgentCard(round); // Before any other card is handed out. (FR20.5)
+    const urgentSwitchingCost = urgentHolderId === null ? 0 : chargeSwitching(round, urgentHolderId); // (FR20.4)
+    const given = round.policy.assignment === 'push' ? handOutAfter(round, personId, card, kind, outcome) : [];
+    const givenCardIds = given.filter((gift) => gift.personId === personId).map((gift) => gift.cardId);
+    return { ok: true, kind, ...outcome, urgentHolderId, urgentSwitchingCost, givenCardIds };
+  }
+
+  // When cards are handed out, someone who is free or stuck gets a new one "at once", not the next day. But
+  // first come a problem they have begun to clear, and after finishing a card all their problems. (FR4.2, FR15.2)
+  function handOutAfter(round, personId, card, kind, { finished, problemAppeared }) {
+    if (kind === 'clear') card.problem.isDue = true;
+    else if (finished) cardsInProgress(round, personId).filter(hasOpenProblem).forEach(({ problem }) => { problem.isDue = true; });
+    return finished || problemAppeared ? handOutCards(round) : [];
+  }
+
+  // Spends this person's capacity on this card until this many points are done or the capacity runs
+  // out. What is spent is always whole points, and never more is done than was asked. (FR3.4)
+  function spendOn(round, personId, card, points, speed) {
+    const personDay = round.personDays[personId];
+    const spent = Math.min(personDay.capacityLeft, Math.ceil(points / speed));
+    personDay.capacityLeft -= spent;
+    round.capacitySpent += spent; // Half-speed work counts in full. (FR7.4)
+    card.capacitySpent += spent; // (FR21.6)
+    if (spent > 0 && !card.workedTodayBy.includes(personId)) card.workedTodayBy.push(personId);
+    if (spent > 0 && card.builderId === personId) card.isUntouched = false;
+    return { spent, workDone: Math.min(points, spent * speed) };
+  }
+
+  function speedOf(personId, column) {
+    return findPerson(personId).specialty === column ? NUMBERS.specialtySpeed : NUMBERS.otherSpeed; // (FR3.4)
+  }
+
+  // Everyone clears at the same speed, whatever their specialty. The work already done stays. (FR13.3, FR13.4)
+  function clearProblem(round, personId, card) {
+    const { problem } = card;
+    const { spent, workDone } = spendOn(round, personId, card, problem.pointsLeft, NUMBERS.specialtySpeed);
+    problem.pointsLeft -= workDone;
+    const finished = problem.pointsLeft === 0;
+    if (finished) problem.state = 'cleared';
+    return { spent, workDone, finished };
+  }
+
+  // Fixing is Dev work. A defect that nobody holds becomes this person's, even when the point for an extra
+  // card was their last. A fixed card is done, and is not tested again. (FR16.4, FR16.6, FR16.7)
+  function fixDefect(round, personId, card) {
+    const { defect, ownerId } = card;
+    const switchingCost = ownerId === null ? holdDefect(round, personId, card) : 0;
+    const { spent, workDone } = spendOn(round, personId, card, defect.pointsLeft, speedOf(personId, 'dev'));
+    defect.pointsLeft -= workDone;
+    defect.capacitySpent += spent;
+    const finished = defect.pointsLeft === 0;
+    if (finished) {
+      defect.state = 'fixed';
+      moveToDone(round, card);
+    }
+    return { spent, workDone, finished, switchingCost };
+  }
+
+  // The work this card still allows now: up to its hidden problem, or to the end of the column. (FR13.2)
+  function workBeforeProblem({ column, problem, work, workLeft }) {
+    const isAhead = problem !== null && problem.state === 'hidden' && problem.column === column;
+    return isAhead ? workLeft - (work[column] - problem.appearsAt) : workLeft;
+  }
+
+  function doWork(round, personId, card) {
+    const points = workBeforeProblem(card);
+    const { spent, workDone } = spendOn(round, personId, card, points, speedOf(personId, card.column));
+    card.workLeft -= workDone;
+    const finished = card.workLeft === 0;
+    const problemAppeared = !finished && workDone === points;
+    if (problemAppeared) openProblem(round, card);
+    return { spent, workDone, finished, problemAppeared, ...(finished && finishColumn(round, card)) };
+  }
+
+  function openProblem(round, card) {
+    Object.assign(card.problem, { state: 'open', appearedDay: round.day });
+    card.gotStuck = true;
+  }
+
+  // Finished work goes to "ready" by itself, or from Test straight to Done, unless testing found a
+  // defect. Says what else that led to. (FR2.1, FR2.4, FR16.2)
+  function finishColumn(round, card) {
+    if (card.isUntouched) settleUntouched(round, card);
+    card.ownerId = null;
+    card.workedTodayBy = [];
+    if (card.column === 'test') {
+      if (card.defect !== null) return findDefect(round, card);
+      moveToDone(round, card);
+      return null;
+    }
+    card.part = 'ready';
+    if (card.column === 'dev') card.devFinishedDay = round.day;
+    else if (needsUnfinishedCard(round, card)) {
+      card.gotStuck = true;
+      round.cardsHeldUp += 1;
+    }
+    return null;
+  }
+
+  // Whoever took this card into Dev did no work on it. The first teammate who did takes it over, and
+  // counts as its builder. If nobody did, it goes back, even to a full column. (FR17.5)
+  function settleUntouched(round, card) {
+    const takerId = card.builderId;
+    const helperId = card.workedTodayBy.length ? card.workedTodayBy[0] : null;
+    Object.assign(card, { isUntouched: false, builderId: helperId, ownerId: helperId, isTakenOver: helperId !== null });
+    if (helperId === null) Object.assign(card, { column: 'analysis', part: 'ready', workLeft: 0 });
+    round.untouched.push({ cardId: card.id, takerId, helperId });
+  }
+
+  function moveToDone(round, card) {
+    Object.assign(card, { column: 'done', part: null, ownerId: null, workedTodayBy: [], doneDay: round.day });
+  }
+
+  // The later a defect is found, the more it costs to fix, up to a point. (FR16.3)
+  function findDefect(round, card) {
+    const daysLater = round.day - card.devFinishedDay;
+    const cost = Math.min(NUMBERS.defectMaxCost, NUMBERS.defectBaseCost + daysLater * NUMBERS.defectCostPerDay);
+    Object.assign(card.defect, { state: 'found', cost, pointsLeft: cost });
+    const goesToBuilder = round.policy.assignment === 'push'; // Otherwise it waits for whoever starts on it. (FR16.7)
+    return { defectFound: true, builderSwitchingCost: goesToBuilder ? holdDefect(round, card.builderId, card) : 0 };
+  }
+
+  // The person now holds this card in rework, which needs no room in a column. (FR16.7)
+  function holdDefect(round, personId, card) {
+    card.ownerId = personId;
+    return chargeSwitching(round, personId);
+  }
+
+  function whyNotPass(round, personId) {
+    if (isRoundOver(round)) return refuse('round-over');
+    return round.personDays[personId].passed ? refuse('day-ended') : null;
+  }
+
+  function canPass(round, personId) {
+    return whyNotPass(round, personId) === null;
+  }
+
+  // Ends the day for this person. Capacity they have left is lost. (FR3.7, FR3.9)
+  function pass(round, personId) {
+    findPerson(personId);
+    const refusal = whyNotPass(round, personId);
+    if (refusal) return refusal;
+    const personDay = round.personDays[personId];
+    const hadTimeToSpare = personDay.capacityLeft > 0 && chooseAction(round, personId).type === 'pass';
+    Object.assign(personDay, { played: true, automatic: false, passed: true, hadTimeToSpare });
+    return { ok: true };
+  }
+
+  // People already played who could still use their points today. These are lost at the end of the day. (FR3.9)
+  function peopleWithUnusedPoints(round) {
+    return TEAM.map((person) => person.id).filter((personId) => {
+      const { played, automatic, capacityLeft } = round.personDays[personId];
+      return played && !automatic && capacityLeft > 0 && round.cards.some((card) => (
+        whyNotWork(round, personId, card) === null
+          || whyNotTake(round, personId, card, nextColumn(card.column)) === null
+      ));
+    });
+  }
+
+  // ---- Automatic players ----
+
+  // Oldest first: by the day started, and otherwise in backlog order. (FR6.5)
+  function byAge(first, second) {
+    return first.startedDay - second.startedDay || first.id - second.id;
+  }
+
+  // The most valuable first, by what a card was worth at the start. Of equal cards the order stays. (FR19.4)
+  function byWorth(first, second) {
+    return second.worth - first.worth;
+  }
+
+  function workOnFirst(card) {
+    return card ? { type: 'work', cardId: card.id } : null;
+  }
+
+  // The first thing this person can do now, from the list that goes with the policy. (FR6.1, FR15.2, FR15.3)
+  function chooseAction(round, personId) {
+    const action = round.policy.assignment === 'push'
+      ? workOnFirst(firstOfOwnCards(round, personId))
+      : chooseByHabit(round, personId);
+    return action || { type: 'pass' };
+  }
+
+  // The habits of people who choose their own work, the same with and without limits. (FR6.3, FR15.3, FR15.5)
+  function chooseByHabit(round, personId) {
+    const canDo = round.cards.filter((card) => whyNotWork(round, personId, card) === null).sort(byAge);
+    const own = canDo.filter((card) => card.ownerId === personId);
+    const ownProblems = own.filter(hasOpenProblem);
+    return workOnFirst(ownProblems.find(({ problem }) => problem.appearedDay < round.day)) // Habit 1.
+      || workOnFirst(own.find((card) => !hasOpenProblem(card))) // Habit 2.
+      || chooseWorkToTake(round, personId) // Habits 3 and 4.
+      || workOnFirst(ownProblems[0]) // Habit 5: it appeared today, and there is nothing new to start.
+      || chooseCardToHelp(personId, canDo); // Habit 6.
+  }
+
+  // The only tester built this card, so anyone else may have to test it. (FR17.3)
+  function isLeftByTester({ column, part, builderId }) {
+    return column === 'dev' && part === 'ready' && builderId !== null && findPerson(builderId).specialty === 'test';
+  }
+
+  // Habits 3 and 4: waiting work in their specialty, then a card that the tester may not test, or else
+  // a card from the backlog, the most valuable first. A defect that nobody holds is waiting work for a
+  // developer. The urgent card comes before all of these, also outside their specialty. (FR15.3, FR19.4, FR20.7)
+  function chooseWorkToTake(round, personId) {
+    const { specialty } = findPerson(personId);
+    const oldestFirst = [...round.cards].sort(byAge);
+    const isDefectToFix = (card) => specialty === 'dev' && hasFoundDefect(card) && card.ownerId === null;
+    const isWaiting = (card) => (card.part === 'ready' && nextColumn(card.column) === specialty) || isDefectToFix(card);
+    const urgent = oldestFirst.filter((card) => card.isUrgent && (!hasFoundDefect(card) || isDefectToFix(card)));
+    const inBacklog = oldestFirst.filter((card) => card.column === 'backlog').sort(byWorth);
+    for (const card of [...urgent, ...oldestFirst.filter(isWaiting), ...oldestFirst.filter(isLeftByTester), ...inBacklog]) {
+      const column = nextColumn(card.column);
+      if (hasFoundDefect(card)) {
+        if (whyNotWork(round, personId, card) === null) return workOnFirst(card);
+      } else if (whyNotTake(round, personId, card, column) === null) {
+        return { type: 'take', cardId: card.id, column };
+      }
+    }
+    return null;
+  }
+
+  // Habit 6: the urgent card, then a problem, then a defect, and then a card in their specialty before
+  // any other. (FR15.4, FR20.8)
+  function chooseCardToHelp(personId, canDo) {
+    const { specialty } = findPerson(personId);
+    return workOnFirst(canDo.find(({ isUrgent }) => isUrgent) || canDo.find(hasOpenProblem) || canDo.find(hasFoundDefect)
+      || canDo.find((card) => card.column === specialty) || canDo[0]);
+  }
+
+  // A hop: someone with an unfinished card first takes more work, before any habit, or null if they
+  // do not. (FR6.4, FR15.3)
+  function chooseHop(round, personId) {
+    const willHop = round.hopRolls[personId][round.day - 1];
+    if (!willHop || cardsInProgress(round, personId).length === 0) return null;
+    return round.personDays[personId].capacityLeft > 0 ? chooseWorkToTake(round, personId) : null;
+  }
+
+  // Does one thing for this person, and says what it was.
+  function act(round, personId, action) {
+    const { type, cardId, column } = action;
+    let result;
+    if (type === 'work') result = workOn(round, personId, cardId);
+    else if (type === 'take') result = takeCard(round, personId, cardId, column);
+    else result = pass(round, personId);
+    round.personDays[personId].automatic = true; // Only a player's own move takes the turn over.
+    return { personId, ...action, result };
+  }
+
+  // The next thing in this person's automatic turn, or null when the turn is over. (FR6.2, FR6.4)
+  function takeAutomaticStep(round, personId) {
+    const personDay = round.personDays[personId];
+    if (!personDay.automatic) {
+      personDay.automatic = true;
+      const hop = chooseHop(round, personId);
+      if (hop) {
+        personDay.hopCardId = hop.cardId;
+        return act(round, personId, hop);
+      }
+    }
+    const { hopCardId } = personDay;
+    personDay.hopCardId = null;
+    if (hopCardId !== null && canWorkOn(round, personId, hopCardId)) {
+      return act(round, personId, { type: 'work', cardId: hopCardId });
+    }
+    if (personDay.capacityLeft > 0 && !personDay.passed) return act(round, personId, chooseAction(round, personId));
+    personDay.played = true;
+    return null;
+  }
+
+  // One whole turn: follow the habits until the capacity runs out. (FR6.2)
+  function playAutomatically(round, personId) {
+    while (takeAutomaticStep(round, personId));
+  }
+
+  // Everyone the player left alone, or whose automatic turn was only begun. (FR3.2, FR3.11)
+  function peopleToPlayAutomatically(round) {
+    return TEAM.map((person) => person.id).filter((personId) => {
+      const { played, automatic } = round.personDays[personId];
+      return !played || automatic;
+    });
+  }
+
+  // The next single action of today, or null when only ending the day is left. (FR3.11)
+  function nextAutomaticAction(round) {
+    if (isRoundOver(round)) return null;
+    for (const personId of peopleToPlayAutomatically(round)) {
+      const action = takeAutomaticStep(round, personId);
+      if (action) return action;
+    }
+    return null;
+  }
+
+  // ---- The end of the day and the round ----
+
+  function isRoundOver(round) {
+    return round.day > round.dayCount;
+  }
+
+  // Everyone not yet played takes their turn, and the next day starts. Says which cards their takers
+  // left untouched in Dev, and who took those over. (FR1.2, FR3.2, FR3.9, FR17.5)
+  function endDay(round) {
+    if (isRoundOver(round)) return refuse('round-over');
+    for (const personId of peopleToPlayAutomatically(round)) playAutomatically(round, personId);
+    for (const card of round.cards) if (card.isUntouched) settleUntouched(round, card);
+    const { untouched } = round;
+    round.untouched = [];
+    for (const card of round.cards) if (isStuck(round, card)) card.stuckDays += 1; // (FR18.5)
+    round.days.push(recordDay(round)); // Before the next day hands out cards that waited overnight.
+    round.day += 1;
+    if (!isRoundOver(round)) startDay(round);
+    return { ok: true, untouched };
+  }
+
+  // ---- Remembering each day ----
+
+  // Where every card is now, and why the waiting ones wait. (FR8.1)
+  function recordDay(round) {
+    return {
+      day: round.day,
+      backlog: countCards(round, 'backlog'),
+      doing: round.cards.filter((card) => card.part === 'doing').length,
+      done: countCards(round, 'done'),
+      waiting: round.cards.filter((card) => card.part === 'ready').map((card) => (
+        { cardId: card.id, column: card.column, ...whyWaiting(round, card) }
+      )),
+    };
+  }
+
+  // The policy decides the possible reasons, never the round number. (FR10.2)
+  function whyWaiting(round, card) {
+    if (round.policy.assignment === 'push') {
+      const waitsFor = cardsHoldingUp(round, card).map((other) => other.id);
+      return { reason: waitsFor.length ? 'batch' : 'free', waitsFor };
+    }
+    if (needsUnfinishedCard(round, card)) return { reason: 'needs', waitsFor: [card.neededCardId] }; // (FR18.7)
+    return { reason: whyColumnIsFull(round, nextColumn(card.column)) ? 'full' : 'pull', waitsFor: [] };
+  }
+
+  // The most cards waiting in one column at the end of a day, or null if none ever waited. The first
+  // time counts, and then the column further left, because only a bigger pile replaces it. (FR8.2, FR8.3)
+  function findWorstPileUp(days) {
+    let worst = null;
+    for (const { day, waiting } of days) {
+      for (const column of WORKING_COLUMNS) {
+        const cards = waiting.filter((card) => card.column === column);
+        if (cards.length > (worst ? worst.cards.length : 0)) worst = { day, column, cards };
+      }
+    }
+    return worst;
+  }
+
+  // In progress is started and not done: worked on or waiting. (FR8.4)
+  function averageInProgress(days) {
+    return average(days.map(({ doing, waiting }) => doing + waiting.length));
+  }
+
+  function reviewRound({ days }) {
+    return { days, worstPileUp: findWorstPileUp(days), averageInProgress: averageInProgress(days) };
+  }
+
+  // ---- Results ----
+
+  function average(values) {
+    return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+  }
+
+  // Only defects that testing found are known, so a round that tests less also finds less. (FR18.6)
+  function summariseDefects(cards) {
+    const found = cards.map(({ defect }) => defect).filter((defect) => defect !== null && defect.state !== 'hidden');
+    return {
+      defectPoints: found.reduce((sum, { capacitySpent }) => sum + capacitySpent, 0),
+      defectsFound: found.length,
+      defectsFixed: found.filter(({ state }) => state === 'fixed').length,
+      averageDefectCost: average(found.map(({ cost }) => cost)),
+      cardsTested: cards.filter(({ column, defect }) => column === 'done' || found.includes(defect)).length,
+    };
+  }
+
+  // How plans that change worked out. No days are given for an urgent card that is not done. (FR19.3, FR22.6, FR22.7)
+  function summarisePlans(round) {
+    const urgentCard = round.cards.find(({ isUrgent, column }) => isUrgent && column === 'done');
+    return {
+      value: valueDelivered(round), // In hundredths of a coin.
+      urgentDays: urgentCard ? urgentCard.doneDay - NUMBERS.urgentDay + 1 : null,
+      wastedPoints: pointsWasted(round),
+      wastedCards: round.droppedCards.filter(({ capacitySpent }) => capacitySpent > 0).length,
+    };
+  }
+
+  // An average with no cards behind it is null, never 0. (FR7.2, FR7.3, FR18.5)
+  // Cards that left the board still count in the time blocked and the defects. (FR22.12)
+  function summariseRound(round) {
+    const allCards = [...round.cards, ...round.droppedCards];
+    const done = round.cards.filter((card) => card.column === 'done');
+    const unfinished = round.cards.filter((card) => card.startedDay !== null && card.column !== 'done');
+    return {
+      delivered: done.length,
+      averageCycleTime: average(done.map((card) => card.doneDay - card.startedDay + 1)),
+      unfinished: unfinished.length,
+      averageAge: average(unfinished.map((card) => round.dayCount - card.startedDay + 1)),
+      percentBusy: (100 * round.capacitySpent) / round.capacityTotal, // (FR7.4)
+      averageBlocked: average(allCards.filter(({ gotStuck }) => gotStuck).map(({ stuckDays }) => stuckDays)),
+      ...summariseDefects(allCards),
+      cardsHeldUp: round.cardsHeldUp,
+      ...summarisePlans(round),
+    };
+  }
+
+  // ---- The game ----
+
+  // A new game waits on day 1 with an empty board. startDay(game.round) begins play. (FR1.4)
+  // The options are for tests only, and hold for all three rounds. (NFR18, NFR19, NFR28)
+  function newGame(seed, { troubleIsOn = true, plansChange = true, dayCount = ROUND_DAYS } = {}) {
+    return {
+      seed,
+      troubleIsOn,
+      plansChange,
+      dayCount,
+      roundIndex: 0,
+      results: [],
+      reviews: [],
+      round: createRound(ROUND_POLICIES[0], drawSetup(seed, { troubleIsOn, plansChange, dayCount })),
+    };
+  }
+
+  // Ends the day, and keeps the result and the review when that was the last day of the round. (FR7.1, FR9.3)
+  function endDayOfGame(game) {
+    const result = endDay(game.round);
+    if (result.ok && isRoundOver(game.round)) {
+      game.results.push(summariseRound(game.round));
+      game.reviews.push(reviewRound(game.round));
+    }
+    return result;
+  }
+
+  // roundIndex only picks the next policy. The rules never see it. (FR1.2, NFR1)
+  function startNextRound(game) {
+    if (!isRoundOver(game.round)) return refuse('round-not-over');
+    if (game.roundIndex === ROUND_POLICIES.length - 1) return refuse('game-over');
+    game.roundIndex += 1;
+    const { seed, troubleIsOn, plansChange, dayCount } = game;
+    game.round = createRound(ROUND_POLICIES[game.roundIndex], drawSetup(seed, { troubleIsOn, plansChange, dayCount }));
+    return { ok: true };
+  }
+
+  const engine = {
+    ROUND_DAYS,
+    COLUMNS,
+    WORKING_COLUMNS,
+    TEAM,
+    NUMBERS,
+    URGENT_CARD_ID,
+    ROUND_POLICIES,
+    drawSetup,
+    createRound,
+    startDay,
+    handOutCards,
+    findPerson,
+    findCard,
+    nextColumn,
+    countCards,
+    cardsInProgress,
+    cardsHoldingUp,
+    worthOn,
+    worthNow,
+    lossesOvernight,
+    valueDelivered,
+    hasOpenProblem,
+    hasFoundDefect,
+    needsUnfinishedCard,
+    kindOfWork,
+    whyNotTake,
+    canTake,
+    canWorkOn,
+    canPass,
+    takeCard,
+    workOn,
+    pass,
+    peopleWithUnusedPoints,
+    chooseAction,
+    playAutomatically,
+    nextAutomaticAction,
+    isRoundOver,
+    endDay,
+    findWorstPileUp,
+    averageInProgress,
+    summariseRound,
+    newGame,
+    endDayOfGame,
+    startNextRound,
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = engine;
+  } else {
+    window.BoardGameEngine = engine;
+  }
+})();
+
+  </script>
+  <script>
+// Turns the game's state into the words, figures and highlights to show.
+// It never touches the page and never changes the game. It needs engine.js.
+(function () {
+  'use strict';
+
+  const isNode = typeof module !== 'undefined' && module.exports;
+  const engine = isNode ? require('./engine.js') : window.BoardGameEngine;
+
+  const ROUND_NAMES = ['Push in batches', 'Pull', 'Pull with WIP limits'];
+  const ROLES = { analysis: 'Analyst', dev: 'Developer', test: 'Tester' };
+  const COLUMN_NAMES = { backlog: 'Backlog', analysis: 'Analysis', dev: 'Dev', test: 'Test', done: 'Done' };
+  const PART_NAMES = { doing: 'Doing', ready: 'Waiting' };
+  const COLUMN_PARTS = {
+    backlog: [null],
+    analysis: ['doing', 'ready'],
+    dev: ['doing', 'ready'],
+    test: ['doing'], // Finished Test work goes straight to Done. (FR2.1)
+    done: [null],
+  };
+  // What each problem is, three for every column. (FR13.1)
+  const PROBLEM_TEXTS = {
+    analysis: ['The customer hasn\'t answered yet', 'Two managers want different things', 'Nobody knows who decides'],
+    dev: ['The build is broken', 'An outside service is down', 'A password has expired'],
+    test: ['Test server is down', 'The test data is missing', 'The test accounts are locked'],
+  };
+
+  // ---- Words and figures ----
+
+  // At most one decimal, and none when it is a whole number.
+  function formatNumber(value) {
+    return String(Math.round(value * 10) / 10);
+  }
+
+  function formatCount(value, unit) {
+    const text = formatNumber(value);
+    return `${text} ${unit}${text === '1' ? '' : 's'}`;
+  }
+
+  function nameOf(personId) {
+    return engine.findPerson(personId).name;
+  }
+
+  // From whole hundredths of a coin, so that no small error creeps in. (FR19.3, FR22.1)
+  function formatCoins(hundredths) {
+    return String(Math.round(hundredths / 10) / 10);
+  }
+
+  function countCoins(hundredths) {
+    const text = formatCoins(hundredths);
+    return `${text} coin${text === '1' ? '' : 's'}`;
+  }
+
+  // The urgent card has a number only inside the game. (FR22.2)
+  function titleOf(cardId) {
+    return cardId === engine.URGENT_CARD_ID ? 'Urgent card' : `Card ${cardId}`;
+  }
+
+  // The same card inside a sentence, and at the start of one.
+  function nameCard(cardId) {
+    return cardId === engine.URGENT_CARD_ID ? 'the urgent card' : titleOf(cardId);
+  }
+
+  function startWithCard(cardId) {
+    return cardId === engine.URGENT_CARD_ID ? 'The urgent card' : titleOf(cardId);
+  }
+
+  // ---- The round ----
+
+  function describeRoundName(roundIndex) {
+    return `Round ${roundIndex + 1} of ${engine.ROUND_POLICIES.length}: ${ROUND_NAMES[roundIndex]}`;
+  }
+
+  // What can go wrong, before Round 1, and in every round who deals with it. (FR18.9)
+  const TROUBLE_NEWS = [
+    'Work can go wrong: problems block a card, some cards need another card first, and testing can find defects. '
+      + 'Whoever does the Dev work on a card can\'t test it. In this round only the person holding a card can clear its problem, '
+      + 'and defects go back to whoever did the Dev work.',
+    'Anyone can clear a problem or fix a defect. Whoever takes a card into Dev can\'t test it. '
+      + 'If nobody works on it that day, it goes back.',
+    'Anyone can clear a problem or fix a defect. Blocked cards take up room too.',
+  ];
+
+  // How plans can change, before Round 1, and in every round who deals with an urgent request. It gives no
+  // days and no cards. (FR22.11)
+  const PLANS_NEWS = [
+    'New: plans can change. Each card is worth coins, and loses some every day until it is done. '
+      + 'Something urgent may come in, and the customer may change their mind. '
+      + 'In this round the manager makes people drop everything for an urgent request.',
+    'Anyone can take an urgent request.',
+    'Anyone can take an urgent request, but it needs room like any other card.',
+  ];
+
+  // One or two sentences on how this round works, then what can go wrong in it, and then how plans can
+  // change. (FR1.5, FR18.9, FR22.11)
+  function describeIntroduction({ roundIndex, round: { policy } }) {
+    const { batchSize, limits } = policy;
+    const texts = [
+      `Cards are handed out for you: whoever has no card is given one at once, in their own specialty if there is any. `
+        + `Cards move in batches of ${batchSize}, so a finished card waits until the rest of its batch is finished too.`,
+      'Now people choose their own work, one card at a time, and you can start as many as you like. '
+        + 'Cards no longer move on by themselves: drag each waiting card into its next column, then click it to work on it.',
+      limits && 'People still choose their own work, but each column has room for only a few cards: '
+        + `Analysis ${limits.analysis}, Dev ${limits.dev} and Test ${limits.test}. `
+        + 'When a column is full, finish a card, help someone or pass.',
+    ];
+    // True of the limits in engine.js, and checked by a test. (FR4.5)
+    const reason = limits && 'Why these limits? Each is one card per specialist, plus one spare. '
+      + 'Lower limits leave people without work, and higher ones let cards pile up.';
+    return {
+      title: describeRoundName(roundIndex),
+      text: texts[roundIndex],
+      news: TROUBLE_NEWS[roundIndex],
+      plans: PLANS_NEWS[roundIndex],
+      reason,
+    };
+  }
+
+  function describeProgress({ roundIndex, round }) {
+    const day = Math.min(round.day, round.dayCount);
+    return { round: describeRoundName(roundIndex), day: `Day ${day} of ${round.dayCount}` };
+  }
+
+  // (FR17.5)
+  function describeUntouched({ cardId, takerId, helperId }) {
+    return helperId === null
+      ? `Nobody worked on ${nameCard(cardId)}, so it went back to Analysis.`
+      : `${nameOf(takerId)} did no work on ${nameCard(cardId)}, so ${nameOf(helperId)} took it over.`;
+  }
+
+  // (FR22.3)
+  function describeUrgentRequest({ policy, news: { holderId } }) {
+    const arrival = `An urgent request came in, worth ${formatCount(engine.NUMBERS.urgentWorth, 'coin')} and fading fast.`;
+    if (holderId !== null) return `${arrival} ${nameOf(holderId)} has to drop everything for it.`;
+    return `${arrival} Anyone can take it${policy.limits ? ', if there is room' : ''}.`;
+  }
+
+  // "Card 3", or "Cards 3, 12 and 20".
+  function listTitles(ids) {
+    return `${ids.length === 1 ? 'Card' : 'Cards'} ${listNumbers(ids)}`;
+  }
+
+  // Which cards left the board, the work that was wasted, and which cards were done in time. (FR22.4)
+  function describeUnwantedCards({ droppedIds, keptIds, wastedPoints }) {
+    const wereDone = keptIds.length === 1 ? 'it was done already, so' : 'they were done already, so';
+    if (droppedIds.length === 0) {
+      return `The customer no longer wants ${listTitles(keptIds)}, but ${wereDone} nothing was wasted.`;
+    }
+    const [they, them] = droppedIds.length === 1 ? ['It', 'it'] : ['They', 'them'];
+    const points = formatCount(wastedPoints, 'point');
+    return [
+      `The customer no longer wants ${listTitles(droppedIds)}.`,
+      wastedPoints > 0
+        ? `${they} left the board, and ${points} of work ${points === '1 point' ? 'was' : 'were'} wasted.`
+        : `${they} left the board. Nobody had worked on ${them}.`,
+      ...(keptIds.length ? [`They don't want ${listTitles(keptIds)} either, but ${wereDone} `
+        + `${keptIds.length === 1 ? 'it keeps its' : 'they keep their'} coins.`] : []),
+    ].join(' ');
+  }
+
+  // What changed at the start of today, on the days that something did.
+  function describeNews(round) {
+    const { news } = round;
+    if (!news) return [];
+    return [
+      ...(news.urgentArrived ? [describeUrgentRequest(round)] : []),
+      ...(news.droppedIds.length + news.keptIds.length > 0 ? [describeUnwantedCards(news)] : []),
+    ];
+  }
+
+  // Announces the new day, with the cards left untouched the day before and then the news of today, or the
+  // end of the round. (FR1.2, FR17.5, FR22.3, FR22.4)
+  function describeDay({ roundIndex, round, results }, untouched = []) {
+    const withUntouched = (text) => [text, ...untouched.map(describeUntouched)].join(' ');
+    if (engine.isRoundOver(round)) {
+      const { delivered, unfinished } = results[roundIndex];
+      return withUntouched(`Round ${roundIndex + 1} is over: ${formatCount(delivered, 'card')} done, `
+        + `${unfinished} started but not finished.`);
+    }
+    const start = `Day ${round.day} begins.`;
+    if (round.day === 1) {
+      return round.policy.assignment === 'push'
+        ? `${start} Everyone has been given a card. Click a card to work on it.`
+        : `${start} Drag a card from the backlog into Analysis, then click it to work on it.`;
+    }
+    const finished = round.cards.filter((card) => card.doneDay === round.day - 1).length;
+    return [withUntouched(`${start} ${formatCount(finished, 'card')} reached Done yesterday.`), ...describeNews(round)].join(' ');
+  }
+
+  // ---- The board ----
+
+  // Five columns, with the limit and its current count when there is one. (FR2.1, FR4.5)
+  function describeColumns(round) {
+    return engine.COLUMNS.map((column) => {
+      const limit = round.policy.limits ? round.policy.limits[column] : undefined;
+      const count = engine.countCards(round, column);
+      return {
+        id: column,
+        name: COLUMN_NAMES[column],
+        count,
+        limit: limit === undefined ? null : `${count} of ${limit}`,
+        isFull: limit !== undefined && count >= limit,
+        parts: COLUMN_PARTS[column].map((part) => ({
+          id: part,
+          name: part && PART_NAMES[part],
+          cards: round.cards.filter((card) => card.column === column && card.part === part),
+        })),
+      };
+    });
+  }
+
+  function listNumbers(ids) {
+    return ids.length === 1 ? String(ids[0]) : `${ids.slice(0, -1).join(', ')} and ${ids[ids.length - 1]}`;
+  }
+
+  function listCards(ids) {
+    return `${ids.length === 1 ? 'card' : 'cards'} ${listNumbers(ids)}`;
+  }
+
+  // Why a card in "ready" is not moving, and what to do about it. (FR2.2, FR2.5, FR4.3)
+  function describeWaiting(round, card) {
+    const next = COLUMN_NAMES[engine.nextColumn(card.column)];
+    if (engine.isRoundOver(round)) return `Waiting for ${next}`;
+    if (round.policy.assignment !== 'push') return `Drag to ${next}`;
+    const holdingUp = engine.cardsHoldingUp(round, card);
+    return `Waits for ${holdingUp.length ? listCards(holdingUp.map(({ id }) => id)) : 'someone free'}`;
+  }
+
+  // Whether that this card needs another one goes on its second line. Where that line has something
+  // else to say, it goes on a tag. (FR14.3, FR18.1)
+  function isNeedOnSecondLine(round, card) {
+    if (!engine.needsUnfinishedCard(round, card)) return false;
+    return card.part === 'ready' ? round.policy.assignment !== 'push' : card.column === 'dev';
+  }
+
+  function describeWorkOnCard(round, card) {
+    if (engine.hasOpenProblem(card)) return `Blocked: ${formatCount(card.problem.pointsLeft, 'point')}`;
+    if (engine.hasFoundDefect(card)) return `Defect: ${formatCount(card.defect.pointsLeft, 'point')}`;
+    if (card.part === 'ready' && isNeedOnSecondLine(round, card)) return `Needs card ${card.neededCardId}`;
+    if (card.part === 'doing') return `${formatCount(card.workLeft, 'point')} left`;
+    if (card.part === 'ready') return describeWaiting(round, card);
+    return null;
+  }
+
+  // A few more words for the top edge of the card, or null. Only one thing that is wrong shows at a time. (FR18.1)
+  function describeTag(round, card) {
+    if (engine.hasFoundDefect(card)) return 'Rework';
+    const needsTag = engine.needsUnfinishedCard(round, card)
+      && !engine.hasOpenProblem(card) && !(card.part === 'ready' && isNeedOnSecondLine(round, card));
+    return needsTag ? `Needs card ${card.neededCardId}` : null;
+  }
+
+  // The kind of trouble that changes the look of a card, or null. (NFR23)
+  function describeTrouble(card) {
+    if (engine.hasOpenProblem(card)) return 'problem';
+    return engine.hasFoundDefect(card) ? 'rework' : null;
+  }
+
+  function describePeopleOnCard(card) {
+    if (card.ownerId === null) return null;
+    const helpers = card.workedTodayBy.filter((personId) => personId !== card.ownerId).map(nameOf);
+    return nameOf(card.ownerId) + (helpers.length ? `, helped by ${helpers.join(' and ')}` : '');
+  }
+
+  // The coins to draw, each as the part of it that is left, the number beside them if there is one, and the
+  // same in words. An ordinary card keeps a place for every coin it started with, and they empty one after
+  // the other, so that the loss can be seen. (FR22.1, FR22.2)
+  function describeCoins(round, card) {
+    const worth = engine.worthNow(round, card);
+    if (card.column === 'done') return { parts: [1], amount: formatCoins(worth), words: `Earned ${countCoins(worth)}` };
+    if (card.isUrgent) return { parts: [1], amount: formatCoins(worth), words: `Worth ${countCoins(worth)} today` };
+    const parts = Array.from({ length: card.worth }, (_, index) => {
+      const inOthers = 100 * (card.worth - 1 - index); // The last coins are the last to empty.
+      return Math.min(100, Math.max(0, worth - inOthers)) / 100;
+    });
+    return { parts, amount: null, words: `Worth ${countCoins(worth)} today` };
+  }
+
+  // What the team lost since yesterday because cards were not done, and how many coins fall off each card:
+  // one small one, two big ones from the urgent card, and all of them from a card nobody wants any more. (FR22.13)
+  function describeLosses(round) {
+    const losses = engine.lossesOvernight(round);
+    if (losses.length === 0) return { total: null, falling: [] };
+    const falling = losses.map(({ cardId }) => {
+      if (cardId === engine.URGENT_CARD_ID) return { cardId, count: 2, isBig: true };
+      const dropped = round.droppedCards.find(({ id }) => id === cardId);
+      return dropped ? { cardId, count: dropped.worth, isBig: true } : { cardId, count: 1, isBig: false };
+    });
+    return { total: `\u2212${countCoins(losses.reduce((sum, { lost }) => sum + lost, 0))} today`, falling };
+  }
+
+  // What to show on a card, for the person now being played. (FR2.2, FR3.8, FR4.6)
+  function describeCard(round, card, personId) {
+    const actions = { clear: 'Clear', fix: 'Fix', work: card.ownerId === personId ? 'Work' : 'Help' };
+    return {
+      title: titleOf(card.id),
+      isUrgent: card.isUrgent,
+      coins: describeCoins(round, card),
+      batch: card.batch === null ? null : `Batch ${card.batch}`,
+      state: card.part || card.column,
+      work: describeWorkOnCard(round, card),
+      people: describePeopleOnCard(card),
+      helperIds: card.workedTodayBy.filter((id) => id !== card.ownerId),
+      tag: describeTag(round, card),
+      trouble: describeTrouble(card),
+      action: engine.canWorkOn(round, personId, card.id) ? actions[engine.kindOfWork(card)] : null,
+    };
+  }
+
+  // ---- People ----
+
+  window.describeMood = (...a) => describeMood(...a);
+  function describeTurn({ passed, played, capacityLeft }) {
+    if (passed) return 'Day ended';
+    if (!played) return 'Not played yet';
+    return capacityLeft > 0 ? 'Can still work' : 'Turn used';
+  }
+
+  // Today's switching, then time to spare today, then how yesterday ended for someone who did nothing yet.
+  function describeMood(round, personId) {
+    const today = round.personDays[personId];
+    const { yesterday } = today;
+    const hasActed = today.played || today.automatic || round.cards.some((card) => card.workedTodayBy.includes(personId));
+    if (today.mostExtraCards > 0) return { mood: 'stressed', words: `Switching between ${today.mostExtraCards + 1} cards` };
+    if (today.hadTimeToSpare) return { mood: 'relaxed', words: 'Time to spare' };
+    if (!hasActed && yesterday && yesterday.extraCards > 0) return { mood: 'stressed', words: `Yesterday: ${yesterday.extraCards + 1} cards at once` };
+    if (!hasActed && yesterday && yesterday.hadTimeToSpare) return { mood: 'relaxed', words: 'Yesterday: time to spare' };
+    return { mood: 'happy', words: null };
+  }
+
+  // Specialty, capacity left, switching time and turn. (FR3.1, FR3.5)
+  function describePerson(round, personId) {
+    const { name, specialty } = engine.findPerson(personId);
+    const personDay = round.personDays[personId];
+    const day = Math.min(round.day, round.dayCount);
+    const capacity = round.dailyCapacity[personId][day - 1];
+    const { mostExtraCards } = personDay;
+    return {
+      name,
+      role: ROLES[specialty],
+      capacity: `${personDay.capacityLeft} of ${formatCount(capacity, 'point')} left`,
+      switching: describeMood(round, personId).words,
+      turn: describeTurn(personDay),
+    };
+  }
+
+  // ---- Messages ----
+
+  function describeWaitingCard(round, card) {
+    if (card.column === 'done') return `${startWithCard(card.id)} is already done.`;
+    const next = COLUMN_NAMES[engine.nextColumn(card.column)];
+    if (round.policy.assignment === 'push') {
+      if (card.column === 'backlog') return `${startWithCard(card.id)} is waiting to be handed out.`;
+      const holdingUp = engine.cardsHoldingUp(round, card);
+      return holdingUp.length
+        ? `${startWithCard(card.id)} is waiting for ${listCards(holdingUp.map(({ id }) => id))} to finish ${COLUMN_NAMES[card.column]}. `
+          + 'A batch moves on together.'
+        : `${startWithCard(card.id)} is ready for ${next}. It is handed out as soon as someone is free.`;
+    }
+    return `${startWithCard(card.id)} is waiting. Drag it to ${next} to take it.`;
+  }
+
+  const NOT_YET = ['needed-card-not-started', 'needed-card-not-done', 'built-it'];
+
+  // A click on a waiting card asks for a drag, unless this person could not make it. (FR14.6, FR17.2)
+  function describeClickOnWaiting(round, personId, card) {
+    const refusal = card.column !== 'done' && engine.whyNotTake(round, personId, card, engine.nextColumn(card.column));
+    return refusal && NOT_YET.includes(refusal.reason)
+      ? describeReason(round, personId, card, refusal)
+      : describeWaitingCard(round, card);
+  }
+
+  // In a round where cards are handed out. (FR15.2)
+  function describeOtherWorkFirst(name, card, firstCard) {
+    const first = engine.kindOfWork(firstCard) === 'clear' ? 'clear' : 'finish';
+    const second = engine.kindOfWork(card) === 'clear' ? 'clearing' : 'fixing';
+    return `${name} has to ${first} ${nameCard(firstCard.id)} before ${second} ${nameCard(card.id)}.`;
+  }
+
+  // Someone who was given the urgent card. (FR20.6)
+  function describeUrgentCardFirst(card, urgentCard) {
+    const first = { clear: 'Clear its problem', fix: 'Fix its defect', work: 'Work on that' }[engine.kindOfWork(urgentCard)];
+    return `${startWithCard(urgentCard.id)} comes first. ${first} before ${nameCard(card.id)}.`;
+  }
+
+  // Why this person counts as the builder. Someone who was given the card, or took it over, never took it
+  // into Dev. (FR17.1, FR17.5)
+  function describeBuilding(round, card, what) {
+    return round.policy.assignment === 'push' || card.isTakenOver ? `did the Dev work on ${what}` : `took ${what} into Dev`;
+  }
+
+  function describeReason(round, personId, card, refusal) {
+    const name = nameOf(personId);
+    switch (refusal.reason) {
+      case 'needed-card-not-started': // (FR14.4)
+        return `${startWithCard(card.id)} needs card ${card.neededCardId}, which hasn't been started. `
+          + `Start card ${card.neededCardId} first.`;
+      case 'needed-card-not-done': // (FR14.6)
+        return `${startWithCard(card.id)} needs card ${card.neededCardId}, which isn't done yet. Choose something else for ${name}.`;
+      case 'built-it': // (FR17.2)
+        return `${name} ${describeBuilding(round, card, nameCard(card.id))}, so someone else has to test it. Choose something else for ${name}.`;
+      case 'other-work-first':
+        return describeOtherWorkFirst(name, card, engine.findCard(round, refusal.firstCardId));
+      case 'urgent-card-first':
+        return describeUrgentCardFirst(card, engine.findCard(round, refusal.firstCardId));
+      case 'column-full': // (FR5.3)
+        return `${COLUMN_NAMES[refusal.column]} is full (${refusal.count} of ${refusal.limit}). `
+          + `Choose something else for ${name}.`;
+      case 'cards-assigned':
+        return `Cards are handed out in this round, so ${name} cannot take ${nameCard(card.id)}.`;
+      case 'not-your-card':
+        return `${startWithCard(card.id)} was given to ${nameOf(card.ownerId)}. Nobody can help on it in this round.`;
+      case 'not-in-doing':
+        return describeClickOnWaiting(round, personId, card);
+      case 'wrong-column':
+        return `${startWithCard(card.id)} can only move to ${COLUMN_NAMES[engine.nextColumn(card.column)]} next.`;
+      case 'work-not-finished':
+        return `${startWithCard(card.id)} still has work left in ${COLUMN_NAMES[card.column]}.`;
+      case 'already-done':
+        return `${startWithCard(card.id)} is already done.`;
+      case 'no-such-card':
+        return 'That is not a card in this game.';
+      case 'no-capacity':
+        return `${name} has no capacity left today.`;
+      case 'day-ended':
+        return `${name}'s day has ended. Play someone else, or end the day.`;
+      case 'round-over':
+        return 'This round is over.';
+      default:
+        throw new Error(`Unknown reason: ${refusal.reason}`);
+    }
+  }
+
+  function nameWithOwner({ id, ownerId }) {
+    return ownerId === null ? titleOf(id) : `${titleOf(id)} (${nameOf(ownerId)})`;
+  }
+
+  // Why the move was refused, what this person can really do now, and which cards match. (FR5.3, FR5.4, FR18.3)
+  function describeRefusal(round, personId, cardId, refusal) {
+    const workable = round.cards.filter((card) => engine.canWorkOn(round, personId, card.id));
+    const normalWork = workable.filter((card) => engine.kindOfWork(card) === 'work');
+    const options = [
+      ['Clear a problem', workable.filter(engine.hasOpenProblem).map(nameWithOwner)],
+      ['Fix a defect', workable.filter(engine.hasFoundDefect).map(nameWithOwner)],
+      ['Finish a card', normalWork.filter(({ ownerId }) => ownerId === personId).map(({ id }) => titleOf(id))],
+      ['Help someone', normalWork.filter(({ ownerId }) => ownerId !== personId).map(nameWithOwner)],
+    ].filter(([, cards]) => cards.length > 0).map(([option, cards]) => `${option}: ${cards.join(', ')}`);
+    if (engine.canPass(round, personId)) options.push('Pass');
+    return {
+      text: describeReason(round, personId, engine.findCard(round, cardId), refusal),
+      options,
+      cardIds: workable.map((card) => card.id),
+    };
+  }
+
+  function describeTake(personId, cardId, column, { switchingCost, mayGoBack }) {
+    const taken = `${nameOf(personId)} took ${nameCard(cardId)} into ${COLUMN_NAMES[column]}.`;
+    const cost = switchingCost > 0 ? [`Switching between cards cost ${formatCount(switchingCost, 'point')}.`] : [];
+    const warning = mayGoBack // (FR17.5)
+      ? [`${nameOf(personId)} has no points left, so it goes back at the end of the day unless a teammate works on it.`] : [];
+    return [taken, ...cost, ...warning].join(' ');
+  }
+
+  function describeProgressOfCard(round, card) {
+    if (card.column === 'done') return 'It is done.';
+    if (card.part === 'doing') return `It has ${formatCount(card.workLeft, 'point')} left.`;
+    if (isNeedOnSecondLine(round, card)) return `It needs card ${card.neededCardId} before it can go on.`; // (FR14.6)
+    const next = COLUMN_NAMES[engine.nextColumn(card.column)];
+    return round.policy.assignment === 'push' ? `It is ready for ${next}.` : `It is ready: drag it to ${next} to go on.`;
+  }
+
+  function describeSpent(personId, cardId, spent) {
+    return `${nameOf(personId)} spent ${formatCount(spent, 'point')} on ${nameCard(cardId)}.`;
+  }
+
+  function describeClearing(round, personId, card, { spent, finished }) {
+    return [describeSpent(personId, card.id, spent), ...(finished
+      ? ['The problem is cleared.', describeProgressOfCard(round, card)]
+      : [`The problem has ${formatCount(card.problem.pointsLeft, 'point')} left.`])];
+  }
+
+  // Someone who held another card paid for this one first, perhaps with their last point. (FR16.7)
+  function describeFixing(round, personId, card, { spent, finished, switchingCost }) {
+    const pickedUp = switchingCost > 0 ? [`Switching between cards cost ${formatCount(switchingCost, 'point')}.`] : [];
+    if (spent === 0) {
+      return [...pickedUp, `${nameOf(personId)} now holds ${nameCard(card.id)}, but has no capacity left to fix it today.`];
+    }
+    return [...pickedUp, describeSpent(personId, card.id, spent), ...(finished
+      ? ['The defect is fixed.', describeProgressOfCard(round, card)]
+      : [`The defect has ${formatCount(card.defect.pointsLeft, 'point')} left.`])];
+  }
+
+  function describeDaysAgo(days) {
+    return days === 0 ? 'earlier today' : `${formatCount(days, 'day')} ago`;
+  }
+
+  // Who found it, whose card it was in Dev, and what follows. (FR18.2)
+  function describeFoundDefect(round, personId, card, { builderSwitchingCost }) {
+    const builder = nameOf(card.builderId);
+    const sentences = [
+      `${nameOf(personId)} found a defect in ${nameCard(card.id)}.`,
+      `${builder} ${describeBuilding(round, card, 'it')}.`,
+      `Dev was finished ${describeDaysAgo(round.day - card.devFinishedDay)}.`,
+      `Fixing it takes ${formatCount(card.defect.cost, 'point')}.`,
+    ];
+    if (card.ownerId !== null) sentences.push(`${startWithCard(card.id)} is back with ${builder}.`);
+    return [...sentences, ...describeSwitchingFor(card.builderId, builderSwitchingCost)];
+  }
+
+  // What it cost someone to be given one more card by a teammate's work.
+  function describeSwitchingFor(personId, cost) {
+    return cost > 0 ? [`Switching between cards cost ${nameOf(personId)} ${formatCount(cost, 'point')}.`] : [];
+  }
+
+  function describeNormalWork(round, personId, card, result) {
+    if (result.defectFound) return describeFoundDefect(round, personId, card, result);
+    const spent = describeSpent(personId, card.id, result.spent);
+    if (result.problemAppeared) {
+      const { column, textNumber } = card.problem;
+      return [spent, `${PROBLEM_TEXTS[column][textNumber - 1]}.`, `${startWithCard(card.id)} is blocked.`];
+    }
+    if (result.urgentHolderId !== null) return [spent, ...describeHandingOn(card, result)];
+    // The finished card itself may already have been handed to someone for its next column.
+    return [spent, result.finished && card.part === 'doing'
+      ? `It moved on to ${COLUMN_NAMES[card.column]}, with ${nameOf(card.ownerId)}.`
+      : describeProgressOfCard(round, card)];
+  }
+
+  // Where cards are handed out, the urgent card never waits for the next specialist. (FR20.4, FR20.5)
+  function describeHandingOn({ column }, { urgentHolderId, urgentSwitchingCost }) {
+    return [
+      `It moved on to ${COLUMN_NAMES[column]}, with ${nameOf(urgentHolderId)}, who has to drop everything for it.`,
+      ...describeSwitchingFor(urgentHolderId, urgentSwitchingCost),
+    ];
+  }
+
+  // Call this after the work is done. In a push round it also names the cards given next. (FR4.2, FR15.1, FR18.2)
+  function describeWork(round, personId, cardId, result) {
+    const describe = { clear: describeClearing, fix: describeFixing, work: describeNormalWork }[result.kind];
+    const sentences = describe(round, personId, engine.findCard(round, cardId), result);
+    const given = result.givenCardIds.filter((id) => id !== cardId).map(titleOf);
+    if (given.length) sentences.push(`${nameOf(personId)} was given ${given.join(' and ')}.`);
+    return sentences.join(' ');
+  }
+
+  function describePass(personId) {
+    return `${nameOf(personId)}'s day has ended.`;
+  }
+
+  // The warning before a day ends with points unused, or null when there is nothing to warn about. (FR3.9)
+  function describeUnusedPoints(round) {
+    const people = engine.peopleWithUnusedPoints(round).map((personId) => (
+      `${nameOf(personId)} still has ${formatCount(round.personDays[personId].capacityLeft, 'point')}`
+    ));
+    return people.length ? `${people.join(' and ')}. Unused points are lost when the day ends.` : null;
+  }
+
+  // The stops of the simulation slider, and how long each action is shown. (FR3.11)
+  const SIMULATION_SPEEDS = [
+    { name: 'Off', secondsPerAction: null },
+    { name: 'Slow', secondsPerAction: 1.6 },
+    { name: 'Steady', secondsPerAction: 0.8 },
+    { name: 'Quick', secondsPerAction: 0.45 },
+    { name: 'Fast', secondsPerAction: 0.2 },
+  ];
+
+  // How long the message of a day with news stays before anyone acts, while the simulation is on. (FR22.3, FR22.4)
+  const NEWS_SECONDS = 4;
+  const NEWS_BREAK = 'News break'; // In place of the speed, so that the wait does not look like a fault.
+
+  function describePersonName(personId, { isActing, isPlaying }) {
+    if (isActing) return `${nameOf(personId)}'s turn`;
+    return isPlaying ? `Playing as ${nameOf(personId)}` : nameOf(personId);
+  }
+
+  // What the automatic player just did. (FR3.12)
+  function describeAction(round, { personId, type, cardId, column, result }) {
+    if (type === 'take') return describeTake(personId, cardId, column, result);
+    if (type === 'work') return describeWork(round, personId, cardId, result);
+    return describePass(personId);
+  }
+
+  // The number that pops off a card when work is done on it, with a tick when that finished it. It is
+  // the same for clearing and fixing. Someone may have spent nothing after picking up a defect. (FR3.12, FR16.7)
+  function describeHit({ type, result }) {
+    if (type !== 'work' || result.workDone === 0) return null;
+    return `\u2212${formatNumber(result.workDone)}${result.finished ? ' \u2713' : ''}`;
+  }
+
+  // ---- The end screen ----
+
+  // What a defect took to fix on average, and how many are fixed. No defect found is not the same as none made. (FR18.6)
+  function describeDefects({ averageDefectCost, defectsFound, defectsFixed, cardsTested }) {
+    if (defectsFound === 0) return cardsTested < engine.NUMBERS.deckSize / 2 ? 'None found yet: few cards tested' : 'None found';
+    return `${formatCount(averageDefectCost, 'point')} (${defectsFixed} of ${defectsFound} fixed)`;
+  }
+
+  // With the number of cards behind it, because one quick card can make a slow round look fast. (FR22.12)
+  function describeCycleTime({ averageCycleTime, delivered }) {
+    if (averageCycleTime === null) return 'No card finished';
+    return `${formatCount(averageCycleTime, 'day')} (${formatCount(delivered, 'card')})`;
+  }
+
+  // (FR22.7)
+  function describeWastedWork({ wastedPoints, wastedCards }) {
+    return wastedCards === 0 ? 'No work wasted' : `${formatCount(wastedPoints, 'point')} (${formatCount(wastedCards, 'card')})`;
+  }
+
+  // The rounds side by side. What is missing is said in words, never as 0. (FR7.1, FR7.2, FR7.3, FR22.5)
+  function describeResults(results) {
+    const inDays = (value, words) => (value === null ? words : formatCount(value, 'day'));
+    const row = (label, hint, coffeeShop, describe) => ({
+      label, hint, explanation: `In a coffee shop: ${coffeeShop}`, values: results.map(describe),
+    });
+    return {
+      rounds: results.map((_, index) => `Round ${index + 1}: ${ROUND_NAMES[index]}`),
+      rows: [
+        row('Value delivered', 'A card earns more when it is done sooner. More is better',
+          'what customers pay. A coffee that comes late is worth less to them.',
+          (result) => countCoins(result.value)),
+        row('Cards delivered', 'More is better',
+          'coffees handed to customers. Nobody benefits until then.',
+          (result) => String(result.delivered)),
+        row('Urgent request cycle time', 'From arriving to done. Shorter is better', // (FR22.6)
+          'how long someone waits who has a train to catch.',
+          (result) => inDays(result.urgentDays, 'Not done')),
+        row('Average cycle time', 'From start to done. Shorter is better',
+          'how long a coffee takes, from starting it to handing it over.',
+          describeCycleTime),
+        row('Percent busy', 'Share of the team\'s capacity spent on cards',
+          'how much of the shift the staff spent making drinks. Being busy does not mean customers get served.',
+          (result) => `${Math.round(result.percentBusy)}%`),
+        row('Started but not finished', 'Fewer is better',
+          'half-made drinks that nobody has paid you for. The beans and the work are gone, and the till is empty.',
+          (result) => formatCount(result.unfinished, 'card')),
+        row('Work wasted on unwanted cards', 'Points spent before the customer changed their mind. Fewer is better',
+          'half-made drinks for someone who has left.',
+          describeWastedWork),
+        row('Average time blocked', 'Days a stuck card waited. Shorter is better', // (FR18.4, FR18.5)
+          'how long an order waits because the milk ran out.',
+          (result) => inDays(result.averageBlocked, 'Nothing got stuck')),
+        row('Points to fix each defect', 'Found sooner costs less. Fewer is better', // (FR18.4, FR18.6)
+          'how much work it is to put a wrong drink right. A mistake is only found in a drink that somebody checked.',
+          describeDefects),
+      ],
+    };
+  }
+
+  // ---- Pile-ups ----
+
+  // Why a card waited, short enough to read at a glance. (FR10.1, FR10.2)
+  function describeWaitReason(reason, next) {
+    switch (reason) {
+      case 'free': return 'nobody free';
+      case 'batch': return 'batch';
+      case 'full': return `${next} full`;
+      case 'pull': return 'nobody pulled';
+      case 'needs': return 'needs a card'; // (FR18.7)
+      default: throw new Error(`Unknown reason for waiting: ${reason}`);
+    }
+  }
+
+  // The same words on a card, with the cards that it waited for. (FR10.2, FR18.7)
+  function describeCardReason({ reason, waitsFor }, next) {
+    if (reason === 'needs') return `Needs card ${waitsFor[0]}`;
+    const words = describeWaitReason(reason, next);
+    const label = words[0].toUpperCase() + words.slice(1);
+    return reason === 'batch' ? `${label}: ${waitsFor.join(', ')}` : label;
+  }
+
+  // The day, then how many cards waited for each reason. (FR10.1)
+  function describePileDetails({ day, cards }, next) {
+    const counts = ['free', 'batch', 'needs', 'full', 'pull']
+      .map((reason) => ({ reason, count: cards.filter((card) => card.reason === reason).length }))
+      .filter(({ count }) => count > 0)
+      .map(({ reason, count }) => `${count} ${describeWaitReason(reason, next)}`);
+    return [`Day ${day}`, ...counts].join(' \u00b7 ');
+  }
+
+  // A round's worst pile-up in words, also when nothing waited. (FR10.1, FR10.2, FR10.3)
+  function describePileUp(worstPileUp) {
+    if (!worstPileUp) return { summary: 'No card was waiting at the end of any day.', details: null, cards: [] };
+    const { column, cards } = worstPileUp;
+    const next = COLUMN_NAMES[engine.nextColumn(column)];
+    return {
+      summary: `${formatCount(cards.length, 'card')} stuck before ${next}`,
+      details: describePileDetails(worstPileUp, next),
+      cards: cards.map((card) => ({ title: titleOf(card.cardId), reason: describeCardReason(card, next) })),
+    };
+  }
+
+  // ---- The flow chart ----
+
+  // The words on the mark stay inside the chart: near a side, they go the other way. (FR11.2)
+  function describeMark({ day }) {
+    let align = 'middle';
+    if (day <= 3) align = 'start';
+    if (day > engine.ROUND_DAYS - 3) align = 'end';
+    return { day, text: `Worst pile-up: day ${day}`, align };
+  }
+
+  // Three bands from the bottom up, each from one number of cards to another on every day, on a
+  // scale that is the same for every round. The counts are there as text too. (FR11.1, FR11.3, FR11.5)
+  function describeChart({ days, worstPileUp }, roundIndex) {
+    const counts = days.map(({ day, done, doing, waiting }) => ({ day, done, doing, waiting: waiting.length }));
+    const doneTops = counts.map(({ done }) => done);
+    const doingTops = counts.map(({ done, doing }) => done + doing);
+    const waitingTops = counts.map(({ done, doing, waiting }) => done + doing + waiting);
+    const cardCount = engine.NUMBERS.deckSize + 1; // With the urgent card. (FR22.12)
+    return {
+      dayCount: engine.ROUND_DAYS,
+      cardCount,
+      gridLines: Array.from({ length: cardCount / 5 + 1 }, (_, index) => index * 5),
+      bands: [
+        { id: 'done', name: 'Done (bottom)', from: counts.map(() => 0), to: doneTops },
+        { id: 'doing', name: 'Being worked on (middle)', from: doneTops, to: doingTops },
+        { id: 'waiting', name: 'Waiting (top)', from: doingTops, to: waitingTops },
+      ],
+      mark: worstPileUp && describeMark(worstPileUp),
+      days: counts.map(({ day, done, doing, waiting }) => (
+        `Day ${day}: ${waiting} waiting, ${doing} being worked on, ${done} done`
+      )),
+      numbers: {
+        title: 'Show the numbers',
+        titleForScreenReaders: ` for Round ${roundIndex + 1}`,
+        columns: ['Day', 'Waiting', 'Being worked on', 'Done'],
+        rows: counts.map(({ day, done, doing, waiting }) => [day, waiting, doing, done].map(String)),
+      },
+    };
+  }
+
+  // ---- The review after each round ----
+
+  // For the group to discuss, as agreed in docs/increments.md. (FR9.4, FR18.8, FR22.10)
+  const ROUND_QUESTIONS = [
+    [
+      'Everyone was busy. So why did so little get finished?',
+      'When the plan changed, how much work was wasted, and why?',
+      'Where have you seen this at work?',
+    ],
+    [
+      'How did the team decide what to do first?',
+      'When a card got stuck, who helped, and how soon?',
+      'If you could change one rule for the next round, what would it be?',
+    ],
+    [
+      'What made it easier or harder to react to the urgent request?',
+      'When something went wrong, what did the limits make you do differently?',
+      'What limit could your own team try next week, and what might get in the way?',
+    ],
+  ];
+
+  // The round just played, with the figures of the earlier rounds beside it. (FR9.1, FR9.2, FR9.3)
+  function describeReview({ roundIndex, results, reviews }) {
+    const isLastRound = roundIndex === engine.ROUND_POLICIES.length - 1;
+    return {
+      title: `Round ${roundIndex + 1} review: ${ROUND_NAMES[roundIndex]}`,
+      figures: describeResults(results),
+      pileUp: describePileUp(reviews[roundIndex].worstPileUp),
+      chart: describeChart(reviews[roundIndex], roundIndex),
+      questions: ROUND_QUESTIONS[roundIndex],
+      leaveText: isLastRound ? 'See how the rounds compare' : `Go to Round ${roundIndex + 2}`,
+    };
+  }
+
+  // ---- The headline of the results screen ----
+
+  const sizeOf = (worstPileUp) => (worstPileUp ? worstPileUp.cards.length : 0);
+
+  // Each half appears only when Round 3's number, as shown, is lower than Round 1's. (FR12.2)
+  function describeWinReason(first, third) {
+    const [firstInProgress, thirdInProgress] = [first, third].map((review) => Math.round(review.averageInProgress));
+    const [firstSize, thirdSize] = [first, third].map((review) => sizeOf(review.worstPileUp));
+    const thirdShown = thirdInProgress > 0 ? `about ${formatCount(thirdInProgress, 'card')}` : 'less than 1 card';
+    const lessStarted = thirdInProgress < firstInProgress
+      && `The team had ${thirdShown} in progress at once instead of ${firstInProgress}`;
+    const smallerPile = thirdSize < firstSize && (thirdSize > 0
+      ? `worst pile-up was ${formatCount(thirdSize, 'card')}, down from ${firstSize}.`
+      : `worst pile-up in Round 1 was ${formatCount(firstSize, 'card')}. In Round 3, nothing piled up.`);
+    if (lessStarted && smallerPile) return `${lessStarted}, so less sat waiting. The ${smallerPile}`;
+    if (lessStarted) return `${lessStarted}.`;
+    if (smallerPile) return `Less sat waiting: the ${smallerPile}`;
+    return 'This time, no fewer cards were in progress and the worst pile-up was no smaller.';
+  }
+
+  // Round 3 against Round 1, by the value delivered. It claims a win only when the numbers on the screen
+  // show one. (FR22.8, FR22.9)
+  function describeHeadline({ results, reviews }) {
+    const [first, , third] = results;
+    const withoutWin = (headline) => ({
+      headline,
+      reason: null,
+      note: 'The cards, the people and their daily capacity were the same in every round. '
+        + 'Only the way of working changed.',
+    });
+    if (first.delivered === 0 && third.delivered === 0) {
+      return withoutWin('Nothing was delivered in Round 1 or Round 3, so there is no value to compare.');
+    }
+    const [firstShown, thirdShown] = [first, third].map(({ value }) => formatCoins(value));
+    if (firstShown === thirdShown) {
+      return withoutWin(`In this game, Rounds 1 and 3 delivered the same value: ${countCoins(third.value)}.`);
+    }
+    if (third.value < first.value) {
+      return withoutWin('In this game, Round 3 delivered less value than Round 1: '
+        + `${countCoins(third.value)} instead of ${firstShown}.`);
+    }
+    return {
+      headline: `Same team, same cards. Round 3 delivered ${countCoins(third.value)} of value. `
+        + `Round 1 delivered ${first.delivered === 0 ? 'nothing' : firstShown}.`,
+      reason: describeWinReason(reviews[0], reviews[2]),
+      note: null,
+    };
+  }
+
+  // Everything on the results screen, from top to bottom. (FR10.4, FR11.4, FR12.4)
+  function describeComparison({ results, reviews }) {
+    const figures = describeResults(results);
+    return {
+      ...describeHeadline({ results, reviews }),
+      figures,
+      rounds: reviews.map((review, index) => ({
+        name: figures.rounds[index],
+        pileUp: describePileUp(review.worstPileUp),
+        showCards: { title: 'Show the cards', titleForScreenReaders: ` for Round ${index + 1}` },
+        chart: describeChart(review, index),
+      })),
+    };
+  }
+
+  const view = {
+    SIMULATION_SPEEDS,
+    NEWS_SECONDS,
+    NEWS_BREAK,
+    describeLosses,
+    describeIntroduction,
+    describeProgress,
+    describeDay,
+    describeColumns,
+    describeCard,
+    describePerson,
+    describeRefusal,
+    describeTake,
+    describeWork,
+    describePass,
+    describeUnusedPoints,
+    describePersonName,
+    describeAction,
+    describeHit,
+    describeResults,
+    describePileUp,
+    describeChart,
+    describeReview,
+    describeHeadline,
+    describeComparison,
+  };
+
+  if (isNode) {
+    module.exports = view;
+  } else {
+    window.BoardGameView = view;
+  }
+})();
+
+  </script>
+  <script>
+// Only for this drawing: the yellow bar and the sheet with all the faces.
+window.mockupReady = () => {
+  const screens = [
+    ['Animals', () => {}],
+    ['Start', () => mockup.go('intro', 1)],
+    // Moments with happy and stressed people side by side. The third has a relaxed one as well.
+    ['Round 1, day 7', () => mockup.go('board', 1, 7)],
+    ['Round 2, day 5', () => mockup.go('board', 2, 5)],
+    ['Round 3, day 7', () => mockup.go('board', 3, 7, [], undefined, 18)],
+    ['Review', () => mockup.go('review', 2, 99)],
+    ['Results', () => mockup.go('results', 3, 99)],
+  ];
+  const bar = document.getElementById('mockup-bar');
+  const sheet = document.getElementById('mockup-faces');
+  const { NAMES, MOODS, describeFace } = window.BoardGameFaces;
+  const svgFor = (name, mood, className) => {
+    const make = ([tag, attributes]) => {
+      const shape = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [key, value] of Object.entries(attributes)) shape.setAttribute(key, value);
+      return shape;
+    };
+    const { back, head, marks } = describeFace(name, mood);
+    const id = `sheet-${name}-${mood}-${className.replace(/\W/g, '')}`;
+    const svg = make(['svg', { viewBox: '0 0 64 64', class: `face ${className}` }]);
+    const clip = make(['clipPath', { id }]);
+    clip.append(make(['circle', { cx: 32, cy: 32, r: 32 }]));
+    const group = make(['g', { 'clip-path': `url(#${id})` }]);
+    group.append(make(back), ...head.map(make));
+    svg.append(clip, group, ...marks.map(make));
+    return svg;
+  };
+  const add = (text) => { const cell = document.createElement('span'); cell.textContent = text; sheet.append(cell); };
+  add('');
+  NAMES.forEach((name) => add(name[0].toUpperCase() + name.slice(1)));
+  for (const [className, label] of [['', ''], ['is-small', ', on a card'], ['is-small is-grey', ', without colour']]) {
+    for (const mood of MOODS) {
+      add(mood[0].toUpperCase() + mood.slice(1) + label);
+      NAMES.forEach((name) => { const cell = document.createElement('span'); cell.append(svgFor(name, mood, className)); sheet.append(cell); });
+    }
+  }
+  screens.forEach(([name, show], index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = name;
+    button.addEventListener('click', () => {
+      for (const other of bar.querySelectorAll('button')) other.setAttribute('aria-pressed', String(other === button));
+      sheet.hidden = index !== 0;
+      document.querySelector('main').hidden = index === 0;
+      document.querySelector('.top-bar').hidden = index === 0;
+      show();
+      button.focus();
+    });
+    bar.append(button);
+  });
+  bar.querySelector('button').click();
+};
+
+  </script>
+  <script>
+// Draws the page and handles drags and clicks. The rules live in engine.js and
+// the words in view.js. All text goes in through textContent, never as HTML.
+(function () {
+  'use strict';
+
+  const engine = window.BoardGameEngine;
+  const view = window.BoardGameView;
+  const SCREENS = ['intro-screen', 'board-screen', 'review-screen', 'results-screen'];
+  const CHART = { height: 230, left: 24, right: 10, top: 24, bottom: 34 }; // The space around the bands.
+
+  let game = null;
+  let playingAs = engine.TEAM[0].id;
+  let message = { text: '', options: [], cardIds: [] };
+  let simulationTimer = null; // Set only while the simulation is on. (FR3.11)
+  let action = null; // What the simulation just did, while it is on. (FR3.12)
+  let isNewsBreak = false; // While the simulation waits so that the news can be read. (FR22.3, FR22.4)
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function createElement(tag, { className, text, testId } = {}, children = []) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text) element.textContent = text;
+    if (testId) element.dataset.testid = testId;
+    element.append(...children.filter(Boolean));
+    return element;
+  }
+
+  // ---- Faces ----
+  let animals = {};
+  function mixAnimals(random) {
+    const names = [...window.BoardGameFaces.NAMES];
+    engine.TEAM.forEach(({ id }) => { [animals[id]] = names.splice(Math.floor(random() * names.length), 1); });
+  }
+  let clips = 0;
+  function createFace(personId, className) {
+    const { mood } = window.describeMood(game.round, personId);
+    const { back, head, marks } = window.BoardGameFaces.describeFace(animals[personId], mood);
+    const svg = createSvg('svg', { viewBox: '0 0 64 64', class: `face ${className}`, 'aria-hidden': 'true', 'data-mood': mood });
+    const id = `face-${clips += 1}`;
+    const clip = createSvg('clipPath', { id });
+    clip.append(createSvg('circle', { cx: 32, cy: 32, r: 32 }));
+    const group = createSvg('g', { 'clip-path': `url(#${id})` });
+    const draw = ([tag, attributes]) => createSvg(tag, attributes);
+    group.append(draw(back), ...head.map(draw));
+    svg.append(clip, group, ...marks.map(draw));
+    return svg;
+  }
+  function createPeopleOnCard(card, helperIds) {
+    const names = [card.ownerId, ...helperIds];
+    const plus = () => { const sign = createElement('span', { className: 'card-plus', text: ' + ' }); sign.setAttribute('aria-hidden', 'true'); return sign; };
+    const people = createElement('span', { className: 'card-people' });
+    names.forEach((id, index) => {
+      if (index > 0) people.append(createElement('span', { className: 'visually-hidden', text: index === 1 ? ', helped by ' : ' and ' }), plus());
+      people.append(createElement('span', { className: 'card-person' }, [createFace(id, 'face-small'), createElement('span', { text: engine.findPerson(id).name })]));
+    });
+    return people;
+  }
+
+  // ---- Screens ----
+
+  function showScreen(shownId) {
+    for (const id of SCREENS) byId(id).hidden = id !== shownId;
+    const progress = view.describeProgress(game);
+    const days = { 'board-screen': progress.day, 'review-screen': 'Round over' };
+    byId('round-name').textContent = shownId === 'results-screen' ? '' : progress.round;
+    byId('day').textContent = days[shownId] || '';
+    setOptionalText('day-loss', shownId === 'board-screen' && view.describeLosses(game.round).total); // (FR22.13)
+  }
+
+  // A new screen starts at the top, with the focus on its title.
+  function focusTitle(id) {
+    byId(id).focus();
+    window.scrollTo(0, 0);
+  }
+
+  // Text that some games or rounds do not have. Its element is hidden then.
+  function setOptionalText(id, text) {
+    byId(id).textContent = text || '';
+    byId(id).hidden = !text;
+  }
+
+  // (FR1.5)
+  function showIntroduction() {
+    const { title, text, news, plans, reason } = view.describeIntroduction(game);
+    byId('intro-title').textContent = title;
+    byId('intro-text').textContent = text;
+    byId('intro-text').append(createElement('span', { className: 'intro-news', text: news })); // (FR18.9)
+    byId('intro-text').append(createElement('span', { className: 'intro-news', text: plans })); // (FR22.11)
+    setOptionalText('intro-reason', reason); // (FR4.5)
+    showScreen('intro-screen');
+    focusTitle('intro-title');
+  }
+
+  function showBoard() {
+    showScreen('board-screen');
+    const focusedTestId = document.activeElement.dataset.testid;
+    drawPeople();
+    drawMessage();
+    drawActions();
+    drawBoard();
+    restoreFocus(focusedTestId);
+  }
+
+  // Drawing replaces the buttons, so give the focus back for keyboard users.
+  function restoreFocus(testId) {
+    if (!testId) return;
+    const element = [...document.querySelectorAll('[data-testid]')].find((item) => item.dataset.testid === testId);
+    if (element && element !== document.activeElement) element.focus();
+  }
+
+  // The round just played, before going on. (FR9.1, FR9.2, FR9.3)
+  function showReview() {
+    const { title, figures, pileUp, chart, questions, leaveText } = view.describeReview(game);
+    byId('review-title').textContent = title;
+    drawFigures('review', figures, 'review-explanation', game.roundIndex);
+    byId('review-pile-up').replaceChildren(...createPileSummary(pileUp), ...createPileCards(pileUp));
+    byId('review-legend').replaceChildren(...createLegend(chart));
+    byId('review-chart').replaceChildren(...createChart(chart, 410, 'review-numbers'));
+    byId('questions-list').replaceChildren(...questions.map((question) => createElement('li', { text: question })));
+    byId('leave-review').textContent = leaveText;
+    showQuestions(false);
+    showScreen('review-screen');
+    focusTitle('review-title');
+  }
+
+  // Hidden every time a review opens. (FR9.4)
+  function showQuestions(areShown) {
+    byId('questions').hidden = !areShown;
+    byId('toggle-questions').setAttribute('aria-expanded', String(areShown));
+    byId('toggle-questions').textContent = areShown ? 'Hide the questions' : 'Show questions for the group';
+  }
+
+  // The headline, the reason, and then what shows it. (FR7.1, FR12.4)
+  function showResults() {
+    const { headline, reason, note, figures, rounds } = view.describeComparison(game);
+    byId('results-headline').textContent = headline;
+    setOptionalText('results-reason', reason);
+    setOptionalText('results-note', note);
+    drawFigures('results', figures, 'explanation');
+    byId('results-pile-ups').replaceChildren(...rounds.map(({ name, pileUp, showCards }, index) => (
+      createRoundColumn(name, [
+        ...createPileSummary(pileUp),
+        ...(pileUp.cards.length ? [createFold(showCards, `results-cards-${index + 1}`, createPileCards(pileUp))] : []),
+      ])
+    )));
+    byId('results-legend').replaceChildren(...createLegend(rounds[0].chart));
+    byId('results-charts').replaceChildren(...rounds.map(({ name, chart }, index) => (
+      createRoundColumn(name, createChart(chart, 280, `results-numbers-${index + 1}`))
+    )));
+    showScreen('results-screen');
+    focusTitle('results-title');
+  }
+
+  function createRoundColumn(name, children) {
+    return createElement('div', {}, [createElement('h4', { text: name }), ...children]);
+  }
+
+  // In a narrow column "7.6 days (5 cards)" goes on a new line before the bracket, not inside it. (NFR31)
+  function keepBracketsTogether(text) {
+    return text.replace(/\([^)]*\)/g, (part) => part.replaceAll(' ', '\u00a0'));
+  }
+
+  // The figures, for the rounds played so far. With a current round, that one stands out. (FR7.1, FR9.2, FR22.5)
+  function drawFigures(tableName, { rounds, rows }, explanationId, currentIndex = null) {
+    const classFor = (index) => {
+      if (currentIndex === null) return '';
+      return index === currentIndex ? 'this-round' : 'earlier-round';
+    };
+    byId(`${tableName}-head`).replaceChildren(createElement('td'), ...rounds.map((round, index) => {
+      const heading = createHeading(round, 'col');
+      heading.className = classFor(index);
+      return heading;
+    }));
+    byId(`${tableName}-body`).replaceChildren(...rows.map(({ label, hint, explanation, values }, rowIndex) => {
+      const heading = createHeading(label, 'row');
+      heading.append(createExplanation(label, explanation, `${explanationId}-${rowIndex + 1}`));
+      heading.append(createElement('span', { className: 'hint', text: hint }));
+      const cells = values.map((value, index) => createElement('td', { className: classFor(index), text: keepBracketsTogether(value) }));
+      return createElement('tr', {}, [heading, ...cells]);
+    }));
+  }
+
+  // A "?" that explains a figure while it is pointed at, focused or clicked. Escape closes it. (FR7.1)
+  function createExplanation(label, text, id) {
+    const button = createElement('button', { className: 'explain-button', text: '?', testId: id });
+    button.type = 'button';
+    button.setAttribute('aria-label', `Explain: ${label}`);
+    button.setAttribute('aria-describedby', id);
+    button.addEventListener('click', () => button.focus()); // Safari does not focus a clicked button.
+    const tip = createElement('span', { className: 'explain-text', text });
+    tip.id = id;
+    tip.setAttribute('role', 'tooltip');
+    const wrapper = createElement('span', { className: 'explain' }, [button, tip]);
+    button.addEventListener('keydown', (event) => wrapper.classList.toggle('explain-closed', event.key === 'Escape'));
+    for (const type of ['blur', 'mouseenter']) {
+      button.addEventListener(type, () => wrapper.classList.remove('explain-closed'));
+    }
+    return wrapper;
+  }
+
+  function createHeading(text, scope) {
+    const heading = createElement('th', { text });
+    heading.scope = scope;
+    return heading;
+  }
+
+  // ---- Pile-ups and flow charts ----
+
+  // (FR10.1, FR10.3)
+  function createPileSummary({ summary, details }) {
+    return [
+      createElement('p', { className: 'pile-summary', text: summary }),
+      ...(details ? [createElement('p', { className: 'pile-details', text: details })] : []),
+    ];
+  }
+
+  // The cards that waited, looking as they do on the board. (FR10.2)
+  function createPileCards({ cards }) {
+    const items = cards.map(({ title, reason }) => createElement('li', { className: 'card card-ready' }, [
+      createElement('span', { className: 'card-title', text: title }),
+      createElement('span', { text: reason }),
+    ]));
+    return items.length ? [createElement('ul', { className: 'pile-cards' }, items)] : [];
+  }
+
+  // Closed until it is asked for. Screen readers also hear which round it is for.
+  function createFold({ title, titleForScreenReaders }, testId, children) {
+    return createElement('details', { className: 'fold' }, [
+      createElement('summary', { text: title, testId }, [
+        createElement('span', { className: 'visually-hidden', text: titleForScreenReaders }),
+      ]),
+      ...children,
+    ]);
+  }
+
+  // The namespace comes from a drawing that is already in the page.
+  function createSvg(tag, attributes = {}, text = '') {
+    const element = document.createElementNS(byId('chart-patterns').namespaceURI, tag);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    element.textContent = text;
+    return element;
+  }
+
+  // Waiting is striped, so that the bands can be told apart without colour. (FR11.5)
+  function createBandShape(tag, bandId, attributes) {
+    const shape = createSvg(tag, { class: `band-${bandId}`, ...attributes });
+    if (bandId === 'waiting') shape.setAttribute('fill', 'url(#waiting-stripes)');
+    return shape;
+  }
+
+  // The names of the bands, in the order in which they are seen: from the top down. (FR11.5)
+  function createLegend({ bands }) {
+    return [...bands].reverse().map(({ id, name }) => {
+      const swatch = createSvg('svg', { width: 18, height: 14, 'aria-hidden': 'true' });
+      swatch.append(createBandShape('rect', id, { width: 18, height: 14, rx: 2 }));
+      return createElement('li', {}, [swatch, createElement('span', { text: name })]);
+    });
+  }
+
+  // The drawing, and the same numbers as a table for those who cannot see it. (FR11.5)
+  function createChart(chart, width, testId) {
+    return [drawChart(chart, width), createNumbers(chart.numbers, testId)];
+  }
+
+  // (FR11.1, FR11.3)
+  function drawChart(chart, width) {
+    const { height, left, right, top, bottom } = CHART;
+    const dayWidth = (width - left - right) / (chart.dayCount - 1);
+    const x = (day) => left + (day - 1) * dayWidth;
+    const y = (cards) => top + (1 - cards / chart.cardCount) * (height - top - bottom);
+    const pointsAt = (counts) => counts.map((count, index) => `${x(index + 1)},${y(count)}`);
+    const drawing = createSvg('svg', { class: 'chart', viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
+    drawing.append(
+      ...chart.gridLines.flatMap((cards) => [
+        createSvg('path', { class: 'chart-grid', d: `M${left},${y(cards)}H${width - right}` }),
+        createSvg('text', { x: left - 6, y: y(cards) + 4, 'text-anchor': 'end' }, cards),
+      ]),
+      ...chart.bands.map(({ id, from, to }) => createBandShape('path', id, {
+        d: `M${[...pointsAt(to), ...pointsAt(from).reverse()].join('L')}Z`,
+      })),
+      ...chart.bands.slice(0, -1).map(({ to }) => (
+        createSvg('path', { class: 'chart-edge', d: `M${pointsAt(to).join('L')}` })
+      )),
+      ...(chart.mark ? createMark(chart.mark, x(chart.mark.day), y(0)) : []),
+      ...chart.days.map((_, index) => (
+        createSvg('text', { x: x(index + 1), y: y(0) + 15, 'text-anchor': 'middle' }, index + 1)
+      )),
+      createSvg('text', { x: (left + width - right) / 2, y: height - 3, 'text-anchor': 'middle' }, 'End of day'),
+      ...chart.days.map((text, index) => createDayLabel(text, {
+        x: x(index + 1) - dayWidth / 2, y: top, width: dayWidth, height: y(0) - top,
+      })),
+    );
+    return drawing;
+  }
+
+  // The day of the worst pile-up. (FR11.2)
+  function createMark({ text, align }, x, bottom) {
+    const line = `M${x},${CHART.top}V${bottom}`;
+    return [
+      createSvg('path', { class: 'chart-mark-edge', d: line }),
+      createSvg('path', { class: 'chart-mark', d: line }),
+      createSvg('text', { class: 'chart-mark-text', x, y: CHART.top - 9, 'text-anchor': align }, text),
+    ];
+  }
+
+  // An unseen area that shows a day's counts while it is pointed at.
+  function createDayLabel(text, place) {
+    const area = createSvg('rect', { fill: 'transparent', ...place });
+    area.append(createSvg('title', {}, text));
+    return area;
+  }
+
+  function createNumbers({ columns, rows, ...titles }, testId) {
+    return createFold(titles, testId, [
+      createElement('table', { className: 'numbers' }, [
+        createElement('thead', {}, [
+          createElement('tr', {}, columns.map((column) => createHeading(column, 'col'))),
+        ]),
+        createElement('tbody', {}, rows.map(([day, ...counts]) => createElement('tr', {}, [
+          createHeading(day, 'row'),
+          ...counts.map((count) => createElement('td', { text: count })),
+        ]))),
+      ]),
+    ]);
+  }
+
+  // ---- The board screen ----
+
+  // (FR3.1)
+  function drawPeople() {
+    byId('people').replaceChildren(...engine.TEAM.map(({ id }) => {
+      const { name, role, capacity, switching, turn } = view.describePerson(game.round, id);
+      const isActing = Boolean(action) && action.personId === id;
+      const isPlaying = !isSimulating() && id === playingAs;
+      const button = createElement('button', { className: `person${isActing ? ' person-acting' : ''}`, testId: `person-${id}` }, [
+        createFace(id, 'face-large'),
+        createElement('span', { className: 'person-name', text: view.describePersonName(id, { isActing, isPlaying }) }),
+        createElement('span', { className: 'person-role', text: role }),
+        createElement('span', { className: 'person-capacity', text: capacity }),
+        createElement('span', { className: 'person-turn', text: turn }),
+        createElement('span', { className: 'person-switching', text: switching }),
+      ]);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(isPlaying));
+      button.addEventListener('click', () => {
+        stopSimulation();
+        playingAs = id;
+        say(`You are playing as ${name}.`);
+      });
+      return button;
+    }));
+  }
+
+  function drawMessage() {
+    const { name } = engine.findPerson(playingAs);
+    byId('message').classList.toggle('message-refused', Boolean(message.isRefusal));
+    byId('message').classList.toggle('message-waiting', isNewsBreak);
+    byId('message-text').textContent = message.text;
+    byId('message-options').hidden = message.options.length === 0;
+    byId('message-options-title').textContent = `${name} can now:`;
+    byId('message-options-list').replaceChildren(
+      ...message.options.map((option) => createElement('li', { text: option })),
+    );
+  }
+
+  function drawActions() {
+    const isOver = engine.isRoundOver(game.round);
+    const { name } = engine.findPerson(playingAs);
+    byId('pass').textContent = `Pass for ${name}`;
+    byId('pass').disabled = !engine.canPass(game.round, playingAs);
+    byId('pass').hidden = isOver;
+    byId('end-day').hidden = isOver;
+    byId('end-day').textContent = message.isEndDayWarning ? 'End day anyway' : 'End day';
+    byId('simulation-controls').hidden = isOver;
+    drawSimulation();
+    byId('leave-board').hidden = !isOver;
+  }
+
+  function isSimulating() {
+    return simulationTimer !== null;
+  }
+
+  function drawSimulation() {
+    const isOn = isSimulating();
+    if (!isOn) byId('simulation').value = 0;
+    drawSimulationSpeed();
+    byId('simulation-controls').classList.toggle('simulation-on', isOn);
+    byId('board').classList.toggle('simulating', isOn);
+    byId('message').setAttribute('aria-live', isOn ? 'off' : 'polite'); // Too many messages to read aloud.
+  }
+
+  function chosenSpeed() {
+    return view.SIMULATION_SPEEDS[Number(byId('simulation').value)];
+  }
+
+  function drawSimulationSpeed() {
+    const text = isNewsBreak ? view.NEWS_BREAK : chosenSpeed().name;
+    byId('simulation-speed').textContent = text;
+    byId('simulation').setAttribute('aria-valuetext', text);
+  }
+
+  // (FR2.1, FR4.5)
+  function drawBoard() {
+    byId('board').replaceChildren(...view.describeColumns(game.round).map((column) => {
+      const limit = column.limit && createElement('span', {
+        className: 'limit',
+        text: column.isFull ? `${column.limit}, full` : column.limit,
+        testId: `limit-${column.id}`,
+      });
+      const element = createElement('section', {
+        className: `column column-${column.id}${column.isFull ? ' column-full' : ''}`,
+        testId: `column-${column.id}`,
+      }, [
+        createElement('header', { className: 'column-header' }, [
+          createElement('h3', { text: column.name }),
+          limit,
+        ]),
+        createElement('div', { className: 'parts' }, column.parts.map((part) => createPart(column, part))),
+      ]);
+      acceptDrops(element, column.id);
+      return element;
+    }));
+  }
+
+  function createPart(column, part) {
+    const cards = part.cards.map(createCard);
+    return createElement('div', { className: `part part-${part.id || column.id}` }, [
+      part.name && createElement('h4', { text: `${part.name}: ${cards.length}` }),
+      createElement('ul', {
+        className: 'cards',
+        testId: part.id ? `cards-${column.id}-${part.id}` : `cards-${column.id}`,
+      }, cards),
+    ]);
+  }
+
+  // One coin for each coin that a card started with, or an amount and one coin. The part that is lost is
+  // empty, and screen readers hear the worth in words. (FR22.1, NFR32)
+  function createCoins({ parts, amount, words }) {
+    const coins = createElement('span', { className: 'card-coins' }, [
+      amount && createElement('span', { className: 'coin-amount', text: amount }),
+      ...parts.map((part) => {
+        const coin = createElement('span', { className: 'coin' });
+        coin.style.setProperty('--lost', String(1 - part));
+        return coin;
+      }),
+    ]);
+    coins.setAttribute('aria-hidden', 'true');
+    return [coins, createElement('span', { className: 'visually-hidden', text: words })];
+  }
+
+  // (FR2.2, FR4.6, FR18.1, FR22.1, FR22.2)
+  function createCard(card) {
+    const {
+      title, isUrgent, coins, batch, state, work, people, tag, trouble, helperIds, action: buttonText,
+    } = view.describeCard(game.round, card, playingAs);
+    const isHighlighted = message.cardIds.includes(card.id);
+    const button = buttonText && createElement('button', {
+      className: 'card-action', text: buttonText, testId: `card-${card.id}-action`,
+    });
+    if (button) {
+      button.type = 'button';
+      button.setAttribute('aria-label', `${buttonText}: ${title}`);
+    }
+    const isActedOn = Boolean(action) && action.cardId === card.id;
+    const hit = isActedOn && createElement('span', { className: 'hit', text: view.describeHit(action) });
+    if (hit) hit.setAttribute('aria-hidden', 'true'); // The message says the same.
+    const element = createElement('li', {
+      className: `card card-${state}${button ? ' card-workable' : ''}${isHighlighted ? ' card-highlighted' : ''}`
+        + `${trouble ? ` card-${trouble}` : ''}${tag ? ' card-tagged' : ''}${isUrgent ? ' card-urgent' : ''}`
+        + `${isActedOn ? ` card-acted-on card-${action.type}` : ''}`,
+      testId: `card-${card.id}`,
+    }, [
+      createElement('div', { className: 'card-line' }, [
+        createElement('span', { className: 'card-title', text: title }),
+        batch && createElement('span', { className: 'card-batch', text: batch }),
+        button,
+      ]),
+      work && createElement('div', { className: 'card-line' }, [
+        createElement('span', {}, [createElement('span', { className: 'old-only', text: work }), createElement('span', { className: 'new-only', text: work.replace(/ points?/, '') })]),
+        people && createPeopleOnCard(card, helperIds),
+      ]),
+      tag && createElement('span', { className: 'card-tag', text: tag }),
+      ...createCoins(coins),
+      hit,
+    ]);
+    // A click on the button inside also arrives here, so this works with mouse and keyboard.
+    element.addEventListener('click', () => workOnCard(card.id));
+    element.draggable = !engine.isRoundOver(game.round);
+    element.addEventListener('dragstart', (event) => {
+      stopSimulation(); // A new day would redraw the board and drop the card.
+      event.dataTransfer.setData('text/plain', String(card.id));
+      event.dataTransfer.effectAllowed = 'move';
+      if (engine.canTake(game.round, playingAs, card.id)) showWhereToDrop(engine.nextColumn(card.column));
+    });
+    element.addEventListener('dragend', () => showWhereToDrop(null));
+    return element;
+  }
+
+  // Lights up the column where the dragged card can go. (FR2.5)
+  function showWhereToDrop(columnId) {
+    for (const column of engine.COLUMNS) {
+      document.querySelector(`.column-${column}`).classList.toggle('column-can-drop', column === columnId);
+    }
+  }
+
+  // Any drop goes to the rules, which move the card or refuse. (FR2.5)
+  function acceptDrops(element, columnId) {
+    element.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      element.classList.add('column-drop-target');
+    });
+    element.addEventListener('dragleave', (event) => {
+      if (!element.contains(event.relatedTarget)) element.classList.remove('column-drop-target');
+    });
+    element.addEventListener('drop', (event) => {
+      event.preventDefault();
+      dropCard(Number(event.dataTransfer.getData('text/plain')), columnId);
+    });
+  }
+
+  // ---- What the player does ----
+
+  function say(text) {
+    message = { text, options: [], cardIds: [] };
+    showBoard();
+  }
+
+  // Shows the result of a move: what happened, or why it was refused. (FR5.3)
+  function showMove(cardId, result, describeSuccess) {
+    if (result.ok) {
+      say(describeSuccess());
+      return;
+    }
+    message = { ...view.describeRefusal(game.round, playingAs, cardId, result), isRefusal: true };
+    showBoard();
+  }
+
+  function workOnCard(cardId) {
+    stopSimulation();
+    const result = engine.workOn(game.round, playingAs, cardId);
+    showMove(cardId, result, () => view.describeWork(game.round, playingAs, cardId, result));
+  }
+
+  function dropCard(cardId, columnId) {
+    const result = engine.takeCard(game.round, playingAs, cardId, columnId);
+    showMove(cardId, result, () => view.describeTake(playingAs, cardId, columnId, result));
+  }
+
+  function passTurn() {
+    stopSimulation();
+    const result = engine.pass(game.round, playingAs);
+    showMove(null, result, () => view.describePass(playingAs));
+  }
+
+  function startRound() {
+    engine.startDay(game.round);
+    say(view.describeDay(game));
+    byId('end-day').focus();
+  }
+
+  // The first press warns when points would be lost, and the second goes ahead. Any other
+  // action replaces the message and so withdraws the warning. (FR3.9)
+  function mayEndDay(event) {
+    if (message.isEndDayWarning) return !(event.detail > 1); // The second half of a double-click is not a decision.
+    const warning = view.describeUnusedPoints(game.round);
+    if (!warning) return true;
+    message = { text: warning, options: [], cardIds: [], isEndDayWarning: true, isRefusal: true };
+    showBoard();
+    return false;
+  }
+
+  function endDay(event) {
+    stopSimulation();
+    if (mayEndDay(event)) goToNextDay();
+  }
+
+  function goToNextDay() {
+    const places = findCoinPlaces();
+    const { untouched } = engine.endDayOfGame(game);
+    isNewsBreak = isSimulating() && Boolean(game.round.news); // (FR22.3, FR22.4)
+    say(view.describeDay(game, untouched));
+    dropCoins(places);
+    if (engine.isRoundOver(game.round)) byId('leave-board').focus();
+  }
+
+  // The simulation plays the same automatic turns as "End day", one action at a time. (FR3.11)
+  // It starts when the slider is let go, so that the warning about unused points comes once.
+  function startSimulation(event) {
+    if (!isSimulating() && chosenSpeed().secondsPerAction !== null && mayEndDay(event)) simulateNextAction();
+  }
+
+  // While the slider moves: another speed counts from the next action, and "Off" stops at once.
+  function changeSimulationSpeed() {
+    if (chosenSpeed().secondsPerAction === null) stopSimulation();
+    drawSimulationSpeed();
+  }
+
+  // Draws each action after the timer is set, so that the page already knows it is on.
+  function simulateNextAction() {
+    const milliseconds = chosenSpeed().secondsPerAction * 1000;
+    simulationTimer = setTimeout(simulateNextAction, milliseconds);
+    byId('board').style.setProperty('--action-time', `${milliseconds}ms`);
+    isNewsBreak = false;
+    const before = findCardPlaces();
+    action = engine.nextAutomaticAction(game.round);
+    if (action) say(view.describeAction(game.round, action));
+    else simulateNextDay(milliseconds);
+    slideCards(before, milliseconds * 0.6);
+    if (engine.isRoundOver(game.round)) stopSimulation();
+  }
+
+  // On a day with news nobody acts until there was time to read it. (FR22.3, FR22.4)
+  function simulateNextDay(milliseconds) {
+    goToNextDay();
+    if (!isNewsBreak) return;
+    const wait = Math.max(milliseconds, view.NEWS_SECONDS * 1000);
+    byId('message').style.setProperty('--wait', `${wait}ms`);
+    clearTimeout(simulationTimer);
+    simulationTimer = setTimeout(simulateNextAction, wait);
+  }
+
+  // Leaves the board as it is, because the player may be dragging a card on it.
+  function stopSimulation() {
+    if (!isSimulating()) return;
+    clearTimeout(simulationTimer);
+    simulationTimer = null;
+    action = null;
+    isNewsBreak = false;
+    drawPeople();
+    drawMessage();
+    drawSimulation();
+  }
+
+  // ---- Cards that slide to their new place (FR3.12) ----
+
+  // Only the board: the cards of a pile-up on the review screen never move.
+  function findCardsOnBoard() {
+    return [...byId('board').querySelectorAll('.card')];
+  }
+
+  function findCardPlaces() {
+    return new Map(findCardsOnBoard().map((card) => {
+      const { left, top } = card.getBoundingClientRect();
+      return [card.dataset.testid, { left, top, list: card.parentElement.dataset.testid }];
+    }));
+  }
+
+  // The board is already drawn, so each card that changed lists starts from where it was before.
+  // The others just close the gap: a whole column in motion would hide the card that matters.
+  function slideCards(before, milliseconds) {
+    if (wantsLessMotion()) return;
+    const after = findCardPlaces();
+    for (const card of findCardsOnBoard()) {
+      const from = before.get(card.dataset.testid);
+      const to = after.get(card.dataset.testid);
+      if (from && from.list !== to.list) {
+        card.classList.add('card-moving');
+        card.animate(
+          [{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: 'none' }],
+          { duration: milliseconds, easing: 'ease-in-out' },
+        );
+      }
+    }
+  }
+
+  // ---- Coins that fall off the cards (FR22.13) ----
+
+  function wantsLessMotion() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function findCoinPlaces() {
+    if (wantsLessMotion()) return new Map();
+    return new Map(findCardsOnBoard().map((card) => [
+      card.dataset.testid, card.querySelector('.card-coins').getBoundingClientRect(),
+    ]));
+  }
+
+  // Coins fall from where a card is now, or was before it left the board. They lie above the page, so that
+  // the board can be drawn again while they fall.
+  function dropCoins(before) {
+    if (wantsLessMotion()) return;
+    const after = findCoinPlaces();
+    for (const { cardId, count, isBig } of view.describeLosses(game.round).falling) {
+      const place = after.get(`card-${cardId}`) || before.get(`card-${cardId}`);
+      if (place) for (let index = 0; index < count; index += 1) dropCoin(place, index, isBig);
+    }
+  }
+
+  function dropCoin({ right, top }, index, isBig) {
+    const coin = createElement('span', { className: isBig ? 'coin' : 'coin falling-coin-small' });
+    coin.style.left = `${right - 14 * (index + 1)}px`;
+    coin.style.top = `${top}px`;
+    byId('falling-coins').append(coin);
+    const sideways = [-7, 6, -14][index % 3];
+    const fall = coin.animate([
+      { transform: 'none', opacity: 1 },
+      { transform: `translate(${sideways}px, -12px) rotate(40deg)`, opacity: 1, offset: 0.2 },
+      { transform: `translate(${sideways * 2.5}px, 42px) rotate(240deg)`, opacity: 1, offset: 0.8 },
+      { transform: `translate(${sideways * 3}px, 58px) rotate(300deg)`, opacity: 0 },
+    ], { duration: 1100, delay: index * 90, easing: 'ease-in', fill: 'both' });
+    fall.onfinish = () => coin.remove();
+  }
+
+  // On to the next round, or after the last one to the results. (FR9.1)
+  function leaveReview() {
+    if (engine.startNextRound(game).ok) showIntroduction();
+    else showResults();
+  }
+
+  // Randomness enters here and nowhere else. (FR1.4, FR3.3)
+  function startNewGame() {
+    stopSimulation();
+    game = engine.newGame(Math.floor(Math.random() * 4294967296));
+    mixAnimals(Math.random);
+    [{ id: playingAs }] = engine.TEAM;
+    showIntroduction();
+  }
+
+  byId('new-game').addEventListener('click', startNewGame);
+  byId('play-again').addEventListener('click', startNewGame);
+  byId('start-round').addEventListener('click', startRound);
+  byId('pass').addEventListener('click', passTurn);
+  byId('end-day').addEventListener('click', endDay);
+  byId('simulation').addEventListener('input', changeSimulationSpeed);
+  byId('simulation').addEventListener('change', startSimulation);
+  byId('leave-board').addEventListener('click', showReview);
+  byId('toggle-questions').addEventListener('click', () => showQuestions(byId('questions').hidden));
+  byId('leave-review').addEventListener('click', leaveReview);
+  startNewGame();
+  // Only for this drawing: goes straight to a screen of one fixed game.
+  window.mockup = {
+    go(screen, round, day, players = [], names = ['fox', 'panda', 'owl', 'frog'], seed = 2) {
+      stopSimulation();
+      game = engine.newGame(seed);
+      engine.TEAM.forEach(({ id }, index) => { animals[id] = names[index]; });
+      const playDays = (until) => { while (!engine.isRoundOver(game.round) && game.round.day < until) engine.endDayOfGame(game); };
+      for (let index = 1; index < round; index += 1) { engine.startDay(game.round); playDays(99); engine.startNextRound(game); }
+      if (screen === 'intro') { showIntroduction(); return; }
+      engine.startDay(game.round);
+      playDays(day);
+      for (const id of players) engine.playAutomatically(game.round, id);
+      playingAs = 'priya' in game.round.personDays ? 'priya' : engine.TEAM[0].id;
+      if (screen === 'board') { say(view.describeDay(game, [])); dropCoins(new Map()); }
+      if (screen === 'review') showReview();
+      if (screen === 'results') showResults();
+    },
+    get game() { return game; }, engine, view, createFace, say,
+  };
+  window.mockupReady();
+})();
+
+  </script>
+</body>
+</html>
