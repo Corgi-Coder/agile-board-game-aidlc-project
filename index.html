@@ -11,6 +11,8 @@
     <h1>Agile board game</h1>
     <p id="round-name" class="round-name" data-testid="round-name"></p>
     <p id="day" class="day" data-testid="day"></p>
+    <!-- What all unfinished cards together lost since yesterday. (FR22.13) -->
+    <p id="day-loss" class="day-loss" data-testid="day-loss" hidden></p>
     <button type="button" id="new-game" class="button" data-testid="new-game">New game</button>
   </header>
 
@@ -113,6 +115,9 @@
       <rect class="stripe-pale" width="3" height="8"/>
     </pattern>
   </svg>
+
+  <!-- Coins that fall off the cards, above everything else. (FR22.13) -->
+  <div id="falling-coins" class="falling-coins" aria-hidden="true"></div>
 
   <noscript><p class="panel">This game needs JavaScript to run.</p></noscript>
 

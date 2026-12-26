@@ -110,3 +110,4 @@ from `file://`. Node's built-in test runner for the engine. No packages.
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
 - ALWAYS make the game simulate a real work environment where possible, for example people start new work and hop between tasks to stay busy (learned 2026-12-24) <!-- cid:261224-board-game-increment-1:requirements-analysis:d82e21ded6090144c81a1cf4399998202d4d402485629db505eba3c2b8ec57d6 -->
+- ALWAYS make losses visible and painful on the screen, without making it busy (learned 2026-12-26) <!-- cid:261225-when-plans-change:build-and-test:5fd89e15cb37a0e316cfca8331b70ce1f7d6bcc83f7bd0442567c0080e6c19d1 -->

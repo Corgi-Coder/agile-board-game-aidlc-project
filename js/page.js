@@ -13,6 +13,7 @@
   let message = { text: '', options: [], cardIds: [] };
   let simulationTimer = null; // Set only while the simulation is on. (FR3.11)
   let action = null; // What the simulation just did, while it is on. (FR3.12)
+  let isNewsBreak = false; // While the simulation waits so that the news can be read. (FR22.3, FR22.4)
 
   function byId(id) {
     return document.getElementById(id);
@@ -35,6 +36,7 @@
     const days = { 'board-screen': progress.day, 'review-screen': 'Round over' };
     byId('round-name').textContent = shownId === 'results-screen' ? '' : progress.round;
     byId('day').textContent = days[shownId] || '';
+    setOptionalText('day-loss', shownId === 'board-screen' && view.describeLosses(game.round).total); // (FR22.13)
   }
 
   // A new screen starts at the top, with the focus on its title.
@@ -51,10 +53,11 @@
 
   // (FR1.5)
   function showIntroduction() {
-    const { title, text, news, reason } = view.describeIntroduction(game);
+    const { title, text, news, plans, reason } = view.describeIntroduction(game);
     byId('intro-title').textContent = title;
     byId('intro-text').textContent = text;
     byId('intro-text').append(createElement('span', { className: 'intro-news', text: news })); // (FR18.9)
+    byId('intro-text').append(createElement('span', { className: 'intro-news', text: plans })); // (FR22.11)
     setOptionalText('intro-reason', reason); // (FR4.5)
     showScreen('intro-screen');
     focusTitle('intro-title');
@@ -124,7 +127,12 @@
     return createElement('div', {}, [createElement('h4', { text: name }), ...children]);
   }
 
-  // The seven figures, for the rounds played so far. With a current round, that one stands out. (FR7.1, FR9.2)
+  // In a narrow column "7.6 days (5 cards)" goes on a new line before the bracket, not inside it. (NFR31)
+  function keepBracketsTogether(text) {
+    return text.replace(/\([^)]*\)/g, (part) => part.replaceAll(' ', '\u00a0'));
+  }
+
+  // The figures, for the rounds played so far. With a current round, that one stands out. (FR7.1, FR9.2, FR22.5)
   function drawFigures(tableName, { rounds, rows }, explanationId, currentIndex = null) {
     const classFor = (index) => {
       if (currentIndex === null) return '';
@@ -139,7 +147,7 @@
       const heading = createHeading(label, 'row');
       heading.append(createExplanation(label, explanation, `${explanationId}-${rowIndex + 1}`));
       heading.append(createElement('span', { className: 'hint', text: hint }));
-      const cells = values.map((value, index) => createElement('td', { className: classFor(index), text: value }));
+      const cells = values.map((value, index) => createElement('td', { className: classFor(index), text: keepBracketsTogether(value) }));
       return createElement('tr', {}, [heading, ...cells]);
     }));
   }
@@ -317,6 +325,7 @@
   function drawMessage() {
     const { name } = engine.findPerson(playingAs);
     byId('message').classList.toggle('message-refused', Boolean(message.isRefusal));
+    byId('message').classList.toggle('message-waiting', isNewsBreak);
     byId('message-text').textContent = message.text;
     byId('message-options').hidden = message.options.length === 0;
     byId('message-options-title').textContent = `${name} can now:`;
@@ -356,8 +365,9 @@
   }
 
   function drawSimulationSpeed() {
-    byId('simulation-speed').textContent = chosenSpeed().name;
-    byId('simulation').setAttribute('aria-valuetext', chosenSpeed().name);
+    const text = isNewsBreak ? view.NEWS_BREAK : chosenSpeed().name;
+    byId('simulation-speed').textContent = text;
+    byId('simulation').setAttribute('aria-valuetext', text);
   }
 
   // (FR2.1, FR4.5)
@@ -394,10 +404,25 @@
     ]);
   }
 
-  // (FR2.2, FR4.6, FR18.1)
+  // One coin for each coin that a card started with, or an amount and one coin. The part that is lost is
+  // empty, and screen readers hear the worth in words. (FR22.1, NFR32)
+  function createCoins({ parts, amount, words }) {
+    const coins = createElement('span', { className: 'card-coins' }, [
+      amount && createElement('span', { className: 'coin-amount', text: amount }),
+      ...parts.map((part) => {
+        const coin = createElement('span', { className: 'coin' });
+        coin.style.setProperty('--lost', String(1 - part));
+        return coin;
+      }),
+    ]);
+    coins.setAttribute('aria-hidden', 'true');
+    return [coins, createElement('span', { className: 'visually-hidden', text: words })];
+  }
+
+  // (FR2.2, FR4.6, FR18.1, FR22.1, FR22.2)
   function createCard(card) {
     const {
-      title, batch, state, work, people, tag, trouble, action: buttonText,
+      title, isUrgent, coins, batch, state, work, people, tag, trouble, action: buttonText,
     } = view.describeCard(game.round, card, playingAs);
     const isHighlighted = message.cardIds.includes(card.id);
     const button = buttonText && createElement('button', {
@@ -412,7 +437,7 @@
     if (hit) hit.setAttribute('aria-hidden', 'true'); // The message says the same.
     const element = createElement('li', {
       className: `card card-${state}${button ? ' card-workable' : ''}${isHighlighted ? ' card-highlighted' : ''}`
-        + `${trouble ? ` card-${trouble}` : ''}${tag ? ' card-tagged' : ''}`
+        + `${trouble ? ` card-${trouble}` : ''}${tag ? ' card-tagged' : ''}${isUrgent ? ' card-urgent' : ''}`
         + `${isActedOn ? ` card-acted-on card-${action.type}` : ''}`,
       testId: `card-${card.id}`,
     }, [
@@ -426,6 +451,7 @@
         people && createElement('span', { text: people }),
       ]),
       tag && createElement('span', { className: 'card-tag', text: tag }),
+      ...createCoins(coins),
       hit,
     ]);
     // A click on the button inside also arrives here, so this works with mouse and keyboard.
@@ -520,8 +546,11 @@
   }
 
   function goToNextDay() {
+    const places = findCoinPlaces();
     const { untouched } = engine.endDayOfGame(game);
+    isNewsBreak = isSimulating() && Boolean(game.round.news); // (FR22.3, FR22.4)
     say(view.describeDay(game, untouched));
+    dropCoins(places);
     if (engine.isRoundOver(game.round)) byId('leave-board').focus();
   }
 
@@ -542,12 +571,23 @@
     const milliseconds = chosenSpeed().secondsPerAction * 1000;
     simulationTimer = setTimeout(simulateNextAction, milliseconds);
     byId('board').style.setProperty('--action-time', `${milliseconds}ms`);
+    isNewsBreak = false;
     const before = findCardPlaces();
     action = engine.nextAutomaticAction(game.round);
     if (action) say(view.describeAction(game.round, action));
-    else goToNextDay();
+    else simulateNextDay(milliseconds);
     slideCards(before, milliseconds * 0.6);
     if (engine.isRoundOver(game.round)) stopSimulation();
+  }
+
+  // On a day with news nobody acts until there was time to read it. (FR22.3, FR22.4)
+  function simulateNextDay(milliseconds) {
+    goToNextDay();
+    if (!isNewsBreak) return;
+    const wait = Math.max(milliseconds, view.NEWS_SECONDS * 1000);
+    byId('message').style.setProperty('--wait', `${wait}ms`);
+    clearTimeout(simulationTimer);
+    simulationTimer = setTimeout(simulateNextAction, wait);
   }
 
   // Leaves the board as it is, because the player may be dragging a card on it.
@@ -556,7 +596,9 @@
     clearTimeout(simulationTimer);
     simulationTimer = null;
     action = null;
+    isNewsBreak = false;
     drawPeople();
+    drawMessage();
     drawSimulation();
   }
 
@@ -577,7 +619,7 @@
   // The board is already drawn, so each card that changed lists starts from where it was before.
   // The others just close the gap: a whole column in motion would hide the card that matters.
   function slideCards(before, milliseconds) {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (wantsLessMotion()) return;
     const after = findCardPlaces();
     for (const card of findCardsOnBoard()) {
       const from = before.get(card.dataset.testid);
@@ -590,6 +632,45 @@
         );
       }
     }
+  }
+
+  // ---- Coins that fall off the cards (FR22.13) ----
+
+  function wantsLessMotion() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function findCoinPlaces() {
+    if (wantsLessMotion()) return new Map();
+    return new Map(findCardsOnBoard().map((card) => [
+      card.dataset.testid, card.querySelector('.card-coins').getBoundingClientRect(),
+    ]));
+  }
+
+  // Coins fall from where a card is now, or was before it left the board. They lie above the page, so that
+  // the board can be drawn again while they fall.
+  function dropCoins(before) {
+    if (wantsLessMotion()) return;
+    const after = findCoinPlaces();
+    for (const { cardId, count, isBig } of view.describeLosses(game.round).falling) {
+      const place = after.get(`card-${cardId}`) || before.get(`card-${cardId}`);
+      if (place) for (let index = 0; index < count; index += 1) dropCoin(place, index, isBig);
+    }
+  }
+
+  function dropCoin({ right, top }, index, isBig) {
+    const coin = createElement('span', { className: isBig ? 'coin' : 'coin falling-coin-small' });
+    coin.style.left = `${right - 14 * (index + 1)}px`;
+    coin.style.top = `${top}px`;
+    byId('falling-coins').append(coin);
+    const sideways = [-7, 6, -14][index % 3];
+    const fall = coin.animate([
+      { transform: 'none', opacity: 1 },
+      { transform: `translate(${sideways}px, -12px) rotate(40deg)`, opacity: 1, offset: 0.2 },
+      { transform: `translate(${sideways * 2.5}px, 42px) rotate(240deg)`, opacity: 1, offset: 0.8 },
+      { transform: `translate(${sideways * 3}px, 58px) rotate(300deg)`, opacity: 0 },
+    ], { duration: 1100, delay: index * 90, easing: 'ease-in', fill: 'both' });
+    fall.onfinish = () => coin.remove();
   }
 
   // On to the next round, or after the last one to the results. (FR9.1)

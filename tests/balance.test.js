@@ -59,6 +59,10 @@ function report(t, heading, namedSummaries) {
     // What went wrong, and what it cost. For the owner to see, and not a line to pass or fail. (NFR17)
     t.diagnostic(`    blocked ${figure('averageBlocked')} days, on defects ${figure('defectPoints')} points, ${figure('averageDefectCost')} each, `
       + `defects found ${figure('defectsFound')}, fixed ${figure('defectsFixed')}, held up by a dependency ${figure('cardsHeldUp')}`);
+    // How the team coped when plans changed. The days are those of the games that finished the urgent card. (NFR27)
+    const finished = summaries.filter(({ urgentDays }) => urgentDays !== null).length;
+    t.diagnostic(`    value ${(medianOf(summaries, 'value') / 100).toFixed(2)} coins, urgent card done in ${figure('urgentDays')} days, `
+      + `in ${finished} of ${summaries.length} games, wasted ${figure('wastedPoints')} points on ${figure('wastedCards')} cards`);
   }
 }
 
@@ -123,13 +127,24 @@ test('FR5.6 automatic players never put a column over its limit, and do reach th
   assert.ok(timesFull > 0);
 });
 
-test('NFR20 at least one card gets stuck in every round of every game', () => {
+// When plans change, a round can miss everything that goes wrong: people start the most valuable cards first,
+// and the urgent card takes the place of another. The owner allows that in up to 5 of the 200 games
+// (2026-12-25). With plans that never change, it may not happen at all.
+const MAX_GAMES_WITH_NOTHING_STUCK = 5;
+
+test('NFR20 at least one card gets stuck in every round of every game, but for a few where plans change', (t) => {
+  const seedsWithNothingStuck = (policy, options) => SEEDS.filter((seed) => {
+    const { cards, droppedCards } = playRound(policy, engine.drawSetup(seed, options));
+    return ![...cards, ...droppedCards].some(({ gotStuck }) => gotStuck);
+  });
   for (const policy of engine.ROUND_POLICIES) {
-    for (const seed of SEEDS) {
-      const { cards } = playRound(policy, engine.drawSetup(seed));
-      assert.ok(cards.some(({ gotStuck }) => gotStuck), `Nothing got stuck with seed ${seed}`);
-    }
+    assert.deepEqual(seedsWithNothingStuck(policy, { plansChange: false }), [], 'Nothing got stuck with these seeds');
   }
+  const seedsPerRound = engine.ROUND_POLICIES.map((policy) => seedsWithNothingStuck(policy));
+  const counts = seedsPerRound.map((seeds) => seeds.length);
+  t.diagnostic(`Games in which nothing got stuck, with plans that change: ${counts[0]}, ${counts[1]} and ${counts[2]}`);
+  const games = new Set(seedsPerRound.flat()); // A game counts once, whichever rounds it happens in.
+  assert.ok(games.size <= MAX_GAMES_WITH_NOTHING_STUCK, `Nothing got stuck in a round of ${games.size} games`);
 });
 
 test('FR17.3 no builder does Test work on their own card, in any round', () => {

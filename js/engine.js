@@ -32,7 +32,20 @@
     defectCostPerDay: 1,
     defectMaxCost: 6,
     dependencyCount: 3,
+    // How plans change. The worths, the shares, the days and the number of unwanted cards may change if the
+    // balance check fails, but not the chance of trouble. (FR19.1, FR19.2, FR20.1, FR20.2, FR20.3, FR21.1, NFR26)
+    worths: [1, 2, 3], // In coins. Each goes to an equal part of the deck.
+    fadingPerDay: 5, // In percent of the starting worth. Whole numbers keep every sum exact. (FR19.3)
+    urgentDay: 4,
+    urgentWorth: 6,
+    urgentFadingPerDay: 20,
+    urgentTroubleChance: 0.2, // For a problem, and separately for a defect.
+    planChangeDay: 6,
+    unwantedCount: 3,
   };
+
+  // The urgent card has a number like any other, so that the same rules find it. The screens never show it. (FR22.2)
+  const URGENT_CARD_ID = NUMBERS.deckSize + 1;
 
   // Each problem has one of this many texts for its column. The words are in view.js. (FR13.1)
   const PROBLEM_TEXT_COUNT = 3;
@@ -72,10 +85,43 @@
     return Object.fromEntries(TEAM.map(({ id }) => [id, [...byPerson[id], ...extraDays[id]]]));
   }
 
+  function drawWork(random) {
+    return {
+      analysis: drawWhole(random, NUMBERS.work.analysis),
+      dev: drawWhole(random, NUMBERS.work.dev),
+      test: drawWhole(random, NUMBERS.work.test),
+    };
+  }
+
   // One card from each equal part of the deck, so that every game meets some early. (FR13.1, FR16.1, NFR20)
-  function drawSpreadCards(random, count) {
+  // Each part first leaves out the cards that may not be drawn. (FR21.1)
+  function drawSpreadCards(random, count, leftOut = []) {
     const lastOf = (group) => Math.ceil((group * NUMBERS.deckSize) / count);
-    return Array.from({ length: count }, (_, index) => drawWhole(random, [lastOf(index) + 1, lastOf(index + 1)]));
+    return Array.from({ length: count }, (_, index) => {
+      const ids = listNumbers(lastOf(index) + 1, lastOf(index + 1)).filter((id) => !leftOut.includes(id));
+      return ids[drawWhole(random, [0, ids.length - 1])];
+    });
+  }
+
+  function listNumbers(first, last) {
+    return Array.from({ length: last - first + 1 }, (_, index) => first + index);
+  }
+
+  // Swaps every value but the first with one at or before its place. (FR19.1)
+  function shuffle(random, values) {
+    const shuffled = [...values];
+    for (let index = shuffled.length - 1; index > 0; index -= 1) {
+      const other = drawWhole(random, [0, index]);
+      [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
+    }
+    return shuffled;
+  }
+
+  function drawProblem(random) {
+    return {
+      column: WORKING_COLUMNS[drawWhole(random, [0, WORKING_COLUMNS.length - 1])],
+      textNumber: drawWhole(random, [1, PROBLEM_TEXT_COUNT]),
+    };
   }
 
   // One card from each batch after the first, and the card it needs from the batch just before. An
@@ -90,11 +136,7 @@
 
   // What will go wrong, for every card in the deck. Nothing here depends on the round. (NFR15)
   function drawTrouble(random) {
-    const problems = drawSpreadCards(random, NUMBERS.problemCount).map((cardId) => ({
-      cardId,
-      column: WORKING_COLUMNS[drawWhole(random, [0, WORKING_COLUMNS.length - 1])],
-      textNumber: drawWhole(random, [1, PROBLEM_TEXT_COUNT]),
-    }));
+    const problems = drawSpreadCards(random, NUMBERS.problemCount).map((cardId) => ({ cardId, ...drawProblem(random) }));
     return { problems, defectIds: drawSpreadCards(random, NUMBERS.defectCount), dependencies: drawDependencies(random) };
   }
 
@@ -109,31 +151,56 @@
     };
   }
 
+  // The urgent card, as big as any other. All its trouble is drawn, also when it has none, so that every
+  // game draws equally many numbers. No other card is involved. (FR20.1, FR20.3, NFR28)
+  function drawUrgentCard(random) {
+    const hasTrouble = () => random() < NUMBERS.urgentTroubleChance;
+    const work = drawWork(random);
+    const hasProblem = hasTrouble();
+    const problem = drawProblem(random);
+    const hasDefect = hasTrouble();
+    return {
+      id: URGENT_CARD_ID, isUrgent: true, worth: NUMBERS.urgentWorth, work, problem: hasProblem ? problem : null, hasDefect,
+    };
+  }
+
+  // How the plans change in this game. Nothing here depends on the round. A card that another one needs
+  // stays wanted, because otherwise that one could never be done. (FR19.1, FR20.1, FR21.1, NFR25)
+  function drawPlans(random, { dependencies }) {
+    const cardsPerWorth = NUMBERS.deckSize / NUMBERS.worths.length;
+    return {
+      worths: shuffle(random, NUMBERS.worths.flatMap((worth) => Array(cardsPerWorth).fill(worth))),
+      urgentCard: drawUrgentCard(random),
+      unwantedIds: drawSpreadCards(random, NUMBERS.unwantedCount, dependencies.map(({ neededCardId }) => neededCardId)),
+    };
+  }
+
   // Everything random in a game, drawn before play so all rounds share it. (FR1.3, FR3.3, FR6.4)
-  // The options are for tests. A hopping chance of 0 turns hopping off, and troubleIsOn turns off all that
-  // can go wrong, with everything else the same. (NFR8, NFR18) More draws always come after the older
-  // ones, and the extra days last, so that a seed keeps its cards and its first 10 days. (NFR19)
-  function drawSetup(seed, { hoppingChance = NUMBERS.hoppingChance, troubleIsOn = true, dayCount = ROUND_DAYS } = {}) {
+  // The options are for tests. A hopping chance of 0 turns hopping off, troubleIsOn turns off all that can
+  // go wrong, and plansChange turns off worth, the urgent card and the unwanted cards, with everything else
+  // the same. (NFR8, NFR18, NFR28) More draws always come after the older ones, and the extra days last, so
+  // that a seed keeps its cards and its first 10 days. (NFR19)
+  function drawSetup(seed, options = {}) {
+    const { hoppingChance = NUMBERS.hoppingChance, troubleIsOn = true, plansChange = true, dayCount = ROUND_DAYS } = options;
     const random = createRandom(seed);
-    const cards = Array.from({ length: NUMBERS.deckSize }, (_, index) => ({
-      id: index + 1,
-      work: {
-        analysis: drawWhole(random, NUMBERS.work.analysis),
-        dev: drawWhole(random, NUMBERS.work.dev),
-        test: drawWhole(random, NUMBERS.work.test),
-      },
-    }));
+    const cards = Array.from({ length: NUMBERS.deckSize }, (_, index) => ({ id: index + 1, work: drawWork(random) }));
     const drawCapacity = () => drawWhole(random, NUMBERS.capacity);
     const drawHop = () => random() < hoppingChance;
     const dailyCapacity = drawForEachDay(ROUND_DAYS, drawCapacity);
     const hopRolls = drawForEachDay(ROUND_DAYS, drawHop);
     const trouble = drawTrouble(random);
+    const { worths, urgentCard, unwantedIds } = drawPlans(random, trouble);
     const extraDays = dayCount - ROUND_DAYS;
+    const deck = troubleIsOn ? cards.map((card) => addTrouble(card, trouble)) : cards;
+    const urgentInThisGame = troubleIsOn ? urgentCard : { ...urgentCard, problem: null, hasDefect: false };
     return {
-      deck: troubleIsOn ? cards.map((card) => addTrouble(card, trouble)) : cards,
+      deck: deck.map((card, index) => ({ ...card, worth: plansChange ? worths[index] : 1 })),
+      urgentCard: plansChange ? urgentInThisGame : null,
+      unwantedIds: plansChange ? unwantedIds : [],
       dailyCapacity: addDays(dailyCapacity, drawForEachDay(extraDays, drawCapacity)),
       hopRolls: addDays(hopRolls, drawForEachDay(extraDays, drawHop)),
       troubleIsOn,
+      plansChange,
       dayCount,
     };
   }
@@ -158,10 +225,13 @@
     return { state: 'hidden', cost: null, pointsLeft: null, capacitySpent: 0 }; // Then 'found', and then 'fixed'.
   }
 
-  function createCard({ id, work, problem = null, hasDefect = false, neededCardId = null }, index, batchSize) {
+  function createCard({ id, work, worth = 1, isUrgent = false, problem = null, hasDefect = false, neededCardId = null }, batch) {
     return {
       id,
-      batch: batchSize ? Math.floor(index / batchSize) + 1 : null,
+      batch,
+      worth, // In coins, on the day it became available. (FR19.1, FR20.2)
+      isUrgent,
+      capacitySpent: 0, // Working, clearing and fixing. It is wasted if the card leaves the board. (FR21.6)
       work: { ...work },
       column: 'backlog',
       part: null,
@@ -184,13 +254,18 @@
 
   // A round on day 1 with every card still in the backlog. (FR1.3, FR1.4)
   function createRound(policy, setup) {
-    const { troubleIsOn = true, dayCount = ROUND_DAYS } = setup;
+    const { troubleIsOn = true, dayCount = ROUND_DAYS, urgentCard = null, unwantedIds = [] } = setup;
+    const batchOf = (index) => (policy.batchSize ? Math.floor(index / policy.batchSize) + 1 : null);
     const round = {
       policy,
       day: 1,
       dayCount,
       troubleIsOn,
-      cards: setup.deck.map((card, index) => createCard(card, index, policy.batchSize)),
+      cards: setup.deck.map((card, index) => createCard(card, batchOf(index))), // Those on the board now.
+      urgentCard: urgentCard && createCard(urgentCard, null), // Waits here until its day, and has no batch. (FR20.1, FR20.5)
+      unwantedIds: [...unwantedIds], // Waits here until its day. The screens never read it. (FR21.2)
+      droppedCards: [], // The cards that left the board because nobody wants them any more. (FR21.3)
+      news: null, // How the plans changed at the start of today, if they did. (FR22.3, FR22.4)
       dailyCapacity: setup.dailyCapacity,
       hopRolls: setup.hopRolls,
       cardsHeldUp: 0, // Cards that got stuck on a dependency. (NFR17)
@@ -217,11 +292,67 @@
     }
   }
 
+  // The plans change before anyone pays for the extra cards they hold. (FR20.1, FR21.3)
   function startDay(round) {
     startPersonDays(round);
     for (const card of round.cards) card.workedTodayBy = [];
+    round.news = changePlans(round);
     for (const person of TEAM) chargeSwitching(round, person.id);
     if (round.policy.assignment === 'push') handOutCards(round);
+  }
+
+  // ---- When plans change ----
+
+  // What is different from today on, or null on every other day. It never depends on the round. (NFR25)
+  function changePlans(round) {
+    const isUrgentDay = round.day === NUMBERS.urgentDay && round.urgentCard !== null;
+    const isPlanChangeDay = round.day === NUMBERS.planChangeDay && round.unwantedIds.length > 0;
+    if (!isUrgentDay && !isPlanChangeDay) return null;
+    return {
+      urgentArrived: isUrgentDay,
+      holderId: isUrgentDay ? addUrgentCard(round) : null,
+      ...(isPlanChangeDay ? dropUnwantedCards(round) : { droppedIds: [], keptIds: [], wastedPoints: 0 }),
+    };
+  }
+
+  // It is the first card in the backlog. Says who got it at once, if somebody did. (FR20.1, FR20.4)
+  function addUrgentCard(round) {
+    round.cards.unshift(round.urgentCard);
+    round.urgentCard = null;
+    return handOnUrgentCard(round);
+  }
+
+  // Cards that nobody wants any more leave the board from any column, and all work on them is wasted. One
+  // that is already done stays as it is. A list of their own keeps them out of every count. (FR21.3, FR21.4, FR21.6)
+  function dropUnwantedCards(round) {
+    const isDropped = ({ id, column }) => round.unwantedIds.includes(id) && column !== 'done';
+    const keptIds = round.unwantedIds.filter((id) => findCard(round, id).column === 'done');
+    round.droppedCards = round.cards.filter(isDropped);
+    round.cards = round.cards.filter((card) => !isDropped(card));
+    for (const card of round.droppedCards) card.ownerId = null;
+    round.unwantedIds = [];
+    return { droppedIds: round.droppedCards.map(({ id }) => id), keptIds, wastedPoints: pointsWasted(round) };
+  }
+
+  function pointsWasted({ droppedCards }) {
+    return droppedCards.reduce((sum, { capacitySpent }) => sum + capacitySpent, 0);
+  }
+
+  // When cards are handed out, the urgent card never waits: the specialist for its next column gets it,
+  // whatever they hold and even if their day has ended. Of two, the one with fewer cards. Says who got
+  // it, or null when it did not have to move on. They still have to pay for it. (FR20.4, FR20.5)
+  function handOnUrgentCard(round) {
+    const card = round.cards.find(({ isUrgent, part, column }) => isUrgent && part !== 'doing' && column !== 'done');
+    if (!card || round.policy.assignment !== 'push') return null;
+    const countOf = ({ id }) => cardsInProgress(round, id).length;
+    const [{ id }] = TEAM.filter(({ specialty }) => specialty === nextColumn(card.column))
+      .sort((first, second) => countOf(first) - countOf(second)); // Of equals, the team order stays.
+    giveCard(round, id, card);
+    return id;
+  }
+
+  function heldUrgentCard(round, personId) {
+    return cardsInProgress(round, personId).find(({ isUrgent }) => isUrgent);
   }
 
   // ---- Handing out cards (push) ----
@@ -241,10 +372,11 @@
     }
   }
 
-  // Whether this person holds nothing to work on, to fix, or to clear before a new card. (FR15.1, FR15.2)
+  // Whether this person holds nothing to work on, to fix, or to clear before a new card. The urgent card
+  // always comes before a new one, whatever it needs. (FR15.1, FR15.2, FR20.6)
   function needsNewCard(round, personId) {
     return !cardsInProgress(round, personId).some((card) => (
-      isWorkable(round, personId, card) || hasFoundDefect(card) || (hasOpenProblem(card) && card.problem.isDue)
+      card.isUrgent || isWorkable(round, personId, card) || hasFoundDefect(card) || (hasOpenProblem(card) && card.problem.isDue)
     ));
   }
 
@@ -259,9 +391,9 @@
 
   // The first card this person may have, of the oldest batch that has one waiting for its current phase.
   // With a column, only a card that goes into that column next. It does not matter here whether the
-  // card needs another one. (FR4.2, FR4.3, FR14.7, FR17.3)
+  // card needs another one. The urgent card is in no batch. (FR4.2, FR4.3, FR14.7, FR17.3, FR20.5)
   function nextCardToHandOut(round, personId, wantedColumn) {
-    const batches = new Set(round.cards.map((card) => card.batch));
+    const batches = new Set(round.cards.filter(({ isUrgent }) => !isUrgent).map((card) => card.batch));
     for (const batch of batches) {
       const cards = round.cards.filter((card) => card.batch === batch && card.column !== 'done');
       const phase = WORKING_COLUMNS.find((column) => cards.some((card) => columnStillToWork(card) === column));
@@ -305,6 +437,40 @@
   // Cards this person has taken whose work in the column is not finished.
   function cardsInProgress(round, personId) {
     return round.cards.filter((card) => card.ownerId === personId);
+  }
+
+  // ---- What a card is worth ----
+
+  // In hundredths of a coin, so that every figure is a whole number and adding them never rounds.
+  // A share of the starting worth goes each day, until nothing is left. (FR19.2, FR19.3, FR20.2)
+  function worthOn({ worth, isUrgent }, day) {
+    const percentLost = isUrgent
+      ? (day - NUMBERS.urgentDay) * NUMBERS.urgentFadingPerDay
+      : (day - 1) * NUMBERS.fadingPerDay;
+    return worth * Math.max(0, 100 - percentLost);
+  }
+
+  // What a card earned if it is done, and otherwise what it is worth today. (FR19.2, FR21.4)
+  function worthNow(round, card) {
+    return worthOn(card, card.column === 'done' ? card.doneDay : Math.min(round.day, round.dayCount));
+  }
+
+  // What each card is worth less than yesterday, in hundredths of a coin: those that were not done, and those
+  // that left the board this morning, which lost all they had. (FR19.2, FR21.3, FR22.13)
+  function lossesOvernight(round) {
+    if (round.day === 1 || isRoundOver(round)) return [];
+    const faded = round.cards
+      .filter((card) => card.doneDay === null || card.doneDay >= round.day)
+      .filter(({ isUrgent }) => !isUrgent || round.day > NUMBERS.urgentDay)
+      .map((card) => ({ cardId: card.id, lost: worthOn(card, round.day - 1) - worthOn(card, round.day) }));
+    const leftToday = round.news ? round.droppedCards.filter(({ id }) => round.news.droppedIds.includes(id)) : [];
+    const gone = leftToday.map((card) => ({ cardId: card.id, lost: worthOn(card, round.day - 1) }));
+    return [...faded, ...gone].filter(({ lost }) => lost > 0);
+  }
+
+  // A card that is not done earns nothing. (FR19.3)
+  function valueDelivered(round) {
+    return round.cards.filter(({ column }) => column === 'done').reduce((sum, card) => sum + worthNow(round, card), 0);
   }
 
   // ---- What is wrong with a card ----
@@ -359,11 +525,11 @@
     return kindOfWork(card) === 'work' && whyNotWorkInColumn(round, personId, card, card.column) === null;
   }
 
-  // The card that comes first when cards are handed out: one to work on, then a problem, and then a
-  // defect. Undefined when this person holds nothing they can act on. (FR15.2)
+  // The card that comes first when cards are handed out: the urgent card, then one to work on, then a
+  // problem, and then a defect. Undefined when this person holds nothing they can act on. (FR15.2, FR20.6)
   function firstOfOwnCards(round, personId) {
     const oldestFirst = cardsInProgress(round, personId).sort(byAge);
-    return oldestFirst.find((card) => isWorkable(round, personId, card))
+    return heldUrgentCard(round, personId) || oldestFirst.find((card) => isWorkable(round, personId, card))
       || oldestFirst.find(hasOpenProblem) || oldestFirst.find(hasFoundDefect);
   }
 
@@ -461,9 +627,13 @@
     return null;
   }
 
+  // Someone who was given the urgent card works on nothing else, not even on the same kind of work. (FR20.6)
   function whyNotKindOfWork(round, personId, card) {
+    const isHandedOut = round.policy.assignment === 'push';
+    const urgentCard = isHandedOut ? heldUrgentCard(round, personId) : undefined;
+    if (urgentCard && urgentCard !== card) return refuse('urgent-card-first', { firstCardId: urgentCard.id });
     if (kindOfWork(card) === 'work') return whyNotWorkInColumn(round, personId, card, card.column);
-    return round.policy.assignment === 'push' ? whyNotFirst(round, personId, card) : null;
+    return isHandedOut ? whyNotFirst(round, personId, card) : null;
   }
 
   function canWorkOn(round, personId, cardId) {
@@ -485,9 +655,11 @@
       problemAppeared: false, defectFound: false, switchingCost: 0, builderSwitchingCost: 0,
       ...DO_WORK[kind](round, personId, card),
     };
+    const urgentHolderId = handOnUrgentCard(round); // Before any other card is handed out. (FR20.5)
+    const urgentSwitchingCost = urgentHolderId === null ? 0 : chargeSwitching(round, urgentHolderId); // (FR20.4)
     const given = round.policy.assignment === 'push' ? handOutAfter(round, personId, card, kind, outcome) : [];
     const givenCardIds = given.filter((gift) => gift.personId === personId).map((gift) => gift.cardId);
-    return { ok: true, kind, ...outcome, givenCardIds };
+    return { ok: true, kind, ...outcome, urgentHolderId, urgentSwitchingCost, givenCardIds };
   }
 
   // When cards are handed out, someone who is free or stuck gets a new one "at once", not the next day. But
@@ -505,6 +677,7 @@
     const spent = Math.min(personDay.capacityLeft, Math.ceil(points / speed));
     personDay.capacityLeft -= spent;
     round.capacitySpent += spent; // Half-speed work counts in full. (FR7.4)
+    card.capacitySpent += spent; // (FR21.6)
     if (spent > 0 && !card.workedTodayBy.includes(personId)) card.workedTodayBy.push(personId);
     if (spent > 0 && card.builderId === personId) card.isUntouched = false;
     return { spent, workDone: Math.min(points, spent * speed) };
@@ -647,6 +820,11 @@
     return first.startedDay - second.startedDay || first.id - second.id;
   }
 
+  // The most valuable first, by what a card was worth at the start. Of equal cards the order stays. (FR19.4)
+  function byWorth(first, second) {
+    return second.worth - first.worth;
+  }
+
   function workOnFirst(card) {
     return card ? { type: 'work', cardId: card.id } : null;
   }
@@ -677,14 +855,16 @@
   }
 
   // Habits 3 and 4: waiting work in their specialty, then a card that the tester may not test, or else
-  // a card from the backlog. A defect that nobody holds is waiting work for a developer.
+  // a card from the backlog, the most valuable first. A defect that nobody holds is waiting work for a
+  // developer. The urgent card comes before all of these, also outside their specialty. (FR15.3, FR19.4, FR20.7)
   function chooseWorkToTake(round, personId) {
     const { specialty } = findPerson(personId);
     const oldestFirst = [...round.cards].sort(byAge);
-    const isWaiting = (card) => (card.part === 'ready' && nextColumn(card.column) === specialty)
-      || (specialty === 'dev' && hasFoundDefect(card) && card.ownerId === null);
-    const inBacklog = oldestFirst.filter((card) => card.column === 'backlog');
-    for (const card of [...oldestFirst.filter(isWaiting), ...oldestFirst.filter(isLeftByTester), ...inBacklog]) {
+    const isDefectToFix = (card) => specialty === 'dev' && hasFoundDefect(card) && card.ownerId === null;
+    const isWaiting = (card) => (card.part === 'ready' && nextColumn(card.column) === specialty) || isDefectToFix(card);
+    const urgent = oldestFirst.filter((card) => card.isUrgent && (!hasFoundDefect(card) || isDefectToFix(card)));
+    const inBacklog = oldestFirst.filter((card) => card.column === 'backlog').sort(byWorth);
+    for (const card of [...urgent, ...oldestFirst.filter(isWaiting), ...oldestFirst.filter(isLeftByTester), ...inBacklog]) {
       const column = nextColumn(card.column);
       if (hasFoundDefect(card)) {
         if (whyNotWork(round, personId, card) === null) return workOnFirst(card);
@@ -695,10 +875,11 @@
     return null;
   }
 
-  // Habit 6: a problem, then a defect, and then a card in their specialty before any other. (FR15.4)
+  // Habit 6: the urgent card, then a problem, then a defect, and then a card in their specialty before
+  // any other. (FR15.4, FR20.8)
   function chooseCardToHelp(personId, canDo) {
     const { specialty } = findPerson(personId);
-    return workOnFirst(canDo.find(hasOpenProblem) || canDo.find(hasFoundDefect)
+    return workOnFirst(canDo.find(({ isUrgent }) => isUrgent) || canDo.find(hasOpenProblem) || canDo.find(hasFoundDefect)
       || canDo.find((card) => card.column === specialty) || canDo[0]);
   }
 
@@ -851,8 +1032,21 @@
     };
   }
 
+  // How plans that change worked out. No days are given for an urgent card that is not done. (FR19.3, FR22.6, FR22.7)
+  function summarisePlans(round) {
+    const urgentCard = round.cards.find(({ isUrgent, column }) => isUrgent && column === 'done');
+    return {
+      value: valueDelivered(round), // In hundredths of a coin.
+      urgentDays: urgentCard ? urgentCard.doneDay - NUMBERS.urgentDay + 1 : null,
+      wastedPoints: pointsWasted(round),
+      wastedCards: round.droppedCards.filter(({ capacitySpent }) => capacitySpent > 0).length,
+    };
+  }
+
   // An average with no cards behind it is null, never 0. (FR7.2, FR7.3, FR18.5)
+  // Cards that left the board still count in the time blocked and the defects. (FR22.12)
   function summariseRound(round) {
+    const allCards = [...round.cards, ...round.droppedCards];
     const done = round.cards.filter((card) => card.column === 'done');
     const unfinished = round.cards.filter((card) => card.startedDay !== null && card.column !== 'done');
     return {
@@ -861,25 +1055,27 @@
       unfinished: unfinished.length,
       averageAge: average(unfinished.map((card) => round.dayCount - card.startedDay + 1)),
       percentBusy: (100 * round.capacitySpent) / round.capacityTotal, // (FR7.4)
-      averageBlocked: average(round.cards.filter(({ gotStuck }) => gotStuck).map(({ stuckDays }) => stuckDays)),
-      ...summariseDefects(round.cards),
+      averageBlocked: average(allCards.filter(({ gotStuck }) => gotStuck).map(({ stuckDays }) => stuckDays)),
+      ...summariseDefects(allCards),
       cardsHeldUp: round.cardsHeldUp,
+      ...summarisePlans(round),
     };
   }
 
   // ---- The game ----
 
   // A new game waits on day 1 with an empty board. startDay(game.round) begins play. (FR1.4)
-  // The options are for tests only, and hold for all three rounds. (NFR18, NFR19)
-  function newGame(seed, { troubleIsOn = true, dayCount = ROUND_DAYS } = {}) {
+  // The options are for tests only, and hold for all three rounds. (NFR18, NFR19, NFR28)
+  function newGame(seed, { troubleIsOn = true, plansChange = true, dayCount = ROUND_DAYS } = {}) {
     return {
       seed,
       troubleIsOn,
+      plansChange,
       dayCount,
       roundIndex: 0,
       results: [],
       reviews: [],
-      round: createRound(ROUND_POLICIES[0], drawSetup(seed, { troubleIsOn, dayCount })),
+      round: createRound(ROUND_POLICIES[0], drawSetup(seed, { troubleIsOn, plansChange, dayCount })),
     };
   }
 
@@ -898,8 +1094,8 @@
     if (!isRoundOver(game.round)) return refuse('round-not-over');
     if (game.roundIndex === ROUND_POLICIES.length - 1) return refuse('game-over');
     game.roundIndex += 1;
-    const { seed, troubleIsOn, dayCount } = game;
-    game.round = createRound(ROUND_POLICIES[game.roundIndex], drawSetup(seed, { troubleIsOn, dayCount }));
+    const { seed, troubleIsOn, plansChange, dayCount } = game;
+    game.round = createRound(ROUND_POLICIES[game.roundIndex], drawSetup(seed, { troubleIsOn, plansChange, dayCount }));
     return { ok: true };
   }
 
@@ -909,6 +1105,7 @@
     WORKING_COLUMNS,
     TEAM,
     NUMBERS,
+    URGENT_CARD_ID,
     ROUND_POLICIES,
     drawSetup,
     createRound,
@@ -920,6 +1117,10 @@
     countCards,
     cardsInProgress,
     cardsHoldingUp,
+    worthOn,
+    worthNow,
+    lossesOvernight,
+    valueDelivered,
     hasOpenProblem,
     hasFoundDefect,
     needsUnfinishedCard,

@@ -31,3 +31,9 @@ Add notes while playing. Sort them afterwards: fix now, next increment, later, n
 | 2026-12-25 | 3 | Someone could take a card into Dev, do nothing, and still count as its builder. | The card reverts when they do no work on it | Fix now: done. It goes back, or to the teammate who worked on it. |
 | 2026-12-25 | 3 | Do the problems and defects feel like real work? "Close enough." | They feel real | No change for now. |
 | 2026-12-25 | 3 | Did limits help the team recover? "Yes, it forced people to resolve/clear the work." | The increment's question is answered | Yes. |
+| 2026-12-25 | 4 | The coins "just don't seem like coins", and touch the card above. | A symbol or another tone, and more space | Fix now: done. Larger gold coins with a ring and a bar. |
+| 2026-12-25 | 4 | "There were some odd pauses in my simulation." | No pause without a reason | Fix now: done. It waits for the news on days 4 and 6, and now says so. |
+| 2026-12-25 | 4 | "The value loss doesn't FEEL painful enough visually." | A coin that falls off or spills, without a busy screen | Fix now: done. Coins empty and fall each day, and the loss of the day is shown. |
+| 2026-12-25 | 4 | Results: "Urgent request done" sounds like a number of cards. | "Urgent request cycle time" | Fix now: done. |
+| 2026-12-25 | 4 | Results: the tooltip for "Started but not finished" can hit harder. | Drinks we didn't get paid for | Fix now: done. |
+| 2026-12-25 | 4 | After the changes, on the look, realism, limits and the results: "It all works for me." | The increment does what it should | Yes. |

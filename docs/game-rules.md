@@ -27,13 +27,18 @@ its number. Badly chosen WIP limits must produce bad results.
   goes back to Analysis. If only a teammate worked on it, that teammate takes it
   over. (owner, 2026-12-25)
 - Each round has one urgent request and one priority change, at the same point.
+  The priority change makes some cards worthless. They leave the board at once,
+  and the work done on them is wasted. (owner, 2026-12-25)
 - The team's goal is customer value delivered. Value decays over time.
+  Every card loses the same share of its starting worth each day, and the urgent
+  request loses more. (owner, 2026-12-25)
 
 ## What changes per round
 
 | | Round 1: push | Round 2: pull | Round 3: pull with WIP limits |
 |---|---|---|---|
 | Who chooses the work | The system assigns it, and the facilitator plays the manager | Each person | Each person |
+| Urgent request | The specialist drops everything for it | Anyone can take it | Anyone can take it, within the limits |
 | When idle | A new card is assigned at once, in their specialty if there is one | Pull any card | Pull if there is room, otherwise help |
 | Moving between phases | A whole batch finishes a phase before the next one starts | One card at a time | One card at a time |
 | Two people on one card | Not allowed | Allowed | Allowed |

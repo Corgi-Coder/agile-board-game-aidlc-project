@@ -157,11 +157,57 @@ In:
 Out: urgent work, value decay, predictions, following one card, drawn faces, new
 colours, sick days, a Code Review column, and the RPG theme.
 
+## Increment 4: when plans change
+
+**Question: does limiting work in progress help the team react to change?**
+
+Agreed with the owner on 2026-12-25. If the answer is no, the game shows that.
+The same cards and the same days are used in every round. The numbers below are
+starting points, to be checked with 200 automatic games.
+
+Finished on 2026-12-25. After playing, the owner said "It all works for me". Over
+200 automatic games, limits delivered the most value and wasted the least work.
+Round 1 was still the fastest with the urgent request itself.
+
+In:
+- **Value that fades**
+  - Each card starts worth 1, 2 or 3 coins, shown on the card. They empty as it
+    loses worth, and coins fall off each new day. (owner, 2026-12-25)
+  - Every card loses the same share of its starting worth each day: 5%. It stops
+    fading when it is done.
+  - In Rounds 2 and 3 people can choose the most valuable card first. In Round 1
+    the manager goes in card order.
+- **One urgent request**
+  - It arrives on day 4, is worth 6 coins, and loses 20% a day.
+  - Round 1: the manager makes the specialist drop everything. They do it first,
+    their other cards wait, and switching costs points as usual.
+  - Rounds 2 and 3: anyone can take it. In Round 3 it gets no exemption from the
+    limits.
+- **One change of plan**
+  - On day 6 the customer no longer wants 3 of the cards. They become worth nothing.
+  - They leave the board at once in every round. Work already done on them is
+    wasted. A card that is already done keeps its worth.
+- **Screens**
+  - Three new rows: "Value delivered", "Urgent request cycle time" and
+    "Work wasted on unwanted cards". "Average age of unfinished cards" goes. That makes nine rows.
+  - The headline leads with value: "Same team, same cards. Round 3 delivered 24
+    coins of value. Round 1 delivered 3." The numbers there are only an example.
+  - One review question per round is swapped for one about change. There are still
+    three each. (owner, 2026-12-25)
+
+    | Round | New question | Replaces |
+    |---|---|---|
+    | 1 | When the plan changed, how much work was wasted, and why? | Pick a card that got stuck. What did everyone do while it was stuck? |
+    | 2 | How did the team decide what to do first? | What changed when people chose their own work? |
+    | 3 | What made it easier or harder to react to the urgent request? | What did you do when a column was full? |
+
+Out: due dates, new cards joining the backlog, predictions, following one card,
+drawn faces, new colours, sick days, a Code Review column, and the RPG theme.
+
 ## Likely next
 
 | # | Increment | Question it answers |
 |---|---|---|
-| 4 | Urgent work and value decay | Does low WIP help the team react to change? |
 | 5 | Predictions, follow one card, 2 to 12 people, team-chosen limits, "What if?", practice round, facilitator controls | Can a facilitator run it for a real class size? |
 | 6 | Trial with a real group on one shared screen | Does it teach, and is multiplayer worth building? |
 

@@ -1,7 +1,8 @@
 'use strict';
 
-// The game never locks up. (NFR19) In 200 games, people make random allowed moves for 10 days, in every
-// round. From where the board stands at the end of each of those days, every card can still be finished.
+// The game never locks up. (NFR19, NFR29) In 200 games, people make random allowed moves for 10 days, in every
+// round. From where the board stands at the end of each of those days, every card on it can still be finished.
+// Plans change here as in a real game: an urgent card comes on day 4, and unwanted cards leave on day 6.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -49,6 +50,7 @@ function assertCanFinish(round, name) {
 }
 
 function checkGames(policy) {
+  let cardsDropped = 0;
   for (let seed = 1; seed <= 200; seed += 1) {
     const random = createRandom(seed);
     const round = engine.createRound(policy, engine.drawSetup(seed, { dayCount: DAY_COUNT }));
@@ -57,11 +59,15 @@ function checkGames(policy) {
       playRandomDay(round, random);
       assertCanFinish(structuredClone(round), `Seed ${seed} after day ${day}`);
     }
+    assert.ok(engine.findCard(round, engine.URGENT_CARD_ID)); // The plans did change.
+    assert.equal(round.droppedCards.length + round.cards.length, 25);
+    cardsDropped += round.droppedCards.length;
   }
+  assert.ok(cardsDropped > 0);
 }
 
 engine.ROUND_POLICIES.forEach((policy, index) => {
-  test(`NFR19 from anywhere in 200 games of random moves, every card can be finished: policy ${index + 1}`, () => {
+  test(`NFR19 NFR29 from anywhere in 200 games of random moves, every card on the board can be finished: policy ${index + 1}`, () => {
     checkGames(policy);
   });
 });
