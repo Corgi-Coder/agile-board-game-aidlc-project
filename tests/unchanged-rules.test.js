@@ -2,39 +2,78 @@
 
 // The rules must stay as they were before Increment 2. (NFR10)
 // Increment 3 added what can go wrong. With that switched off, nothing else may have changed. (NFR18)
-// saved-results.json was made once from the unchanged engine. It holds one line per game, for
-// seeds 1 to 200, and per round the five figures and a fingerprint of what happened to every card.
-// Never make it again to get this test to pass.
+// Increment 4 let plans change. With that switched off too, the results of Increment 3 must come back. (NFR28)
+// Both files with saved results were made once, each from the unchanged engine of its time, and hold one
+// line per game, for seeds 1 to 200. Never make them again to get a test to pass.
+// - saved-results.json: per round five figures, and a fingerprint of what happened to every card.
+// - saved-results-3.json: per round all twelve figures of Increment 3, and a fingerprint of everything it
+//   knew about the cards, and of its daily records.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const engine = require('../js/engine.js');
 const savedGames = require('./saved-results.json');
+const savedGames3 = require('./saved-results-3.json');
 
 const FIGURES = ['delivered', 'averageCycleTime', 'unfinished', 'averageAge', 'percentBusy'];
 
+// Only what existed in Increment 3, by name. A field that was added later is not compared. (NFR28)
+const FIGURES_3 = [...FIGURES, 'averageBlocked', 'defectPoints', 'defectsFound', 'defectsFixed', 'averageDefectCost', 'cardsTested', 'cardsHeldUp'];
+const CARD_FIELDS = ['id', 'batch', 'column', 'part', 'workLeft', 'ownerId', 'startedDay', 'doneDay', 'neededCardId', 'builderId',
+  'isUntouched', 'isTakenOver', 'devFinishedDay', 'gotStuck', 'stuckDays'];
+const PROBLEM_FIELDS = ['column', 'textNumber', 'state', 'appearsAt', 'pointsLeft', 'appearedDay', 'isDue'];
+const DEFECT_FIELDS = ['state', 'cost', 'pointsLeft', 'capacitySpent'];
+const WAITING_FIELDS = ['cardId', 'column', 'reason', 'waitsFor'];
+
+const pick = (names, object) => object && names.map((name) => object[name]);
+const hash = (value) => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
+
 // When every card was started and finished, and where it ended up.
 function fingerprint(cards) {
-  const story = cards.map(({ id, startedDay, doneDay, column, part }) => [id, startedDay, doneDay, column, part]);
-  return crypto.createHash('sha256').update(JSON.stringify(story)).digest('hex').slice(0, 16);
+  return hash(cards.map(({ id, startedDay, doneDay, column, part }) => [id, startedDay, doneDay, column, part]));
 }
 
-function playGame(seed) {
-  const game = engine.newGame(seed, { troubleIsOn: false });
+// The whole story of every card, with its trouble and who built it.
+function fingerprintOfCards(cards) {
+  return hash(cards.map((card) => [
+    ...pick(CARD_FIELDS, card), pick(engine.WORKING_COLUMNS, card.work), pick(PROBLEM_FIELDS, card.problem), pick(DEFECT_FIELDS, card.defect),
+  ]));
+}
+
+function fingerprintOfDays(days) {
+  return hash(days.map((day) => [
+    ...pick(['day', 'backlog', 'doing', 'done'], day), day.waiting.map((card) => pick(WAITING_FIELDS, card)),
+  ]));
+}
+
+function playGame(seed, options, describeOutcome) {
+  const game = engine.newGame(seed, options);
   return engine.ROUND_POLICIES.map((_, index) => {
     engine.startDay(game.round);
     while (!engine.isRoundOver(game.round)) engine.endDayOfGame(game);
-    const outcome = [...FIGURES.map((figure) => game.results[index][figure]), fingerprint(game.round.cards)];
+    const outcome = describeOutcome(game.results[index], game.round);
     engine.startNextRound(game);
     return outcome;
   });
 }
 
-test('NFR10 NFR18 with the new rules off, all 200 games give exactly the saved results, in every round', () => {
-  assert.equal(savedGames.length, 200);
-  savedGames.forEach((savedRounds, index) => {
+function assertSameGames(saved, options, describeOutcome) {
+  assert.equal(saved.length, 200);
+  saved.forEach((savedRounds, index) => {
     assert.equal(savedRounds.length, 3);
-    assert.deepEqual(playGame(index + 1), savedRounds, `The game with seed ${index + 1} is different`);
+    assert.deepEqual(playGame(index + 1, options, describeOutcome), savedRounds, `The game with seed ${index + 1} is different`);
   });
+}
+
+test('NFR10 NFR18 with the new rules off, all 200 games give exactly the saved results, in every round', () => {
+  assertSameGames(savedGames, { troubleIsOn: false, plansChange: false }, (result, { cards }) => (
+    [...pick(FIGURES, result), fingerprint(cards)]
+  ));
+});
+
+test('NFR28 with plans that never change, all 200 games give exactly the results saved from Increment 3, with every card and every day', () => {
+  assertSameGames(savedGames3, { plansChange: false }, (result, { cards, days }) => (
+    [...pick(FIGURES_3, result), fingerprintOfCards(cards), fingerprintOfDays(days)]
+  ));
 });

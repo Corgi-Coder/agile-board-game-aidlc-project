@@ -12,9 +12,11 @@ You run a team of four: an analyst, two developers and a tester. You play three 
 
 Work also goes wrong, in the same way in every round. Problems block cards, some cards need another card first, and testing finds defects.
 
+Plans change too. Cards are worth coins that fade every day, an urgent request comes in halfway, and the customer stops wanting some of the cards.
+
 After each round, a short review shows its figures, its worst pile-up and a chart of where the cards were each day. It also has questions for a group to discuss.
 
-At the end, you compare the rounds. A headline says how much faster or slower the cards moved, followed by the figures, the pile-ups and the charts of all three rounds.
+At the end, you compare the rounds. A headline says how much value each way of working delivered, followed by the figures, the pile-ups and the charts of all three rounds.
 
 ## Play
 
@@ -33,11 +35,16 @@ No round gets a bonus or a penalty. The rules are the same in all three, apart f
 
 | | Push in batches | Pull | Pull with WIP limits |
 |---|---|---|---|
-| Cards delivered | 3 | 12 | 13 |
-| Average time per card | 7.7 days | 5.0 days | 3.2 days |
-| Started but not finished | 21 | 11 | 4 |
-| Time a stuck card waits | 4.5 days | 2.0 days | 0.8 days |
-| Team busy | 92% | 93% | 95% |
+| Value delivered | 8.7 coins | 22.7 coins | 26.4 coins |
+| Cards delivered | 4 | 11 | 12 |
+| Urgent request, from arriving to done | 2 days | 4 days | 3 days |
+| Average time per card | 6.3 days | 4.7 days | 3.3 days |
+| Started but not finished | 18 | 9 | 4 |
+| Work wasted on unwanted cards | 12 points | 4 points | 0 points |
+| Time a stuck card waits | 4.1 days | 1.6 days | 0.7 days |
+| Team busy | 91% | 94% | 96% |
+
+The first round handles the urgent request fastest, because a manager makes someone drop everything for it. The other cards pay for that. Without limits, the urgent request was not finished in 24 of the 200 games.
 
 Limits only help when they are sensible. With a limit of 1 in every column, the team delivers just 9 cards. Any single game can turn out differently.
 
@@ -62,11 +69,12 @@ node --test "tests/*.test.js"
 
 ## Status
 
-Three increments are finished:
+Four increments are finished:
 
 1. A whole game for one person.
 2. Reviews, pile-ups and charts that explain the result.
 3. Problems, dependencies and defects, to see how each way of working recovers.
+4. Value that fades, an urgent request and a change of plan, to see how each way of working reacts.
 
 Playing together on several computers is not built yet.
 

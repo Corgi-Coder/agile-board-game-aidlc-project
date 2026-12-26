@@ -40,8 +40,28 @@
     return engine.findPerson(personId).name;
   }
 
+  // From whole hundredths of a coin, so that no small error creeps in. (FR19.3, FR22.1)
+  function formatCoins(hundredths) {
+    return String(Math.round(hundredths / 10) / 10);
+  }
+
+  function countCoins(hundredths) {
+    const text = formatCoins(hundredths);
+    return `${text} coin${text === '1' ? '' : 's'}`;
+  }
+
+  // The urgent card has a number only inside the game. (FR22.2)
   function titleOf(cardId) {
-    return `Card ${cardId}`;
+    return cardId === engine.URGENT_CARD_ID ? 'Urgent card' : `Card ${cardId}`;
+  }
+
+  // The same card inside a sentence, and at the start of one.
+  function nameCard(cardId) {
+    return cardId === engine.URGENT_CARD_ID ? 'the urgent card' : titleOf(cardId);
+  }
+
+  function startWithCard(cardId) {
+    return cardId === engine.URGENT_CARD_ID ? 'The urgent card' : titleOf(cardId);
   }
 
   // ---- The round ----
@@ -52,7 +72,7 @@
 
   // What can go wrong, before Round 1, and in every round who deals with it. (FR18.9)
   const TROUBLE_NEWS = [
-    'New: work can go wrong. Problems block a card, some cards need another card first, and testing can find defects. '
+    'Work can go wrong: problems block a card, some cards need another card first, and testing can find defects. '
       + 'Whoever does the Dev work on a card can\'t test it. In this round only the person holding a card can clear its problem, '
       + 'and defects go back to whoever did the Dev work.',
     'Anyone can clear a problem or fix a defect. Whoever takes a card into Dev can\'t test it. '
@@ -60,7 +80,18 @@
     'Anyone can clear a problem or fix a defect. Blocked cards take up room too.',
   ];
 
-  // One or two sentences on how this round works, and then what can go wrong in it. (FR1.5, FR18.9)
+  // How plans can change, before Round 1, and in every round who deals with an urgent request. It gives no
+  // days and no cards. (FR22.11)
+  const PLANS_NEWS = [
+    'New: plans can change. Each card is worth coins, and loses some every day until it is done. '
+      + 'Something urgent may come in, and the customer may change their mind. '
+      + 'In this round the manager makes people drop everything for an urgent request.',
+    'Anyone can take an urgent request.',
+    'Anyone can take an urgent request, but it needs room like any other card.',
+  ];
+
+  // One or two sentences on how this round works, then what can go wrong in it, and then how plans can
+  // change. (FR1.5, FR18.9, FR22.11)
   function describeIntroduction({ roundIndex, round: { policy } }) {
     const { batchSize, limits } = policy;
     const texts = [
@@ -75,7 +106,13 @@
     // True of the limits in engine.js, and checked by a test. (FR4.5)
     const reason = limits && 'Why these limits? Each is one card per specialist, plus one spare. '
       + 'Lower limits leave people without work, and higher ones let cards pile up.';
-    return { title: describeRoundName(roundIndex), text: texts[roundIndex], news: TROUBLE_NEWS[roundIndex], reason };
+    return {
+      title: describeRoundName(roundIndex),
+      text: texts[roundIndex],
+      news: TROUBLE_NEWS[roundIndex],
+      plans: PLANS_NEWS[roundIndex],
+      reason,
+    };
   }
 
   function describeProgress({ roundIndex, round }) {
@@ -86,11 +123,52 @@
   // (FR17.5)
   function describeUntouched({ cardId, takerId, helperId }) {
     return helperId === null
-      ? `Nobody worked on ${titleOf(cardId)}, so it went back to Analysis.`
-      : `${nameOf(takerId)} did no work on ${titleOf(cardId)}, so ${nameOf(helperId)} took it over.`;
+      ? `Nobody worked on ${nameCard(cardId)}, so it went back to Analysis.`
+      : `${nameOf(takerId)} did no work on ${nameCard(cardId)}, so ${nameOf(helperId)} took it over.`;
   }
 
-  // Announces the new day, with the cards left untouched the day before, or the end of the round. (FR1.2, FR17.5)
+  // (FR22.3)
+  function describeUrgentRequest({ policy, news: { holderId } }) {
+    const arrival = `An urgent request came in, worth ${formatCount(engine.NUMBERS.urgentWorth, 'coin')} and fading fast.`;
+    if (holderId !== null) return `${arrival} ${nameOf(holderId)} has to drop everything for it.`;
+    return `${arrival} Anyone can take it${policy.limits ? ', if there is room' : ''}.`;
+  }
+
+  // "Card 3", or "Cards 3, 12 and 20".
+  function listTitles(ids) {
+    return `${ids.length === 1 ? 'Card' : 'Cards'} ${listNumbers(ids)}`;
+  }
+
+  // Which cards left the board, the work that was wasted, and which cards were done in time. (FR22.4)
+  function describeUnwantedCards({ droppedIds, keptIds, wastedPoints }) {
+    const wereDone = keptIds.length === 1 ? 'it was done already, so' : 'they were done already, so';
+    if (droppedIds.length === 0) {
+      return `The customer no longer wants ${listTitles(keptIds)}, but ${wereDone} nothing was wasted.`;
+    }
+    const [they, them] = droppedIds.length === 1 ? ['It', 'it'] : ['They', 'them'];
+    const points = formatCount(wastedPoints, 'point');
+    return [
+      `The customer no longer wants ${listTitles(droppedIds)}.`,
+      wastedPoints > 0
+        ? `${they} left the board, and ${points} of work ${points === '1 point' ? 'was' : 'were'} wasted.`
+        : `${they} left the board. Nobody had worked on ${them}.`,
+      ...(keptIds.length ? [`They don't want ${listTitles(keptIds)} either, but ${wereDone} `
+        + `${keptIds.length === 1 ? 'it keeps its' : 'they keep their'} coins.`] : []),
+    ].join(' ');
+  }
+
+  // What changed at the start of today, on the days that something did.
+  function describeNews(round) {
+    const { news } = round;
+    if (!news) return [];
+    return [
+      ...(news.urgentArrived ? [describeUrgentRequest(round)] : []),
+      ...(news.droppedIds.length + news.keptIds.length > 0 ? [describeUnwantedCards(news)] : []),
+    ];
+  }
+
+  // Announces the new day, with the cards left untouched the day before and then the news of today, or the
+  // end of the round. (FR1.2, FR17.5, FR22.3, FR22.4)
   function describeDay({ roundIndex, round, results }, untouched = []) {
     const withUntouched = (text) => [text, ...untouched.map(describeUntouched)].join(' ');
     if (engine.isRoundOver(round)) {
@@ -105,7 +183,7 @@
         : `${start} Drag a card from the backlog into Analysis, then click it to work on it.`;
     }
     const finished = round.cards.filter((card) => card.doneDay === round.day - 1).length;
-    return withUntouched(`${start} ${formatCount(finished, 'card')} reached Done yesterday.`);
+    return [withUntouched(`${start} ${formatCount(finished, 'card')} reached Done yesterday.`), ...describeNews(round)].join(' ');
   }
 
   // ---- The board ----
@@ -130,9 +208,12 @@
     });
   }
 
+  function listNumbers(ids) {
+    return ids.length === 1 ? String(ids[0]) : `${ids.slice(0, -1).join(', ')} and ${ids[ids.length - 1]}`;
+  }
+
   function listCards(ids) {
-    if (ids.length === 1) return `card ${ids[0]}`;
-    return `cards ${ids.slice(0, -1).join(', ')} and ${ids[ids.length - 1]}`;
+    return `${ids.length === 1 ? 'card' : 'cards'} ${listNumbers(ids)}`;
   }
 
   // Why a card in "ready" is not moving, and what to do about it. (FR2.2, FR2.5, FR4.3)
@@ -180,11 +261,40 @@
     return nameOf(card.ownerId) + (helpers.length ? `, helped by ${helpers.join(' and ')}` : '');
   }
 
+  // The coins to draw, each as the part of it that is left, the number beside them if there is one, and the
+  // same in words. An ordinary card keeps a place for every coin it started with, and they empty one after
+  // the other, so that the loss can be seen. (FR22.1, FR22.2)
+  function describeCoins(round, card) {
+    const worth = engine.worthNow(round, card);
+    if (card.column === 'done') return { parts: [1], amount: formatCoins(worth), words: `Earned ${countCoins(worth)}` };
+    if (card.isUrgent) return { parts: [1], amount: formatCoins(worth), words: `Worth ${countCoins(worth)} today` };
+    const parts = Array.from({ length: card.worth }, (_, index) => {
+      const inOthers = 100 * (card.worth - 1 - index); // The last coins are the last to empty.
+      return Math.min(100, Math.max(0, worth - inOthers)) / 100;
+    });
+    return { parts, amount: null, words: `Worth ${countCoins(worth)} today` };
+  }
+
+  // What the team lost since yesterday because cards were not done, and how many coins fall off each card:
+  // one small one, two big ones from the urgent card, and all of them from a card nobody wants any more. (FR22.13)
+  function describeLosses(round) {
+    const losses = engine.lossesOvernight(round);
+    if (losses.length === 0) return { total: null, falling: [] };
+    const falling = losses.map(({ cardId }) => {
+      if (cardId === engine.URGENT_CARD_ID) return { cardId, count: 2, isBig: true };
+      const dropped = round.droppedCards.find(({ id }) => id === cardId);
+      return dropped ? { cardId, count: dropped.worth, isBig: true } : { cardId, count: 1, isBig: false };
+    });
+    return { total: `\u2212${countCoins(losses.reduce((sum, { lost }) => sum + lost, 0))} today`, falling };
+  }
+
   // What to show on a card, for the person now being played. (FR2.2, FR3.8, FR4.6)
   function describeCard(round, card, personId) {
     const actions = { clear: 'Clear', fix: 'Fix', work: card.ownerId === personId ? 'Work' : 'Help' };
     return {
       title: titleOf(card.id),
+      isUrgent: card.isUrgent,
+      coins: describeCoins(round, card),
       batch: card.batch === null ? null : `Batch ${card.batch}`,
       state: card.part || card.column,
       work: describeWorkOnCard(round, card),
@@ -222,17 +332,17 @@
   // ---- Messages ----
 
   function describeWaitingCard(round, card) {
-    if (card.column === 'done') return `${titleOf(card.id)} is already done.`;
+    if (card.column === 'done') return `${startWithCard(card.id)} is already done.`;
     const next = COLUMN_NAMES[engine.nextColumn(card.column)];
     if (round.policy.assignment === 'push') {
-      if (card.column === 'backlog') return `${titleOf(card.id)} is waiting to be handed out.`;
+      if (card.column === 'backlog') return `${startWithCard(card.id)} is waiting to be handed out.`;
       const holdingUp = engine.cardsHoldingUp(round, card);
       return holdingUp.length
-        ? `${titleOf(card.id)} is waiting for ${listCards(holdingUp.map(({ id }) => id))} to finish ${COLUMN_NAMES[card.column]}. `
+        ? `${startWithCard(card.id)} is waiting for ${listCards(holdingUp.map(({ id }) => id))} to finish ${COLUMN_NAMES[card.column]}. `
           + 'A batch moves on together.'
-        : `${titleOf(card.id)} is ready for ${next}. It is handed out as soon as someone is free.`;
+        : `${startWithCard(card.id)} is ready for ${next}. It is handed out as soon as someone is free.`;
     }
-    return `${titleOf(card.id)} is waiting. Drag it to ${next} to take it.`;
+    return `${startWithCard(card.id)} is waiting. Drag it to ${next} to take it.`;
   }
 
   const NOT_YET = ['needed-card-not-started', 'needed-card-not-done', 'built-it'];
@@ -249,7 +359,13 @@
   function describeOtherWorkFirst(name, card, firstCard) {
     const first = engine.kindOfWork(firstCard) === 'clear' ? 'clear' : 'finish';
     const second = engine.kindOfWork(card) === 'clear' ? 'clearing' : 'fixing';
-    return `${name} has to ${first} ${titleOf(firstCard.id)} before ${second} ${titleOf(card.id)}.`;
+    return `${name} has to ${first} ${nameCard(firstCard.id)} before ${second} ${nameCard(card.id)}.`;
+  }
+
+  // Someone who was given the urgent card. (FR20.6)
+  function describeUrgentCardFirst(card, urgentCard) {
+    const first = { clear: 'Clear its problem', fix: 'Fix its defect', work: 'Work on that' }[engine.kindOfWork(urgentCard)];
+    return `${startWithCard(urgentCard.id)} comes first. ${first} before ${nameCard(card.id)}.`;
   }
 
   // Why this person counts as the builder. Someone who was given the card, or took it over, never took it
@@ -262,29 +378,31 @@
     const name = nameOf(personId);
     switch (refusal.reason) {
       case 'needed-card-not-started': // (FR14.4)
-        return `${titleOf(card.id)} needs card ${card.neededCardId}, which hasn't been started. `
+        return `${startWithCard(card.id)} needs card ${card.neededCardId}, which hasn't been started. `
           + `Start card ${card.neededCardId} first.`;
       case 'needed-card-not-done': // (FR14.6)
-        return `${titleOf(card.id)} needs card ${card.neededCardId}, which isn't done yet. Choose something else for ${name}.`;
+        return `${startWithCard(card.id)} needs card ${card.neededCardId}, which isn't done yet. Choose something else for ${name}.`;
       case 'built-it': // (FR17.2)
-        return `${name} ${describeBuilding(round, card, titleOf(card.id))}, so someone else has to test it. Choose something else for ${name}.`;
+        return `${name} ${describeBuilding(round, card, nameCard(card.id))}, so someone else has to test it. Choose something else for ${name}.`;
       case 'other-work-first':
         return describeOtherWorkFirst(name, card, engine.findCard(round, refusal.firstCardId));
+      case 'urgent-card-first':
+        return describeUrgentCardFirst(card, engine.findCard(round, refusal.firstCardId));
       case 'column-full': // (FR5.3)
         return `${COLUMN_NAMES[refusal.column]} is full (${refusal.count} of ${refusal.limit}). `
           + `Choose something else for ${name}.`;
       case 'cards-assigned':
-        return `Cards are handed out in this round, so ${name} cannot take ${titleOf(card.id)}.`;
+        return `Cards are handed out in this round, so ${name} cannot take ${nameCard(card.id)}.`;
       case 'not-your-card':
-        return `${titleOf(card.id)} was given to ${nameOf(card.ownerId)}. Nobody can help on it in this round.`;
+        return `${startWithCard(card.id)} was given to ${nameOf(card.ownerId)}. Nobody can help on it in this round.`;
       case 'not-in-doing':
         return describeClickOnWaiting(round, personId, card);
       case 'wrong-column':
-        return `${titleOf(card.id)} can only move to ${COLUMN_NAMES[engine.nextColumn(card.column)]} next.`;
+        return `${startWithCard(card.id)} can only move to ${COLUMN_NAMES[engine.nextColumn(card.column)]} next.`;
       case 'work-not-finished':
-        return `${titleOf(card.id)} still has work left in ${COLUMN_NAMES[card.column]}.`;
+        return `${startWithCard(card.id)} still has work left in ${COLUMN_NAMES[card.column]}.`;
       case 'already-done':
-        return `${titleOf(card.id)} is already done.`;
+        return `${startWithCard(card.id)} is already done.`;
       case 'no-such-card':
         return 'That is not a card in this game.';
       case 'no-capacity':
@@ -321,7 +439,7 @@
   }
 
   function describeTake(personId, cardId, column, { switchingCost, mayGoBack }) {
-    const taken = `${nameOf(personId)} took ${titleOf(cardId)} into ${COLUMN_NAMES[column]}.`;
+    const taken = `${nameOf(personId)} took ${nameCard(cardId)} into ${COLUMN_NAMES[column]}.`;
     const cost = switchingCost > 0 ? [`Switching between cards cost ${formatCount(switchingCost, 'point')}.`] : [];
     const warning = mayGoBack // (FR17.5)
       ? [`${nameOf(personId)} has no points left, so it goes back at the end of the day unless a teammate works on it.`] : [];
@@ -337,7 +455,7 @@
   }
 
   function describeSpent(personId, cardId, spent) {
-    return `${nameOf(personId)} spent ${formatCount(spent, 'point')} on ${titleOf(cardId)}.`;
+    return `${nameOf(personId)} spent ${formatCount(spent, 'point')} on ${nameCard(cardId)}.`;
   }
 
   function describeClearing(round, personId, card, { spent, finished }) {
@@ -350,7 +468,7 @@
   function describeFixing(round, personId, card, { spent, finished, switchingCost }) {
     const pickedUp = switchingCost > 0 ? [`Switching between cards cost ${formatCount(switchingCost, 'point')}.`] : [];
     if (spent === 0) {
-      return [...pickedUp, `${nameOf(personId)} now holds ${titleOf(card.id)}, but has no capacity left to fix it today.`];
+      return [...pickedUp, `${nameOf(personId)} now holds ${nameCard(card.id)}, but has no capacity left to fix it today.`];
     }
     return [...pickedUp, describeSpent(personId, card.id, spent), ...(finished
       ? ['The defect is fixed.', describeProgressOfCard(round, card)]
@@ -365,16 +483,18 @@
   function describeFoundDefect(round, personId, card, { builderSwitchingCost }) {
     const builder = nameOf(card.builderId);
     const sentences = [
-      `${nameOf(personId)} found a defect in ${titleOf(card.id)}.`,
+      `${nameOf(personId)} found a defect in ${nameCard(card.id)}.`,
       `${builder} ${describeBuilding(round, card, 'it')}.`,
       `Dev was finished ${describeDaysAgo(round.day - card.devFinishedDay)}.`,
       `Fixing it takes ${formatCount(card.defect.cost, 'point')}.`,
     ];
-    if (card.ownerId !== null) sentences.push(`${titleOf(card.id)} is back with ${builder}.`);
-    if (builderSwitchingCost > 0) {
-      sentences.push(`Switching between cards cost ${builder} ${formatCount(builderSwitchingCost, 'point')}.`);
-    }
-    return sentences;
+    if (card.ownerId !== null) sentences.push(`${startWithCard(card.id)} is back with ${builder}.`);
+    return [...sentences, ...describeSwitchingFor(card.builderId, builderSwitchingCost)];
+  }
+
+  // What it cost someone to be given one more card by a teammate's work.
+  function describeSwitchingFor(personId, cost) {
+    return cost > 0 ? [`Switching between cards cost ${nameOf(personId)} ${formatCount(cost, 'point')}.`] : [];
   }
 
   function describeNormalWork(round, personId, card, result) {
@@ -382,12 +502,21 @@
     const spent = describeSpent(personId, card.id, result.spent);
     if (result.problemAppeared) {
       const { column, textNumber } = card.problem;
-      return [spent, `${PROBLEM_TEXTS[column][textNumber - 1]}.`, `${titleOf(card.id)} is blocked.`];
+      return [spent, `${PROBLEM_TEXTS[column][textNumber - 1]}.`, `${startWithCard(card.id)} is blocked.`];
     }
+    if (result.urgentHolderId !== null) return [spent, ...describeHandingOn(card, result)];
     // The finished card itself may already have been handed to someone for its next column.
     return [spent, result.finished && card.part === 'doing'
       ? `It moved on to ${COLUMN_NAMES[card.column]}, with ${nameOf(card.ownerId)}.`
       : describeProgressOfCard(round, card)];
+  }
+
+  // Where cards are handed out, the urgent card never waits for the next specialist. (FR20.4, FR20.5)
+  function describeHandingOn({ column }, { urgentHolderId, urgentSwitchingCost }) {
+    return [
+      `It moved on to ${COLUMN_NAMES[column]}, with ${nameOf(urgentHolderId)}, who has to drop everything for it.`,
+      ...describeSwitchingFor(urgentHolderId, urgentSwitchingCost),
+    ];
   }
 
   // Call this after the work is done. In a push round it also names the cards given next. (FR4.2, FR15.1, FR18.2)
@@ -420,6 +549,10 @@
     { name: 'Fast', secondsPerAction: 0.2 },
   ];
 
+  // How long the message of a day with news stays before anyone acts, while the simulation is on. (FR22.3, FR22.4)
+  const NEWS_SECONDS = 4;
+  const NEWS_BREAK = 'News break'; // In place of the speed, so that the wait does not look like a fault.
+
   function describePersonName(personId, { isActing, isPlaying }) {
     if (isActing) return `${nameOf(personId)}'s turn`;
     return isPlaying ? `Playing as ${nameOf(personId)}` : nameOf(personId);
@@ -447,7 +580,18 @@
     return `${formatCount(averageDefectCost, 'point')} (${defectsFixed} of ${defectsFound} fixed)`;
   }
 
-  // The three rounds side by side. A missing average is said in words, never as 0. (FR7.1, FR7.2, FR7.3)
+  // With the number of cards behind it, because one quick card can make a slow round look fast. (FR22.12)
+  function describeCycleTime({ averageCycleTime, delivered }) {
+    if (averageCycleTime === null) return 'No card finished';
+    return `${formatCount(averageCycleTime, 'day')} (${formatCount(delivered, 'card')})`;
+  }
+
+  // (FR22.7)
+  function describeWastedWork({ wastedPoints, wastedCards }) {
+    return wastedCards === 0 ? 'No work wasted' : `${formatCount(wastedPoints, 'point')} (${formatCount(wastedCards, 'card')})`;
+  }
+
+  // The rounds side by side. What is missing is said in words, never as 0. (FR7.1, FR7.2, FR7.3, FR22.5)
   function describeResults(results) {
     const inDays = (value, words) => (value === null ? words : formatCount(value, 'day'));
     const row = (label, hint, coffeeShop, describe) => ({
@@ -456,21 +600,27 @@
     return {
       rounds: results.map((_, index) => `Round ${index + 1}: ${ROUND_NAMES[index]}`),
       rows: [
+        row('Value delivered', 'A card earns more when it is done sooner. More is better',
+          'what customers pay. A coffee that comes late is worth less to them.',
+          (result) => countCoins(result.value)),
         row('Cards delivered', 'More is better',
           'coffees handed to customers. Nobody benefits until then.',
           (result) => String(result.delivered)),
+        row('Urgent request cycle time', 'From arriving to done. Shorter is better', // (FR22.6)
+          'how long someone waits who has a train to catch.',
+          (result) => inDays(result.urgentDays, 'Not done')),
         row('Average cycle time', 'From start to done. Shorter is better',
           'how long a coffee takes, from starting it to handing it over.',
-          (result) => inDays(result.averageCycleTime, 'No card finished')),
+          describeCycleTime),
         row('Percent busy', 'Share of the team\'s capacity spent on cards',
           'how much of the shift the staff spent making drinks. Being busy does not mean customers get served.',
           (result) => `${Math.round(result.percentBusy)}%`),
         row('Started but not finished', 'Fewer is better',
-          'half-made drinks on the counter. The effort is spent, but nobody has a coffee.',
+          'half-made drinks that nobody has paid you for. The beans and the work are gone, and the till is empty.',
           (result) => formatCount(result.unfinished, 'card')),
-        row('Average age of unfinished cards', 'Days since they were started',
-          'how long half-made drinks have been sitting on the counter.',
-          (result) => inDays(result.averageAge, 'None left')),
+        row('Work wasted on unwanted cards', 'Points spent before the customer changed their mind. Fewer is better',
+          'half-made drinks for someone who has left.',
+          describeWastedWork),
         row('Average time blocked', 'Days a stuck card waited. Shorter is better', // (FR18.4, FR18.5)
           'how long an order waits because the milk ran out.',
           (result) => inDays(result.averageBlocked, 'Nothing got stuck')),
@@ -541,11 +691,11 @@
     const doneTops = counts.map(({ done }) => done);
     const doingTops = counts.map(({ done, doing }) => done + doing);
     const waitingTops = counts.map(({ done, doing, waiting }) => done + doing + waiting);
-    const cardCount = engine.NUMBERS.deckSize;
+    const cardCount = engine.NUMBERS.deckSize + 1; // With the urgent card. (FR22.12)
     return {
       dayCount: engine.ROUND_DAYS,
       cardCount,
-      gridLines: [0, 1, 2, 3, 4].map((quarter) => (cardCount * quarter) / 4),
+      gridLines: Array.from({ length: cardCount / 5 + 1 }, (_, index) => index * 5),
       bands: [
         { id: 'done', name: 'Done (bottom)', from: counts.map(() => 0), to: doneTops },
         { id: 'doing', name: 'Being worked on (middle)', from: doneTops, to: doingTops },
@@ -566,20 +716,20 @@
 
   // ---- The review after each round ----
 
-  // For the group to discuss, as agreed in docs/increments.md. (FR9.4, FR18.8)
+  // For the group to discuss, as agreed in docs/increments.md. (FR9.4, FR18.8, FR22.10)
   const ROUND_QUESTIONS = [
     [
       'Everyone was busy. So why did so little get finished?',
-      'Pick a card that got stuck. What did everyone do while it was stuck?',
+      'When the plan changed, how much work was wasted, and why?',
       'Where have you seen this at work?',
     ],
     [
-      'What changed when people chose their own work?',
+      'How did the team decide what to do first?',
       'When a card got stuck, who helped, and how soon?',
       'If you could change one rule for the next round, what would it be?',
     ],
     [
-      'What did you do when a column was full?',
+      'What made it easier or harder to react to the urgent request?',
       'When something went wrong, what did the limits make you do differently?',
       'What limit could your own team try next week, and what might get in the way?',
     ],
@@ -618,39 +768,30 @@
     return 'This time, no fewer cards were in progress and the worst pile-up was no smaller.';
   }
 
-  // Said when an average is missing, so there is nothing to compare. (FR12.3)
-  function describeNoComparison(first, third) {
-    const rounds = [first === null && 'Round 1', third === null && 'Round 3'].filter(Boolean).join(' or ');
-    const sentence = `No card was finished in ${rounds}, so there is no time per card to compare.`;
-    if (first !== null) return `${sentence} In Round 1, a card took ${formatCount(first, 'day')}.`;
-    if (third !== null) return `${sentence} In Round 3, a card took ${formatCount(third, 'day')}.`;
-    return sentence;
-  }
-
-  // Round 3 against Round 1. It claims a win only when the numbers on the screen show one, and never
-  // when Round 3 delivered fewer cards. (FR12.1, FR12.3)
+  // Round 3 against Round 1, by the value delivered. It claims a win only when the numbers on the screen
+  // show one. (FR22.8, FR22.9)
   function describeHeadline({ results, reviews }) {
-    const [first, , third] = results.map((result) => result.averageCycleTime);
+    const [first, , third] = results;
     const withoutWin = (headline) => ({
       headline,
       reason: null,
       note: 'The cards, the people and their daily capacity were the same in every round. '
         + 'Only the way of working changed.',
     });
-    if (first === null || third === null) return withoutWin(describeNoComparison(first, third));
-    const [firstShown, thirdShown] = [first, third].map(formatNumber);
-    if (firstShown === thirdShown) {
-      return withoutWin(`In this game, a card took as long in Round 3 as in Round 1: ${formatCount(first, 'day')}.`);
+    if (first.delivered === 0 && third.delivered === 0) {
+      return withoutWin('Nothing was delivered in Round 1 or Round 3, so there is no value to compare.');
     }
-    const comparison = `${formatCount(third, 'day')} instead of ${firstShown}.`;
-    if (third > first) return withoutWin(`In this game, a card took longer in Round 3 than in Round 1: ${comparison}`);
-    const [firstDelivered, , thirdDelivered] = results.map((result) => result.delivered);
-    if (thirdDelivered < firstDelivered) {
-      return withoutWin(`In Round 3, a card took ${formatCount(third, 'day')} instead of ${firstShown}, but only `
-        + `${formatCount(thirdDelivered, 'card')} ${thirdDelivered === 1 ? 'was' : 'were'} delivered instead of ${firstDelivered}.`);
+    const [firstShown, thirdShown] = [first, third].map(({ value }) => formatCoins(value));
+    if (firstShown === thirdShown) {
+      return withoutWin(`In this game, Rounds 1 and 3 delivered the same value: ${countCoins(third.value)}.`);
+    }
+    if (third.value < first.value) {
+      return withoutWin('In this game, Round 3 delivered less value than Round 1: '
+        + `${countCoins(third.value)} instead of ${firstShown}.`);
     }
     return {
-      headline: `Same team, same cards. In Round 3, a card took ${comparison}`,
+      headline: `Same team, same cards. Round 3 delivered ${countCoins(third.value)} of value. `
+        + `Round 1 delivered ${first.delivered === 0 ? 'nothing' : firstShown}.`,
       reason: describeWinReason(reviews[0], reviews[2]),
       note: null,
     };
@@ -673,6 +814,9 @@
 
   const view = {
     SIMULATION_SPEEDS,
+    NEWS_SECONDS,
+    NEWS_BREAK,
+    describeLosses,
     describeIntroduction,
     describeProgress,
     describeDay,

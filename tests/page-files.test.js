@@ -115,3 +115,48 @@ test('FR3.11 the simulation is one labelled slider with a stop for every speed, 
   }
   assert.match(html, /<label for="simulation">/);
 });
+
+test('FR22.1 NFR31 the coins sit on the top right edge of a card, where they add no height', () => {
+  const { text } = readRule('.card-coins');
+  assert.match(text, /position: absolute;/);
+  assert.match(text, /top: -/);
+  assert.match(text, /right: /);
+});
+
+test('FR22.1 FR22.2 NFR32 a coin has an edge and the urgent card a dark band, so neither needs colour', () => {
+  assert.match(readRule('.coin').text, /border: [\d.]+px solid var\(--coin-dark\);/);
+  const band = readRule('.card-urgent .card-title').text;
+  assert.match(band, /background: var\(--ink\);/);
+  assert.match(band, /color: #ffffff;/);
+});
+
+test('FR22.2 the urgent card takes the full width in the backlog and in Done', () => {
+  assert.match(readRule('.card-backlog.card-urgent, .card-done.card-urgent').text, /grid-column: 1 \/ -1;/);
+});
+
+test('FR22.1 the number that pops off a card stays to the left of the coins', () => {
+  const [, right] = readRule('.hit').text.match(/right: (\d+)px;/);
+  assert.ok(Number(right) >= 45, `${right}px`); // Three coins, or an amount and its coin.
+});
+
+test('FR18.1 FR22.1 on a card with a tag, the coins move together and the tag starts at the edge, so three coins fit', () => {
+  assert.match(readRule('.card-tagged .card-tag').text, /left: 1px;\s+padding: 0 3px;/);
+  assert.match(readRule('.card-tagged .card-coins').text, /right: 1px;\s+gap: 0;/);
+  assert.match(readRule('.card-tagged .coin + .coin').text, /margin-left: -\dpx;/);
+});
+
+test('FR18.1 the number that pops off a card stays above the tag, also above the higher tag of rework', () => {
+  const topOf = (selector) => Number(readRule(selector).text.match(/top: (-?\d+)px;/)[1]);
+  const height = Number(readRule('.hit').text.match(/font-size: (\d+)px;/)[1]);
+  assert.ok(topOf('.card-tagged .hit') + height <= topOf('.card-tag'));
+  assert.ok(topOf('.card-rework.card-tagged .hit') + height <= topOf('.card-rework .card-tag'));
+});
+
+test('FR22.13 a falling coin keeps its own place above the page, and clicks go through it', () => {
+  assert.match(readRule('.falling-coins .coin').text, /position: absolute;/); // Stronger than the place of a coin on a card.
+  assert.match(readRule('.falling-coins').text, /position: fixed;[^}]*pointer-events: none;/);
+});
+
+test('FR22.1 the coins and tags on the first card of a list stay clear of the heading above it', () => {
+  assert.match(readRule('.cards').text, /padding-top: 7px;/);
+});

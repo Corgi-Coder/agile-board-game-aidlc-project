@@ -16,6 +16,10 @@
   --refused: #a3281f;
   --refused-pale: #fdecea;
   --rework: #6b3a99;
+  --coin: #f7b718;
+  --coin-light: #ffd964;
+  --coin-dark: #8a5200;
+  --coin-lost: #d3d8de;
 
   /* Only for the flow chart. */
   --band-done: #1762a5;
@@ -79,6 +83,34 @@ h1, h2, h3, h4, p, ul {
 .day {
   font-size: 18px;
   font-weight: 700;
+}
+
+/* What was lost since yesterday. (FR22.13) */
+.day-loss {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--refused);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.falling-coins {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.falling-coins .coin {
+  position: absolute;
+}
+
+.falling-coins .falling-coin-small {
+  width: 9px;
+  height: 9px;
+  background: var(--coin);
 }
 
 .button {
@@ -566,6 +598,27 @@ h1, h2, h3, h4, p, ul {
   background: var(--surface);
 }
 
+/* The bar runs out while the simulation waits for the news to be read. (FR22.3, FR22.4) */
+.message-waiting {
+  position: relative;
+}
+
+.message-waiting::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--main);
+  transform-origin: left;
+  animation: wait-runs-out var(--wait) linear both;
+}
+
+@keyframes wait-runs-out {
+  to { transform: scaleX(0); }
+}
+
 .message-refused {
   border-left-color: var(--refused);
   background: var(--refused-pale);
@@ -668,14 +721,15 @@ h1, h2, h3, h4, p, ul {
 
 .cards {
   display: grid;
-  gap: 5px;
+  gap: 12px; /* A coin or a tag on a card stays clear of the card above, and of the heading. */
+  padding-top: 7px;
   align-items: end; /* A card beside one with a tag keeps its own height. */
   list-style: none;
 }
 
 .part-backlog .cards, .part-done .cards {
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
+  gap: 10px 4px;
 }
 
 /* Two short lines per card, so that a pile of eight still fits a 720 pixel window. */
@@ -738,7 +792,7 @@ h1, h2, h3, h4, p, ul {
   border: 4px double var(--rework);
 }
 
-/* Sits on the top edge, to the left of where the number of the simulation pops up. (FR18.1) */
+/* Sits on the top edge. The coins are on the right, and the number of the simulation pops up above it. (FR18.1) */
 .card-tag {
   position: absolute;
   z-index: 1;
@@ -761,11 +815,110 @@ h1, h2, h3, h4, p, ul {
 
 /* Keeps the tag off the card above. */
 .card-tagged {
-  margin-top: 7px;
+  margin-top: 3px;
 }
 
 /* The tag is wider than a small card, and would seem to belong to the one beside it as well. */
 .card-backlog.card-tagged {
+  grid-column: 1 / -1;
+}
+
+/* What a card is worth, on the edge across from the tag. The clicks go through to the card. (FR22.1) */
+.card-coins {
+  position: absolute;
+  z-index: 1;
+  top: -9px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  pointer-events: none;
+}
+
+/* An inner ring with a bar, like a coin in a game. The dark edge tells them apart without colour. (NFR32) */
+.coin {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  overflow: hidden;
+  border: 1.5px solid var(--coin-dark);
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--coin-dark), var(--coin-dark)) center / 2px 5px no-repeat,
+    radial-gradient(circle, var(--coin-light) 3.2px, var(--coin) 3.8px);
+}
+
+/* What is lost is empty, from the top. */
+.card-coins .coin::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--lost, 0) * 100%);
+  background: var(--coin-lost);
+}
+
+.coin-amount {
+  margin-right: 1px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 11px;
+}
+
+/* The tag and three coins only just fit side by side on the narrowest card. (FR18.1) */
+.card-tagged .card-tag {
+  left: 1px;
+  padding: 0 3px;
+}
+
+.card-tagged .card-coins {
+  right: 1px;
+  gap: 0;
+}
+
+.card-tagged .coin + .coin {
+  margin-left: -8px;
+}
+
+/* An amount is higher than a coin, and needs an edge of its own to be readable there. */
+.card-done .card-coins, .card-urgent .card-coins {
+  top: -10px;
+  padding: 0 3px;
+  border: 1px solid var(--ink);
+  border-radius: 7px;
+  background: var(--surface);
+}
+
+.card-done, .card-urgent {
+  margin-top: 2px;
+}
+
+/* Thicker edges would push the coins down onto the card. */
+.card-problem .card-coins {
+  top: -11px;
+}
+
+.card-rework .card-coins {
+  top: -12px;
+}
+
+.card-problem.card-urgent .card-coins {
+  top: -12px;
+}
+
+.card-rework.card-urgent .card-coins {
+  top: -13px;
+}
+
+/* A dark band. The edges stay free for a problem, rework and waiting. (FR22.2, NFR32) */
+.card-urgent .card-title {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.card-backlog.card-urgent, .card-done.card-urgent {
   grid-column: 1 / -1;
 }
 
@@ -841,6 +994,20 @@ h1, h2, h3, h4, p, ul {
   .card-action {
     padding: 0 6px;
   }
+
+  /* "Urgent card" and its button on one line in Test. */
+  .card-urgent .card-line {
+    gap: 0 3px;
+    letter-spacing: -0.25px;
+  }
+
+  .card-urgent .card-title {
+    padding: 0 2px;
+  }
+
+  .card-urgent .card-action {
+    padding: 0 5px;
+  }
 }
 
 /* ---- The simulation: whose turn it is, and what they do (FR3.12) ---- */
@@ -873,11 +1040,13 @@ h1, h2, h3, h4, p, ul {
   animation: card-hit calc(var(--action-time) * 0.5);
 }
 
-/* Work coming off a card, like damage in a game. */
+/* Work coming off a card, like damage in a game. It stays to the left of the coins, and grows away from them. */
 .hit {
   position: absolute;
   top: -21px;
-  right: 2px;
+  right: 50px;
+  transform-origin: right bottom;
+  white-space: nowrap;
   color: var(--refused);
   font-size: 24px;
   font-weight: 800;
@@ -885,6 +1054,15 @@ h1, h2, h3, h4, p, ul {
   text-shadow: 0 0 3px #ffffff, 0 0 3px #ffffff, 0 0 5px #ffffff;
   pointer-events: none;
   animation: hit-rise var(--action-time) ease-out both;
+}
+
+/* Above the tag. (FR18.1) */
+.card-tagged .hit {
+  top: -36px;
+}
+
+.card-rework.card-tagged .hit {
+  top: -39px;
 }
 
 @keyframes card-hit {
@@ -900,7 +1078,7 @@ h1, h2, h3, h4, p, ul {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hit, .card-work {
+  .hit, .card-work, .message-waiting::after {
     animation: none;
   }
 }

@@ -562,6 +562,11 @@ test('FR7.2 FR7.3 FR7.4 the worked example gives 3 days, 1 card of 4 days, and 7
     averageDefectCost: null,
     cardsTested: 2,
     cardsHeldUp: 0,
+    // Two cards of 1 coin, done on days 2 and 6. No urgent card came and no card left. (FR22.12)
+    value: 95 + 75,
+    urgentDays: null,
+    wastedPoints: 0,
+    wastedCards: 0,
   });
 });
 
@@ -676,7 +681,7 @@ function makeDay(day, afterAnalysis, afterDev) {
 }
 
 test('FR8.1 every day of a finished round has a record that accounts for the whole deck', () => {
-  const game = engine.newGame(7, { troubleIsOn: false }); // The reasons to wait when nothing goes wrong.
+  const game = engine.newGame(7, { troubleIsOn: false, plansChange: false }); // The reasons to wait when nothing goes wrong.
   for (const reasons of [['batch', 'free'], ['pull'], ['full', 'pull']]) {
     finishRound(game);
     const { days, cards } = game.round;

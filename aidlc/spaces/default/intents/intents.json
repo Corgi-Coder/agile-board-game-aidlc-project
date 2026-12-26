@@ -22,5 +22,13 @@
     "scope": "refactor",
     "status": "complete",
     "request": "548b0b2d"
+  },
+  {
+    "uuid": "01a2afa3-fb25-7b08-a727-390e77d58286",
+    "slug": "when-plans-change",
+    "dirName": "261225-when-plans-change",
+    "scope": "small-rules-increment",
+    "status": "complete",
+    "request": "5e85c9e4"
   }
 ]
