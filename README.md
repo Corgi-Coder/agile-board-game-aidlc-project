@@ -14,7 +14,7 @@ Work also goes wrong, in the same way in every round. Problems block cards, some
 
 Plans change too. Cards are worth coins that fade every day, an urgent request comes in halfway, and the customer stops wanting some of the cards.
 
-Each person is a drawn animal. Its face shows how the day is going: happy with one card, stressed when juggling several, and relaxed with a coffee when nothing useful is left to do.
+Each person is a drawn animal. Its face shows how the day is going: happy with one card, stressed when juggling several, and relaxed with a coffee when nothing useful is left to do. Stressed people make more mistakes, and the results show how many.
 
 After each round, a short review shows its figures, its worst pile-up and a chart of where the cards were each day. It also has questions for a group to discuss.
 
@@ -37,17 +37,18 @@ No round gets a bonus or a penalty. The rules are the same in all three, apart f
 
 | | Push in batches | Pull | Pull with WIP limits |
 |---|---|---|---|
-| Value delivered | 8.7 coins | 22.7 coins | 26.4 coins |
-| Cards delivered | 4 | 11 | 12 |
+| Value delivered | 7.8 coins | 21.8 coins | 26.0 coins |
+| Cards delivered | 4 | 10 | 12 |
 | Urgent request, from arriving to done | 2 days | 4 days | 3 days |
-| Average time per card | 6.3 days | 4.7 days | 3.3 days |
-| Started but not finished | 18 | 9 | 4 |
-| Work wasted on unwanted cards | 12 points | 4 points | 0 points |
-| Time a stuck card waits | 4.1 days | 1.6 days | 0.7 days |
+| Average time per card | 6.3 days | 4.8 days | 3.4 days |
+| Started but not finished | 18 | 10 | 4 |
+| Work wasted on unwanted cards | 12 points | 5 points | 0 points |
+| Time a stuck card waits | 4.2 days | 1.6 days | 0.8 days |
 | Team busy | 91% | 94% | 96% |
-| Stressed days, out of 40 | 17 | 13 | 6 |
+| Stressed days, out of 40 | 18 | 13 | 6 |
+| Mistakes made under stress | 3 | 2 | 1 |
 
-The first round handles the urgent request fastest, because a manager makes someone drop everything for it. The other cards pay for that. Without limits, the urgent request was not finished in 24 of the 200 games.
+The first round handles the urgent request fastest, because a manager makes someone drop everything for it. The other cards pay for that. Without limits, the urgent request was not finished in 22 of the 200 games.
 
 Limits only help when they are sensible. With a limit of 1 in every column, the team delivers just 9 cards. Any single game can turn out differently.
 
@@ -72,13 +73,14 @@ node --test "tests/*.test.js"
 
 ## Status
 
-Five increments are finished:
+Six increments are finished:
 
 1. A whole game for one person.
 2. Reviews, pile-ups and charts that explain the result.
 3. Problems, dependencies and defects, to see how each way of working recovers.
 4. Value that fades, an urgent request and a change of plan, to see how each way of working reacts.
 5. A brighter look, and animals whose moods show who is overloaded.
+6. Mistakes that people make under stress, to see what overload costs.
 
 Playing together on several computers is not built yet.
 

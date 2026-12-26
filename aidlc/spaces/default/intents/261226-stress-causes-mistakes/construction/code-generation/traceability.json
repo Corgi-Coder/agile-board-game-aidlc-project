@@ -1,0 +1,181 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR26.1",
+    "FR26.2",
+    "FR26.3",
+    "FR26.4",
+    "FR26.5",
+    "FR27.1",
+    "FR27.2",
+    "FR27.3",
+    "FR27.4",
+    "FR27.5",
+    "NFR40",
+    "NFR41",
+    "NFR42",
+    "NFR43",
+    "NFR44",
+    "NFR45",
+    "NFR46",
+    "NFR47",
+    "BR18.1",
+    "BR18.2",
+    "BR18.3",
+    "BR18.4",
+    "BR18.5",
+    "BR18.6",
+    "BR19.1",
+    "BR19.2",
+    "BR19.3",
+    "BR19.4",
+    "BR19.5"
+  ],
+  "coverage": [
+    {
+      "id": "FR26.1",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "FR26.2",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "FR26.3",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "FR26.4",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "FR26.5",
+      "status": "OK",
+      "target": "tests/stress.test.js"
+    },
+    {
+      "id": "FR27.1",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR27.2",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "FR27.3",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "FR27.4",
+      "status": "OK",
+      "target": "tests/stress.test.js"
+    },
+    {
+      "id": "FR27.5",
+      "status": "OK",
+      "target": "index.html"
+    },
+    {
+      "id": "NFR40",
+      "status": "OK",
+      "target": "tests/stress.test.js"
+    },
+    {
+      "id": "NFR41",
+      "status": "OK",
+      "target": "tests/balance.test.js"
+    },
+    {
+      "id": "NFR42",
+      "status": "OK",
+      "target": "tests/balance.test.js"
+    },
+    {
+      "id": "NFR43",
+      "status": "OK",
+      "target": "tests/unchanged-rules.test.js"
+    },
+    {
+      "id": "NFR44",
+      "status": "OK",
+      "target": "tests/no-lock-ups.test.js"
+    },
+    {
+      "id": "NFR45",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "NFR46",
+      "status": "OK",
+      "target": "aidlc/spaces/default/intents/261226-stress-causes-mistakes/construction/code-generation/code-summary.md"
+    },
+    {
+      "id": "NFR47",
+      "status": "N/A",
+      "target": "The owner answers these two questions after playing, in Build and Test"
+    },
+    {
+      "id": "BR18.1",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "BR18.2",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "BR18.3",
+      "status": "OK",
+      "target": "tests/stress.test.js"
+    },
+    {
+      "id": "BR18.4",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "BR18.5",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "BR18.6",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "BR19.1",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "BR19.2",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "BR19.3",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "BR19.4",
+      "status": "OK",
+      "target": "tests/stress.test.js"
+    },
+    {
+      "id": "BR19.5",
+      "status": "OK",
+      "target": "index.html"
+    }
+  ]
+}

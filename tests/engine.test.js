@@ -568,6 +568,9 @@ test('FR7.2 FR7.3 FR7.4 the worked example gives 3 days, 1 card of 4 days, and 7
     wastedPoints: 0,
     wastedCards: 0,
     stressedDays: 0, // (FR25.8)
+    // Nobody made a mistake because of stress. (FR27.2)
+    stressDefectsMade: 0,
+    stressDefectsFound: 0,
   });
 });
 

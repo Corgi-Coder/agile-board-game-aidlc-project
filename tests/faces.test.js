@@ -476,7 +476,7 @@ test('FR25.4 in whole games the words are there for each stressed or relaxed fac
 test('FR25.1 FR25.3 over 200 games people are stressed less in each round, and hardly ever relaxed before Round 3', () => {
   const counts = [0, 1, 2].map(() => ({ happy: 0, stressed: 0, relaxed: 0 }));
   for (const seed of SEEDS) {
-    const game = engine.newGame(seed);
+    const game = engine.newGame(seed, { stressIsOn: false }); // The figures below are those of Increment 5. (NFR43)
     for (const count of counts) {
       engine.startDay(game.round);
       while (!engine.isRoundOver(game.round)) {

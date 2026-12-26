@@ -3,7 +3,9 @@
 // The rules must stay as they were before Increment 2. (NFR10)
 // Increment 3 added what can go wrong. With that switched off, nothing else may have changed. (NFR18)
 // Increment 4 let plans change. With that switched off too, the results of Increment 3 must come back. (NFR28)
-// Increment 5 changed only how the game looks. With every rule on, the results of Increment 4 must come back. (NFR34)
+// Increment 5 changed only how the game looks. The results of Increment 4 must come back. (NFR34)
+// Increment 6 added mistakes made under stress. With that switched off, the results of Increment 5, and of those before
+// it, must come back. (NFR43)
 // The files with saved results were made once, each from the unchanged engine of its time, and hold one
 // line per game, for seeds 1 to 200. Never make them again to get a test to pass.
 // - saved-results.json: per round five figures, and a fingerprint of what happened to every card.
@@ -11,6 +13,7 @@
 //   knew about the cards, and of its daily records.
 // - saved-results-4.json: per round all sixteen figures of Increment 4, and a fingerprint of the cards on the
 //   board, of the cards that left it, and of the daily records.
+// - saved-results-5.json: the same as in Increment 4, with the stressed days as the seventeenth figure.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -19,6 +22,7 @@ const engine = require('../js/engine.js');
 const savedGames = require('./saved-results.json');
 const savedGames3 = require('./saved-results-3.json');
 const savedGames4 = require('./saved-results-4.json');
+const savedGames5 = require('./saved-results-5.json');
 
 const FIGURES = ['delivered', 'averageCycleTime', 'unfinished', 'averageAge', 'percentBusy'];
 
@@ -33,6 +37,9 @@ const WAITING_FIELDS = ['cardId', 'column', 'reason', 'waitsFor'];
 // What Increment 4 added to those. (NFR34)
 const FIGURES_4 = [...FIGURES_3, 'value', 'urgentDays', 'wastedPoints', 'wastedCards'];
 const CARD_FIELDS_4 = [...CARD_FIELDS, 'worth', 'isUrgent', 'capacitySpent'];
+
+// What Increment 5 added to those. (NFR43)
+const FIGURES_5 = [...FIGURES_4, 'stressedDays'];
 
 const pick = (names, object) => object && names.map((name) => object[name]);
 const hash = (value) => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
@@ -66,6 +73,16 @@ function playGame(seed, options, describeOutcome) {
   });
 }
 
+// These figures, with every card on the board, every card that left it, and every day.
+function describeWithCards(figures) {
+  return (result, { cards, droppedCards, days }) => [
+    ...pick(figures, result),
+    fingerprintOfCards(cards, CARD_FIELDS_4),
+    fingerprintOfCards(droppedCards, CARD_FIELDS_4),
+    fingerprintOfDays(days),
+  ];
+}
+
 function assertSameGames(saved, options, describeOutcome) {
   assert.equal(saved.length, 200);
   saved.forEach((savedRounds, index) => {
@@ -81,16 +98,15 @@ test('NFR10 NFR18 with the new rules off, all 200 games give exactly the saved r
 });
 
 test('NFR28 with plans that never change, all 200 games give exactly the results saved from Increment 3, with every card and every day', () => {
-  assertSameGames(savedGames3, { plansChange: false }, (result, { cards, days }) => (
+  assertSameGames(savedGames3, { plansChange: false, stressIsOn: false }, (result, { cards, days }) => (
     [...pick(FIGURES_3, result), fingerprintOfCards(cards), fingerprintOfDays(days)]
   ));
 });
 
-test('NFR34 with every rule on, all 200 games give exactly the results saved from Increment 4, with every card and every day', () => {
-  assertSameGames(savedGames4, {}, (result, { cards, droppedCards, days }) => [
-    ...pick(FIGURES_4, result),
-    fingerprintOfCards(cards, CARD_FIELDS_4),
-    fingerprintOfCards(droppedCards, CARD_FIELDS_4),
-    fingerprintOfDays(days),
-  ]);
+test('NFR34 without mistakes from stress, all 200 games give exactly the results saved from Increment 4, with every card and every day', () => {
+  assertSameGames(savedGames4, { stressIsOn: false }, describeWithCards(FIGURES_4));
+});
+
+test('NFR43 without mistakes from stress, all 200 games give exactly the results saved from Increment 5, with the stressed days', () => {
+  assertSameGames(savedGames5, { stressIsOn: false }, describeWithCards(FIGURES_5));
 });

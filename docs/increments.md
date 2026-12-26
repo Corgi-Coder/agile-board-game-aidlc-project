@@ -248,17 +248,39 @@ In:
 Out: sick days, choosing your own animal, sounds, the RPG theme, and any change to
 the rules or the older figures.
 
+## Increment 6: stress causes mistakes
+
+**Question: does stress cost the team anything, and can players see it?**
+
+Agreed with the owner on 2026-12-26. The rule is the same in every round, and the
+same cards are at risk. If the answer is no, the game shows that.
+
+In:
+- **Mistakes made under stress**
+  - About 1 card in 5 leaves Dev with a hidden defect today. When someone who is
+    stressed that day does Dev work on a card, that becomes about 3 in 5. Stressed
+    still means switching between two or more cards. (owner, 2026-12-26)
+  - Such a defect works like any other: hidden until testing finishes, more
+    expensive the later it is found, and fixed in the same way.
+- **Screens**
+  - When testing finds one, the message says who was stressed while building the card.
+  - An eleventh row, "Mistakes made under stress", such as "3 cards (1 found)". It
+    also counts the ones nobody found, because Round 1 tests so little that its
+    mistakes would stay out of sight. (owner, 2026-12-26)
+
+Out: other effects of stress, such as slower work or sick days, new moods, stress in
+Analysis or Test, and a warning before a mistake is made.
+
 ## Likely next
 
 | # | Increment | Question it answers |
 |---|---|---|
-| 6 | Predictions, team-chosen limits, "What if?" | Can players find out for themselves which limits work? |
-| 7 | 2 to 12 people, facilitator controls | Can a facilitator run it for a real class size? |
-| 8 | Practice round, follow one card | Can someone new understand it without help? |
-| 9 | Trial with a real group on one shared screen | Does it teach, and is multiplayer worth building? |
+| 7 | Predictions, team-chosen limits, "What if?" | Can players find out for themselves which limits work? |
+| 8 | 2 to 12 people, facilitator controls | Can a facilitator run it for a real class size? |
+| 9 | Practice round, follow one card | Can someone new understand it without help? |
+| 10 | Trial with a real group on one shared screen | Does it teach, and is multiplayer worth building? |
 
-Without a place yet: sick days, a Code Review column, due dates, the RPG theme, and
-more defects in cards built by a stressed developer. (owner, 2026-12-26)
+Without a place yet: sick days, a Code Review column, due dates and the RPG theme.
 
 ## How AI-DLC is used
 
