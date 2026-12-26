@@ -1,10 +1,12 @@
-// Draws the page and handles drags and clicks. The rules live in engine.js and
-// the words in view.js. All text goes in through textContent, never as HTML.
+// Draws the page and handles drags and clicks. The rules live in engine.js, the
+// words in view.js and the drawings of the animals in faces.js. All text goes in
+// through textContent, never as HTML.
 (function () {
   'use strict';
 
   const engine = window.BoardGameEngine;
   const view = window.BoardGameView;
+  const faces = window.BoardGameFaces;
   const SCREENS = ['intro-screen', 'board-screen', 'review-screen', 'results-screen'];
   const CHART = { height: 230, left: 24, right: 10, top: 24, bottom: 34 }; // The space around the bands.
 
@@ -298,18 +300,33 @@
 
   // ---- The board screen ----
 
-  // (FR3.1)
+  // Someone's animal in their mood. Screen readers skip it, because the words say the same. (FR24.4, FR24.5, FR25.4)
+  function createFace(personId, mood, className) {
+    const animal = game.animals[personId];
+    const { head, marks } = faces.describeFace(animal, mood);
+    const drawShape = ([tag, attributes]) => createSvg(tag, attributes);
+    const face = createSvg('svg', {
+      class: `face ${className}`, viewBox: '0 0 64 64', 'aria-hidden': 'true', 'data-animal': animal, 'data-mood': mood,
+    });
+    const roundHead = createSvg('g', { 'clip-path': 'url(#face-circle)' });
+    roundHead.append(...head.map(drawShape));
+    face.append(roundHead, ...marks.map(drawShape));
+    return face;
+  }
+
+  // (FR3.1, FR25.4)
   function drawPeople() {
     byId('people').replaceChildren(...engine.TEAM.map(({ id }) => {
-      const { name, role, capacity, switching, turn } = view.describePerson(game.round, id);
+      const { name, role, capacity, mood, moodWords, turn } = view.describePerson(game.round, id);
       const isActing = Boolean(action) && action.personId === id;
       const isPlaying = !isSimulating() && id === playingAs;
       const button = createElement('button', { className: `person${isActing ? ' person-acting' : ''}`, testId: `person-${id}` }, [
+        createFace(id, mood, 'face-large'),
         createElement('span', { className: 'person-name', text: view.describePersonName(id, { isActing, isPlaying }) }),
         createElement('span', { className: 'person-role', text: role }),
         createElement('span', { className: 'person-capacity', text: capacity }),
         createElement('span', { className: 'person-turn', text: turn }),
-        createElement('span', { className: 'person-switching', text: switching }),
+        createElement('span', { className: 'person-mood', text: moodWords }),
       ]);
       button.type = 'button';
       button.setAttribute('aria-pressed', String(isPlaying));
@@ -419,11 +436,37 @@
     return [coins, createElement('span', { className: 'visually-hidden', text: words })];
   }
 
+  // The names on a card, each with a small face. (FR24.5, FR25.5)
+  function createPeopleOnCard(people) {
+    return createElement('span', {}, people.flatMap(({ id, name, mood }, index) => [
+      index > 0 && createElement('span', { text: ' + ' }),
+      createElement('span', { className: 'card-person' }, [
+        createFace(id, mood, 'face-small'),
+        createElement('span', { text: name }),
+      ]),
+    ]));
+  }
+
+  // Short words to see, with the full ones for screen readers when those are different. (FR24.7)
+  function createShortened(element, words, wordsInFull) {
+    if (words === wordsInFull) return [element];
+    element.setAttribute('aria-hidden', 'true');
+    return [element, createElement('span', { className: 'visually-hidden', text: wordsInFull })];
+  }
+
+  // What is left to do on a card, and who is on it. (FR2.2, FR24.7)
+  function createSecondLine({ work, workInFull, people, peopleInFull }) {
+    const names = people && people.map(({ name }) => name).join(' + ');
+    return createElement('div', { className: 'card-line' }, [
+      ...createShortened(createElement('span', { text: work }), work, workInFull),
+      ...(people ? createShortened(createPeopleOnCard(people), names, peopleInFull) : []),
+    ]);
+  }
+
   // (FR2.2, FR4.6, FR18.1, FR22.1, FR22.2)
   function createCard(card) {
-    const {
-      title, isUrgent, coins, batch, state, work, people, tag, trouble, action: buttonText,
-    } = view.describeCard(game.round, card, playingAs);
+    const description = view.describeCard(game.round, card, playingAs);
+    const { title, isUrgent, coins, batch, state, tag, trouble, action: buttonText } = description;
     const isHighlighted = message.cardIds.includes(card.id);
     const button = buttonText && createElement('button', {
       className: 'card-action', text: buttonText, testId: `card-${card.id}-action`,
@@ -446,12 +489,9 @@
         batch && createElement('span', { className: 'card-batch', text: batch }),
         button,
       ]),
-      work && createElement('div', { className: 'card-line' }, [
-        createElement('span', { text: work }),
-        people && createElement('span', { text: people }),
-      ]),
+      ...createCoins(coins), // Placed on the edge by the style sheet, and read out after the title.
+      description.work && createSecondLine(description),
       tag && createElement('span', { className: 'card-tag', text: tag }),
-      ...createCoins(coins),
       hit,
     ]);
     // A click on the button inside also arrives here, so this works with mouse and keyboard.
@@ -548,7 +588,7 @@
   function goToNextDay() {
     const places = findCoinPlaces();
     const { untouched } = engine.endDayOfGame(game);
-    isNewsBreak = isSimulating() && Boolean(game.round.news); // (FR22.3, FR22.4)
+    isNewsBreak = isSimulating() && !chosenSpeed().skipsNewsBreak && Boolean(game.round.news); // (FR22.3, FR22.4)
     say(view.describeDay(game, untouched));
     dropCoins(places);
     if (engine.isRoundOver(game.round)) byId('leave-board').focus();
@@ -560,9 +600,15 @@
     if (!isSimulating() && chosenSpeed().secondsPerAction !== null && mayEndDay(event)) simulateNextAction();
   }
 
-  // While the slider moves: another speed counts from the next action, and "Off" stops at once.
+  // While the slider moves: another speed counts from the next action, "Off" stops
+  // at once, and "Fast" ends a news break at once. (FR22.3)
   function changeSimulationSpeed() {
-    if (chosenSpeed().secondsPerAction === null) stopSimulation();
+    const { secondsPerAction, skipsNewsBreak } = chosenSpeed();
+    if (secondsPerAction === null) stopSimulation();
+    if (isNewsBreak && skipsNewsBreak) {
+      clearTimeout(simulationTimer);
+      simulateNextAction();
+    }
     drawSimulationSpeed();
   }
 
@@ -580,7 +626,7 @@
     if (engine.isRoundOver(game.round)) stopSimulation();
   }
 
-  // On a day with news nobody acts until there was time to read it. (FR22.3, FR22.4)
+  // On a day with news nobody acts until there was time to read it, except at Fast. (FR22.3, FR22.4)
   function simulateNextDay(milliseconds) {
     goToNextDay();
     if (!isNewsBreak) return;

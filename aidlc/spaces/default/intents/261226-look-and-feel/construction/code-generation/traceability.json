@@ -1,0 +1,167 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR23.1",
+    "FR23.2",
+    "FR23.3",
+    "FR23.4",
+    "FR23.5",
+    "FR24.1",
+    "FR24.2",
+    "FR24.3",
+    "FR24.4",
+    "FR24.5",
+    "FR24.6",
+    "FR24.7",
+    "FR25.1",
+    "FR25.2",
+    "FR25.3",
+    "FR25.4",
+    "FR25.5",
+    "FR25.6",
+    "FR25.7",
+    "NFR34",
+    "NFR35",
+    "NFR36",
+    "NFR37",
+    "NFR38",
+    "NFR39"
+  ],
+  "coverage": [
+    {
+      "id": "FR23.1",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "FR23.2",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "FR23.3",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "FR23.4",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "FR23.5",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "FR24.1",
+      "status": "OK",
+      "target": "tests/faces.test.js"
+    },
+    {
+      "id": "FR24.2",
+      "status": "OK",
+      "target": "tests/faces.test.js"
+    },
+    {
+      "id": "FR24.3",
+      "status": "OK",
+      "target": "tests/faces.test.js"
+    },
+    {
+      "id": "FR24.4",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR24.5",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR24.6",
+      "status": "OK",
+      "target": "tests/faces.test.js"
+    },
+    {
+      "id": "FR24.7",
+      "status": "OK",
+      "target": "tests/view.test.js"
+    },
+    {
+      "id": "FR25.1",
+      "status": "OK",
+      "target": "tests/faces.test.js"
+    },
+    {
+      "id": "FR25.2",
+      "status": "OK",
+      "target": "tests/faces.test.js"
+    },
+    {
+      "id": "FR25.3",
+      "status": "OK",
+      "target": "tests/faces.test.js"
+    },
+    {
+      "id": "FR25.4",
+      "status": "OK",
+      "target": "tests/faces.test.js"
+    },
+    {
+      "id": "FR25.5",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR25.6",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "FR25.7",
+      "status": "OK",
+      "target": "tests/faces.test.js"
+    },
+    {
+      "id": "FR25.8",
+      "status": "OK",
+      "target": "tests/faces.test.js"
+    },
+    {
+      "id": "FR25.9",
+      "status": "OK",
+      "target": "tests/view.test.js"
+    },
+    {
+      "id": "NFR34",
+      "status": "OK",
+      "target": "tests/unchanged-rules.test.js"
+    },
+    {
+      "id": "NFR35",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "NFR36",
+      "status": "OK",
+      "target": "aidlc/spaces/default/intents/261226-look-and-feel/construction/code-generation/code-summary.md"
+    },
+    {
+      "id": "NFR37",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "NFR38",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "NFR39",
+      "status": "N/A",
+      "target": "The owner answers these three questions after playing, in Build and Test"
+    }
+  ]
+}

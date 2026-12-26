@@ -3,11 +3,14 @@
 // The rules must stay as they were before Increment 2. (NFR10)
 // Increment 3 added what can go wrong. With that switched off, nothing else may have changed. (NFR18)
 // Increment 4 let plans change. With that switched off too, the results of Increment 3 must come back. (NFR28)
-// Both files with saved results were made once, each from the unchanged engine of its time, and hold one
+// Increment 5 changed only how the game looks. With every rule on, the results of Increment 4 must come back. (NFR34)
+// The files with saved results were made once, each from the unchanged engine of its time, and hold one
 // line per game, for seeds 1 to 200. Never make them again to get a test to pass.
 // - saved-results.json: per round five figures, and a fingerprint of what happened to every card.
 // - saved-results-3.json: per round all twelve figures of Increment 3, and a fingerprint of everything it
 //   knew about the cards, and of its daily records.
+// - saved-results-4.json: per round all sixteen figures of Increment 4, and a fingerprint of the cards on the
+//   board, of the cards that left it, and of the daily records.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,6 +18,7 @@ const crypto = require('node:crypto');
 const engine = require('../js/engine.js');
 const savedGames = require('./saved-results.json');
 const savedGames3 = require('./saved-results-3.json');
+const savedGames4 = require('./saved-results-4.json');
 
 const FIGURES = ['delivered', 'averageCycleTime', 'unfinished', 'averageAge', 'percentBusy'];
 
@@ -26,6 +30,10 @@ const PROBLEM_FIELDS = ['column', 'textNumber', 'state', 'appearsAt', 'pointsLef
 const DEFECT_FIELDS = ['state', 'cost', 'pointsLeft', 'capacitySpent'];
 const WAITING_FIELDS = ['cardId', 'column', 'reason', 'waitsFor'];
 
+// What Increment 4 added to those. (NFR34)
+const FIGURES_4 = [...FIGURES_3, 'value', 'urgentDays', 'wastedPoints', 'wastedCards'];
+const CARD_FIELDS_4 = [...CARD_FIELDS, 'worth', 'isUrgent', 'capacitySpent'];
+
 const pick = (names, object) => object && names.map((name) => object[name]);
 const hash = (value) => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
 
@@ -35,9 +43,9 @@ function fingerprint(cards) {
 }
 
 // The whole story of every card, with its trouble and who built it.
-function fingerprintOfCards(cards) {
+function fingerprintOfCards(cards, fields = CARD_FIELDS) {
   return hash(cards.map((card) => [
-    ...pick(CARD_FIELDS, card), pick(engine.WORKING_COLUMNS, card.work), pick(PROBLEM_FIELDS, card.problem), pick(DEFECT_FIELDS, card.defect),
+    ...pick(fields, card), pick(engine.WORKING_COLUMNS, card.work), pick(PROBLEM_FIELDS, card.problem), pick(DEFECT_FIELDS, card.defect),
   ]));
 }
 
@@ -76,4 +84,13 @@ test('NFR28 with plans that never change, all 200 games give exactly the results
   assertSameGames(savedGames3, { plansChange: false }, (result, { cards, days }) => (
     [...pick(FIGURES_3, result), fingerprintOfCards(cards), fingerprintOfDays(days)]
   ));
+});
+
+test('NFR34 with every rule on, all 200 games give exactly the results saved from Increment 4, with every card and every day', () => {
+  assertSameGames(savedGames4, {}, (result, { cards, droppedCards, days }) => [
+    ...pick(FIGURES_4, result),
+    fingerprintOfCards(cards, CARD_FIELDS_4),
+    fingerprintOfCards(droppedCards, CARD_FIELDS_4),
+    fingerprintOfDays(days),
+  ]);
 });

@@ -567,6 +567,7 @@ test('FR7.2 FR7.3 FR7.4 the worked example gives 3 days, 1 card of 4 days, and 7
     urgentDays: null,
     wastedPoints: 0,
     wastedCards: 0,
+    stressedDays: 0, // (FR25.8)
   });
 });
 

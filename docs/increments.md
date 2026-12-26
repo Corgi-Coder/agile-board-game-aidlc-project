@@ -204,12 +204,61 @@ In:
 Out: due dates, new cards joining the backlog, predictions, following one card,
 drawn faces, new colours, sick days, a Code Review column, and the RPG theme.
 
+## Increment 5: look and feel
+
+**Question: is the game nicer to play, and can you see how the team is doing at a glance?**
+
+Agreed with the owner on 2026-12-26. No game rule changes, so every result stays
+exactly the same.
+
+Finished on 2026-12-26. The owner found it "a lot" nicer to look at, and could see
+who was overloaded from the faces.
+
+In:
+- **New colours on every screen: "Bright and playful"**
+  - Lively purples, with the gold coins kept. Charts and reviews match.
+  - Problems, rework, waiting and urgent cards keep their own edge and words, so
+    nothing depends on colour alone. All text stays easy to read.
+- **A drawn animal for each person**
+  - Eight animals. Each game draws four at random, never two the same. People keep
+    theirs for all three rounds.
+  - Large beside each person at the top, and small beside the name on every card
+    they hold.
+- **Three moods**
+  - Happy when focused, stressed when switching between several cards, and
+    relaxed with a coffee when there is nothing left to do. Not bored, because
+    spare time is fine. (owner, 2026-12-26)
+  - The moods follow the same rule in every round. The words on screen say the
+    same, for anyone who can't see the faces.
+- **Is a happy team a productive team?** Added after playing. (owner, 2026-12-26)
+  - A tenth row, "Stressed days": how often someone was switching between several
+    cards. In 200 automatic games it is typically 17 of 40 in Round 1, 13 in Round
+    2 and 6 in Round 3.
+  - One question in the Round 3 review is swapped, so there are still three.
+
+    | Round | New question | Replaces |
+    |---|---|---|
+    | 3 | The team was less stressed in this round. Did that help them deliver more, or did both have the same cause? | When something went wrong, what did the limits make you do differently? |
+
+  - If Round 3 did not have both the fewest stressed days and the most value in the
+    game just played, it asks instead: "In which round was the team most stressed, and what did that do to the work?"
+- **No news break at Fast.** The other speeds of the simulation still wait 4 seconds.
+  (owner, 2026-12-26)
+
+Out: sick days, choosing your own animal, sounds, the RPG theme, and any change to
+the rules or the older figures.
+
 ## Likely next
 
 | # | Increment | Question it answers |
 |---|---|---|
-| 5 | Predictions, follow one card, 2 to 12 people, team-chosen limits, "What if?", practice round, facilitator controls | Can a facilitator run it for a real class size? |
-| 6 | Trial with a real group on one shared screen | Does it teach, and is multiplayer worth building? |
+| 6 | Predictions, team-chosen limits, "What if?" | Can players find out for themselves which limits work? |
+| 7 | 2 to 12 people, facilitator controls | Can a facilitator run it for a real class size? |
+| 8 | Practice round, follow one card | Can someone new understand it without help? |
+| 9 | Trial with a real group on one shared screen | Does it teach, and is multiplayer worth building? |
+
+Without a place yet: sick days, a Code Review column, due dates, the RPG theme, and
+more defects in cards built by a stressed developer. (owner, 2026-12-26)
 
 ## How AI-DLC is used
 

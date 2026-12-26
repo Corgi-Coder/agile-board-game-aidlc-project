@@ -26,8 +26,9 @@
       <ul>
         <li>Choose who you are playing as. You can play one person or several each day.</li>
         <li>Click a card in "Doing" to work on it. People work at half speed outside their specialty.</li>
+        <li>Each face shows how someone is doing: happy, stressed from switching between cards, or relaxed with a coffee when no useful work is left.</li>
         <li>End the day when you are ready. Anyone you did not play takes their turn automatically.</li>
-        <li>To watch instead, move the "Simulation" slider: further right is faster. Slide it back to stop. It also stops when the round is over.</li>
+        <li>To watch instead, move the "Simulation" slider: further right is faster, and "Fast" does not pause for news. Slide it back to stop. It also stops when the round is over.</li>
       </ul>
       <button type="button" id="start-round" class="button button-main" data-testid="start-round">Start the round</button>
     </section>
@@ -108,12 +109,16 @@
     </section>
   </main>
 
-  <!-- The stripes of the Waiting band, shared by every chart. A pattern in a hidden drawing would not show. (FR11.5) -->
+  <!-- The stripes of the Waiting band, shared by every chart, and the circle that every face is cut to.
+       In a drawing with "display: none" they would not work. (FR11.5, FR24.4) -->
   <svg id="chart-patterns" class="visually-hidden" aria-hidden="true">
     <pattern id="waiting-stripes" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <rect class="stripe-dark" width="8" height="8"/>
       <rect class="stripe-pale" width="3" height="8"/>
     </pattern>
+    <clipPath id="face-circle">
+      <circle cx="32" cy="32" r="32"/>
+    </clipPath>
   </svg>
 
   <!-- Coins that fall off the cards, above everything else. (FR22.13) -->
@@ -123,6 +128,7 @@
 
   <script src="js/engine.js"></script>
   <script src="js/view.js"></script>
+  <script src="js/faces.js"></script>
   <script src="js/page.js"></script>
 </body>
 </html>

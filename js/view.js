@@ -226,17 +226,17 @@
   }
 
   // Whether that this card needs another one goes on its second line. Where that line has something
-  // else to say, it goes on a tag. (FR14.3, FR18.1)
+  // else to say, it goes on a tag. (FR14.3, FR18.1, FR24.7)
   function isNeedOnSecondLine(round, card) {
-    if (!engine.needsUnfinishedCard(round, card)) return false;
-    return card.part === 'ready' ? round.policy.assignment !== 'push' : card.column === 'dev';
+    return card.part === 'ready' && round.policy.assignment !== 'push' && engine.needsUnfinishedCard(round, card);
   }
 
-  function describeWorkOnCard(round, card) {
-    if (engine.hasOpenProblem(card)) return `Blocked: ${formatCount(card.problem.pointsLeft, 'point')}`;
-    if (engine.hasFoundDefect(card)) return `Defect: ${formatCount(card.defect.pointsLeft, 'point')}`;
+  // The second line of a card, with a way to write its points: in short to see, and in full to hear. (FR24.7)
+  function describeWorkOnCard(round, card, formatPoints) {
+    if (engine.hasOpenProblem(card)) return `Blocked: ${formatPoints(card.problem.pointsLeft)}`;
+    if (engine.hasFoundDefect(card)) return `Defect: ${formatPoints(card.defect.pointsLeft)}`;
     if (isNeedOnSecondLine(round, card)) return `Needs card ${card.neededCardId}`;
-    if (card.part === 'doing') return `${formatCount(card.workLeft, 'point')} left`;
+    if (card.part === 'doing') return `${formatPoints(card.workLeft)} left`;
     if (card.part === 'ready') return describeWaiting(round, card);
     return null;
   }
@@ -255,10 +255,16 @@
     return engine.hasFoundDefect(card) ? 'rework' : null;
   }
 
-  function describePeopleOnCard(card) {
-    if (card.ownerId === null) return null;
-    const helpers = card.workedTodayBy.filter((personId) => personId !== card.ownerId).map(nameOf);
-    return nameOf(card.ownerId) + (helpers.length ? `, helped by ${helpers.join(' and ')}` : '');
+  // Whoever holds the card first, and then who helped today, each with their mood. Null when nobody holds
+  // it. (FR25.5)
+  function listPeopleOnCard(round, { ownerId, workedTodayBy }) {
+    if (ownerId === null) return null;
+    return [ownerId, ...workedTodayBy.filter((id) => id !== ownerId)]
+      .map((id) => ({ id, name: nameOf(id), mood: describeMood(round, id).mood }));
+  }
+
+  function describePeopleInFull([owner, ...helpers]) {
+    return owner.name + (helpers.length ? `, helped by ${helpers.map(({ name }) => name).join(' and ')}` : '');
   }
 
   // The coins to draw, each as the part of it that is left, the number beside them if there is one, and the
@@ -288,8 +294,10 @@
     return { total: `\u2212${countCoins(losses.reduce((sum, { lost }) => sum + lost, 0))} today`, falling };
   }
 
-  // What to show on a card, for the person now being played. (FR2.2, FR3.8, FR4.6)
+  // What to show on a card, for the person now being played. What ends in "InFull" is for screen readers.
+  // (FR2.2, FR3.8, FR4.6, FR24.7)
   function describeCard(round, card, personId) {
+    const people = listPeopleOnCard(round, card);
     const actions = { clear: 'Clear', fix: 'Fix', work: card.ownerId === personId ? 'Work' : 'Help' };
     return {
       title: titleOf(card.id),
@@ -297,8 +305,10 @@
       coins: describeCoins(round, card),
       batch: card.batch === null ? null : `Batch ${card.batch}`,
       state: card.part || card.column,
-      work: describeWorkOnCard(round, card),
-      people: describePeopleOnCard(card),
+      work: describeWorkOnCard(round, card, formatNumber),
+      workInFull: describeWorkOnCard(round, card, (points) => formatCount(points, 'point')),
+      people,
+      peopleInFull: people && describePeopleInFull(people),
       tag: describeTag(round, card),
       trouble: describeTrouble(card),
       action: engine.canWorkOn(round, personId, card.id) ? actions[engine.kindOfWork(card)] : null,
@@ -313,18 +323,32 @@
     return capacityLeft > 0 ? 'Can still work' : 'Turn used';
   }
 
-  // Specialty, capacity left, switching time and turn. (FR3.1, FR3.5)
+  // How someone is doing, with the words that say the same, or null when there is nothing to say. The first
+  // line that fits counts: today, then yesterday for someone who has done nothing yet. (FR25.1, FR25.4, FR25.7)
+  function describeMood(round, personId) {
+    const { mostExtraCards, hadTimeToSpare, played, automatic, yesterday } = round.personDays[personId];
+    if (mostExtraCards > 0) return { mood: 'stressed', words: `Switching between ${mostExtraCards + 1} cards` };
+    if (hadTimeToSpare) return { mood: 'relaxed', words: 'Time to spare' };
+    if (yesterday && !played && !automatic) {
+      if (yesterday.extraCards > 0) return { mood: 'stressed', words: `Yesterday: ${yesterday.extraCards + 1} cards at once` };
+      if (yesterday.hadTimeToSpare) return { mood: 'relaxed', words: 'Yesterday: time to spare' };
+    }
+    return { mood: 'happy', words: null };
+  }
+
+  // Specialty, capacity left, mood and turn. (FR3.1, FR3.5, FR25.4)
   function describePerson(round, personId) {
     const { name, specialty } = engine.findPerson(personId);
     const personDay = round.personDays[personId];
     const day = Math.min(round.day, round.dayCount);
     const capacity = round.dailyCapacity[personId][day - 1];
-    const { mostExtraCards } = personDay;
+    const { mood, words } = describeMood(round, personId);
     return {
       name,
       role: ROLES[specialty],
       capacity: `${personDay.capacityLeft} of ${formatCount(capacity, 'point')} left`,
-      switching: mostExtraCards > 0 ? `Switching between ${mostExtraCards + 1} cards` : null,
+      mood,
+      moodWords: words,
       turn: describeTurn(personDay),
     };
   }
@@ -546,10 +570,11 @@
     { name: 'Slow', secondsPerAction: 1.6 },
     { name: 'Steady', secondsPerAction: 0.8 },
     { name: 'Quick', secondsPerAction: 0.45 },
-    { name: 'Fast', secondsPerAction: 0.2 },
+    { name: 'Fast', secondsPerAction: 0.2, skipsNewsBreak: true }, // To see a round play out without a stop. (FR22.3)
   ];
 
-  // How long the message of a day with news stays before anyone acts, while the simulation is on. (FR22.3, FR22.4)
+  // How long the message of a day with news stays before anyone acts, while the simulation is on,
+  // at every speed but Fast. (FR22.3, FR22.4)
   const NEWS_SECONDS = 4;
   const NEWS_BREAK = 'News break'; // In place of the speed, so that the wait does not look like a fault.
 
@@ -615,6 +640,9 @@
         row('Percent busy', 'Share of the team\'s capacity spent on cards',
           'how much of the shift the staff spent making drinks. Being busy does not mean customers get served.',
           (result) => `${Math.round(result.percentBusy)}%`),
+        row('Stressed days', `Someone switching between cards for a day, out of ${engine.TEAM.length * engine.ROUND_DAYS}. Fewer is better`, // (FR25.8)
+          'how often someone makes several drinks at once. That is when milk boils over and orders get mixed up.',
+          (result) => formatCount(result.stressedDays, 'day')),
         row('Started but not finished', 'Fewer is better',
           'half-made drinks that nobody has paid you for. The beans and the work are gone, and the till is empty.',
           (result) => formatCount(result.unfinished, 'card')),
@@ -716,7 +744,7 @@
 
   // ---- The review after each round ----
 
-  // For the group to discuss, as agreed in docs/increments.md. (FR9.4, FR18.8, FR22.10)
+  // For the group to discuss, as agreed in docs/increments.md. (FR9.4, FR18.8, FR22.10, FR25.9)
   const ROUND_QUESTIONS = [
     [
       'Everyone was busy. So why did so little get finished?',
@@ -730,10 +758,21 @@
     ],
     [
       'What made it easier or harder to react to the urgent request?',
-      'When something went wrong, what did the limits make you do differently?',
+      'The team was less stressed in this round. Did that help them deliver more, or did both have the same cause?',
       'What limit could your own team try next week, and what might get in the way?',
     ],
   ];
+
+  // Asked instead when the game just played does not show it. (FR25.9)
+  const OPEN_STRESS_QUESTION = 'In which round was the team most stressed, and what did that do to the work?';
+
+  function findQuestions(roundIndex, results) {
+    const questions = ROUND_QUESTIONS[roundIndex];
+    if (roundIndex !== engine.ROUND_POLICIES.length - 1) return questions;
+    const last = results[roundIndex];
+    const showsIt = results.slice(0, roundIndex).every(({ stressedDays, value }) => last.stressedDays < stressedDays && last.value > value);
+    return showsIt ? questions : [questions[0], OPEN_STRESS_QUESTION, questions[2]];
+  }
 
   // The round just played, with the figures of the earlier rounds beside it. (FR9.1, FR9.2, FR9.3)
   function describeReview({ roundIndex, results, reviews }) {
@@ -743,7 +782,7 @@
       figures: describeResults(results),
       pileUp: describePileUp(reviews[roundIndex].worstPileUp),
       chart: describeChart(reviews[roundIndex], roundIndex),
-      questions: ROUND_QUESTIONS[roundIndex],
+      questions: findQuestions(roundIndex, results),
       leaveText: isLastRound ? 'See how the rounds compare' : `Go to Round ${roundIndex + 2}`,
     };
   }
@@ -822,6 +861,7 @@
     describeDay,
     describeColumns,
     describeCard,
+    describeMood,
     describePerson,
     describeRefusal,
     describeTake,

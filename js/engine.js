@@ -15,6 +15,12 @@
     { id: 'tess', name: 'Tess', specialty: 'test' },
   ];
 
+  // Each person is one of these. The drawings are in faces.js. (FR24.1)
+  const ANIMAL_NAMES = ['fox', 'cat', 'bear', 'owl', 'rabbit', 'panda', 'frog', 'penguin'];
+
+  // Changes the seed for the animals, so that drawing them leaves every other number as it was. (NFR34)
+  const ANIMAL_SEED_CHANGE = 0x9e3779b9;
+
   // The one set of numbers that every round shares. (NFR1)
   const NUMBERS = {
     deckSize: 24,
@@ -115,6 +121,15 @@
       [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
     }
     return shuffled;
+  }
+
+  // A different animal for each person, from random numbers of their own. (FR24.2, NFR34)
+  function drawAnimals(seed) {
+    const random = createRandom(seed ^ ANIMAL_SEED_CHANGE);
+    const namesLeft = [...ANIMAL_NAMES];
+    return Object.fromEntries(TEAM.map(({ id }) => (
+      [id, namesLeft.splice(drawWhole(random, [0, namesLeft.length - 1]), 1)[0]]
+    )));
   }
 
   function drawProblem(random) {
@@ -272,6 +287,7 @@
       capacitySpent: 0,
       capacityTotal: Object.values(setup.dailyCapacity).flat().reduce((sum, points) => sum + points, 0),
       personDays: {},
+      stressedDays: 0, // How often someone switched between cards for a day. No rule reads it. (FR25.8)
       days: [], // One record for each finished day. (FR8.1)
       untouched: [], // What became of the cards left untouched in Dev today. (FR17.5)
     };
@@ -281,6 +297,7 @@
 
   function startPersonDays(round) {
     for (const person of TEAM) {
+      const dayBefore = round.day > 1 ? round.personDays[person.id] : undefined;
       round.personDays[person.id] = {
         capacityLeft: round.dailyCapacity[person.id][round.day - 1],
         mostExtraCards: 0,
@@ -288,6 +305,10 @@
         passed: false,
         automatic: false, // The turn was begun by the automatic player, not by the player.
         hopCardId: null,
+        // Only for the faces. No rule of the game reads these three. (FR25.1, FR25.7)
+        hasStopped: false, // Whether it is known if they had time to spare. Another move of their own undoes it.
+        hadTimeToSpare: false, // Stopped with points left and nothing useful to do.
+        yesterday: dayBefore ? { extraCards: dayBefore.mostExtraCards, hadTimeToSpare: dayBefore.hadTimeToSpare } : null,
       };
     }
   }
@@ -584,7 +605,7 @@
     const refusal = whyNotTake(round, personId, card, column);
     if (refusal) return refusal;
     giveCard(round, personId, card);
-    Object.assign(round.personDays[personId], { played: true, automatic: false });
+    noteOwnMove(round, personId);
     const switchingCost = chargeSwitching(round, personId);
     const mayGoBack = card.isUntouched && round.personDays[personId].capacityLeft === 0; // (FR17.5)
     return { ok: true, switchingCost, mayGoBack };
@@ -649,7 +670,7 @@
     const card = findCard(round, cardId);
     const refusal = whyNotWork(round, personId, card);
     if (refusal) return refusal;
-    Object.assign(round.personDays[personId], { played: true, automatic: false });
+    noteOwnMove(round, personId);
     const kind = kindOfWork(card);
     const outcome = {
       problemAppeared: false, defectFound: false, switchingCost: 0, builderSwitchingCost: 0,
@@ -783,6 +804,11 @@
     return chargeSwitching(round, personId);
   }
 
+  // Taking a card or working on one. Whoever does that has not stopped yet.
+  function noteOwnMove(round, personId) {
+    Object.assign(round.personDays[personId], { played: true, automatic: false, hasStopped: false, hadTimeToSpare: false });
+  }
+
   function whyNotPass(round, personId) {
     if (isRoundOver(round)) return refuse('round-over');
     return round.personDays[personId].passed ? refuse('day-ended') : null;
@@ -798,8 +824,26 @@
     const refusal = whyNotPass(round, personId);
     if (refusal) return refusal;
     const personDay = round.personDays[personId];
+    noteTimeToSpare(round, personId); // While they can still choose.
     Object.assign(personDay, { played: true, automatic: false, passed: true });
     return { ok: true };
+  }
+
+  // For someone who stops now. Useful is what the habits of a teammate would still do, so that the same
+  // question is asked of everyone. (FR25.1, FR25.2, FR25.3)
+  function noteTimeToSpare(round, personId) {
+    const personDay = round.personDays[personId];
+    personDay.hasStopped = true;
+    personDay.hadTimeToSpare = personDay.capacityLeft > 0 && chooseAction(round, personId).type === 'pass';
+  }
+
+  // The player's own people who did not pass stop when the player hands over to the teammates: with "End day",
+  // or by starting the simulation. That happens once, before the teammates change what is left to do. (FR25.1)
+  function stopPlayedPeople(round) {
+    for (const { id } of TEAM) {
+      const { played, automatic, hasStopped } = round.personDays[id];
+      if (played && !automatic && !hasStopped) noteTimeToSpare(round, id);
+    }
   }
 
   // People already played who could still use their points today. These are lost at the end of the day. (FR3.9)
@@ -939,6 +983,7 @@
   // The next single action of today, or null when only ending the day is left. (FR3.11)
   function nextAutomaticAction(round) {
     if (isRoundOver(round)) return null;
+    stopPlayedPeople(round);
     for (const personId of peopleToPlayAutomatically(round)) {
       const action = takeAutomaticStep(round, personId);
       if (action) return action;
@@ -956,11 +1001,13 @@
   // left untouched in Dev, and who took those over. (FR1.2, FR3.2, FR3.9, FR17.5)
   function endDay(round) {
     if (isRoundOver(round)) return refuse('round-over');
+    stopPlayedPeople(round);
     for (const personId of peopleToPlayAutomatically(round)) playAutomatically(round, personId);
     for (const card of round.cards) if (card.isUntouched) settleUntouched(round, card);
     const { untouched } = round;
     round.untouched = [];
     for (const card of round.cards) if (isStuck(round, card)) card.stuckDays += 1; // (FR18.5)
+    round.stressedDays += Object.values(round.personDays).filter(({ mostExtraCards }) => mostExtraCards > 0).length; // (FR25.8)
     round.days.push(recordDay(round)); // Before the next day hands out cards that waited overnight.
     round.day += 1;
     if (!isRoundOver(round)) startDay(round);
@@ -1059,6 +1106,7 @@
       ...summariseDefects(allCards),
       cardsHeldUp: round.cardsHeldUp,
       ...summarisePlans(round),
+      stressedDays: round.stressedDays,
     };
   }
 
@@ -1072,6 +1120,7 @@
       troubleIsOn,
       plansChange,
       dayCount,
+      animals: drawAnimals(seed), // By person, for all three rounds. (FR24.2, FR24.3)
       roundIndex: 0,
       results: [],
       reviews: [],
@@ -1104,6 +1153,7 @@
     COLUMNS,
     WORKING_COLUMNS,
     TEAM,
+    ANIMAL_NAMES,
     NUMBERS,
     URGENT_CARD_ID,
     ROUND_POLICIES,

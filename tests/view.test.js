@@ -72,9 +72,9 @@ test('FR4.5 round 3 explains its limits, and the explanation is true of the team
 
 test('FR7.1 every figure on the end screen is explained with the coffee shop', () => {
   const { rows } = view.describeResults([]);
-  assert.equal(rows.length, 9);
+  assert.equal(rows.length, 10);
   for (const { label, explanation } of rows) assert.match(explanation, /^In a coffee shop: /, label);
-  assert.equal(new Set(rows.map(({ explanation }) => explanation)).size, 9);
+  assert.equal(new Set(rows.map(({ explanation }) => explanation)).size, 10);
 });
 
 test('FR1.2 the screen names the round, and the day out of 10, also when the round is over', () => {
@@ -97,12 +97,36 @@ test('FR2.2 a card shows its work left and who is on it, and both change with wo
   const round = makeRound(PULL, 1);
   const card = place(round, 1, 'dev', 'doing', 'priya');
   const before = view.describeCard(round, card, 'priya');
-  assert.deepEqual([before.title, before.work, before.people], ['Card 1', '8 points left', 'Priya']);
+  assert.deepEqual([before.title, before.workInFull, before.peopleInFull], ['Card 1', '8 points left', 'Priya']);
   engine.workOn(round, 'tess', 1);
   const after = view.describeCard(round, card, 'priya');
-  assert.deepEqual([after.work, after.people], ['5 points left', 'Priya, helped by Tess']);
+  assert.deepEqual([after.workInFull, after.peopleInFull], ['5 points left', 'Priya, helped by Tess']);
   card.workLeft = 0.5;
-  assert.equal(view.describeCard(round, card, 'priya').work, '0.5 points left');
+  assert.equal(view.describeCard(round, card, 'priya').workInFull, '0.5 points left');
+});
+
+test('FR24.7 a card in Doing shows its points left and its people in short, and has the full words too', () => {
+  const round = makeRound(PULL, 1);
+  const card = place(round, 1, 'dev', 'doing', 'priya');
+  const describe = () => {
+    const { work, workInFull, people, peopleInFull } = view.describeCard(round, card, 'priya');
+    return [work, workInFull, people.map(({ name }) => name).join(' + '), peopleInFull];
+  };
+  assert.deepEqual(describe(), ['8 left', '8 points left', 'Priya', 'Priya']);
+  engine.workOn(round, 'sam', 1);
+  assert.deepEqual(describe(), ['2 left', '2 points left', 'Priya + Sam', 'Priya, helped by Sam']);
+  card.workedTodayBy = ['sam', 'priya', 'tess']; // Whoever holds the card always comes first.
+  card.workLeft = 1;
+  assert.deepEqual(describe(), ['1 left', '1 point left', 'Priya + Sam + Tess', 'Priya, helped by Sam and Tess']);
+  assert.deepEqual(view.describeCard(round, card, 'priya').people.map(({ id }) => id), ['priya', 'sam', 'tess']);
+});
+
+test('FR24.7 a card that shows no points has the same words in full, or none', () => {
+  const round = makeRound(PULL, 2);
+  const waiting = view.describeCard(round, place(round, 1, 'analysis', 'ready'), 'priya');
+  assert.deepEqual([waiting.work, waiting.workInFull, waiting.people, waiting.peopleInFull], ['Drag to Dev', 'Drag to Dev', null, null]);
+  const inBacklog = view.describeCard(round, round.cards[1], 'priya');
+  assert.deepEqual([inBacklog.work, inBacklog.workInFull, inBacklog.people, inBacklog.peopleInFull], [null, null, null, null]);
 });
 
 test('FR2.2 a waiting card says what it waits for, and has nobody on it', () => {
@@ -137,12 +161,12 @@ test('FR2.2 FR4.3 in round 1 a waiting card names the cards it waits for, or say
 test('FR3.1 a person shows their specialty, capacity left, switching time and turn', () => {
   const round = makeRound(PULL, 3);
   assert.deepEqual(view.describePerson(round, 'amir'), {
-    name: 'Amir', role: 'Analyst', capacity: '6 of 6 points left', switching: null, turn: 'Not played yet',
+    name: 'Amir', role: 'Analyst', capacity: '6 of 6 points left', mood: 'happy', moodWords: null, turn: 'Not played yet',
   });
   engine.takeCard(round, 'amir', 1, 'analysis');
   engine.takeCard(round, 'amir', 2, 'analysis');
   assert.deepEqual(view.describePerson(round, 'amir'), {
-    name: 'Amir', role: 'Analyst', capacity: '5 of 6 points left', switching: 'Switching between 2 cards', turn: 'Can still work',
+    name: 'Amir', role: 'Analyst', capacity: '5 of 6 points left', mood: 'stressed', moodWords: 'Switching between 2 cards', turn: 'Can still work',
   });
   round.personDays.amir.capacityLeft = 0;
   assert.equal(view.describePerson(round, 'amir').turn, 'Turn used');
@@ -283,17 +307,17 @@ test('FR4.3 in round 1 the message says when finishing a card moved its whole ba
   );
 });
 
-test('FR7.1 FR7.2 FR22.5 FR22.6 FR22.7 the end screen compares the three rounds in nine rows, in words where there is no figure', () => {
+test('FR7.1 FR7.2 FR22.5 FR22.6 FR22.7 FR25.8 the end screen compares the three rounds in ten rows, in words where there is no figure', () => {
   const { rounds, rows } = view.describeResults([
     { delivered: 8, averageCycleTime: 6.375, unfinished: 7, averageAge: 1, percentBusy: 100,
       averageBlocked: 2, averageDefectCost: 4.25, defectsFound: 3, defectsFixed: 1,
-      value: 725, urgentDays: 3, wastedPoints: 14, wastedCards: 3 },
+      value: 725, urgentDays: 3, wastedPoints: 14, wastedCards: 3, stressedDays: 17 },
     { delivered: 1, averageCycleTime: 1, unfinished: 0, averageAge: null, percentBusy: 96.4,
       averageBlocked: null, averageDefectCost: null, defectsFound: 0, defectsFixed: 0, cardsTested: 12,
-      value: 100, urgentDays: 1, wastedPoints: 1, wastedCards: 1 },
+      value: 100, urgentDays: 1, wastedPoints: 1, wastedCards: 1, stressedDays: 1 },
     { delivered: 0, averageCycleTime: null, unfinished: 3, averageAge: 1.5, percentBusy: 95.5,
       averageBlocked: 0, averageDefectCost: 1, defectsFound: 1, defectsFixed: 0,
-      value: 0, urgentDays: null, wastedPoints: 0, wastedCards: 0 },
+      value: 0, urgentDays: null, wastedPoints: 0, wastedCards: 0, stressedDays: 0 },
   ]);
   assert.deepEqual(rounds, ['Round 1: Push in batches', 'Round 2: Pull', 'Round 3: Pull with WIP limits']);
   assert.deepEqual(rows.map(({ label, values }) => [label, ...values]), [
@@ -302,6 +326,7 @@ test('FR7.1 FR7.2 FR22.5 FR22.6 FR22.7 the end screen compares the three rounds 
     ['Urgent request cycle time', '3 days', '1 day', 'Not done'],
     ['Average cycle time', '6.4 days (8 cards)', '1 day (1 card)', 'No card finished'],
     ['Percent busy', '100%', '96%', '96%'],
+    ['Stressed days', '17 days', '1 day', '0 days'],
     ['Started but not finished', '7 cards', '0 cards', '3 cards'],
     ['Work wasted on unwanted cards', '14 points (3 cards)', '1 point (1 card)', 'No work wasted'],
     ['Average time blocked', '2 days', 'Nothing got stuck', '0 days'], // (FR18.5)
@@ -592,7 +617,7 @@ test('FR9.1 each review names its round, and its button says where it leads', ()
 test('FR9.2 a review shows the same figures and explanations as the results screen, up to its own round', () => {
   const { game, reviews } = playWithReviews();
   const final = view.describeComparison(game).figures;
-  assert.equal(final.rows.length, 9);
+  assert.equal(final.rows.length, 10);
   reviews.forEach(({ figures }, index) => {
     assert.deepEqual(figures.rounds, final.rounds.slice(0, index + 1));
     assert.deepEqual(figures.rows, final.rows.map((row) => ({ ...row, values: row.values.slice(0, index + 1) })));
@@ -619,23 +644,42 @@ test('FR10.4 on the results screen the cards are folded away, and each button sa
   )));
 });
 
-test('FR9.4 FR22.10 the questions for the group are the ones in docs/increments.md, word for word', () => {
+test('FR9.4 FR22.10 FR25.9 the questions for the group are the ones in docs/increments.md, word for word', () => {
   const text = fs.readFileSync(path.join(__dirname, '..', 'docs', 'increments.md'), 'utf8').replaceAll('\r\n', '\n');
-  const [, increment2, ...laterIncrements] = text.split(/## Increment [234]: .+/);
+  const [, increment2, ...laterIncrements] = text.split(/## Increment [2345]: .+/);
   const agreed = [1, 2, 3].map((number) => {
     const [, list] = increment2.match(new RegExp(`- Round ${number}:\\n((?: {4}- .+\\n)+)`));
     const questions = list.trimEnd().split('\n').map((line) => line.replace('    - ', ''));
-    // Increments 3 and 4 each replaced one question in each round.
+    // Increments 3 and 4 each replaced one question in each round, and Increment 5 one in Round 3.
     return laterIncrements.reduce((current, increment) => {
       const table = increment.slice(increment.indexOf('| Round | New question | Replaces |'));
-      const [, added, replaced] = table.match(new RegExp(`\\| ${number} \\| (.+?) \\| (.+?) \\|\\n`));
+      const row = table.match(new RegExp(`\\| ${number} \\| (.+?) \\| (.+?) \\|\\n`));
+      if (!row) return current;
+      const [, added, replaced] = row;
       assert.ok(current.includes(replaced), replaced);
       return current.map((question) => (question === replaced ? added : question));
     }, questions);
   });
-  assert.equal(laterIncrements.length, 2);
+  assert.equal(laterIncrements.length, 3);
   assert.deepEqual(agreed.map((questions) => questions.length), [3, 3, 3]);
   assert.deepEqual(playWithReviews().reviews.map(({ questions }) => questions), agreed);
+});
+
+test('FR25.9 the Round 3 review only says "less stressed" when that round had the fewest stressed days and the most value', () => {
+  const askedAfter = (...rounds) => {
+    const { game } = playWithReviews();
+    const results = game.results.map((result, index) => ({ ...result, stressedDays: rounds[index][0], value: rounds[index][1] }));
+    return view.describeReview({ ...game, results }).questions[1];
+  };
+  const claim = 'The team was less stressed in this round. Did that help them deliver more, or did both have the same cause?';
+  const open = 'In which round was the team most stressed, and what did that do to the work?';
+  assert.equal(askedAfter([17, 900], [13, 2200], [6, 2600]), claim);
+  assert.equal(askedAfter([17, 900], [6, 2200], [6, 2600]), open); // As stressed as in Round 2.
+  assert.equal(askedAfter([5, 900], [13, 2200], [6, 2600]), open);
+  assert.equal(askedAfter([17, 900], [13, 2600], [6, 2600]), open); // No more value than in Round 2.
+  assert.equal(askedAfter([17, 2700], [13, 2200], [6, 2600]), open);
+  const text = fs.readFileSync(path.join(__dirname, '..', 'docs', 'increments.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.ok(text.includes(open));
 });
 
 test('FR22.8 the numbers in the headline are the ones in the figures below it', () => {
@@ -679,9 +723,10 @@ function findDefect(round, id, ownerId, points = 5) {
   return card;
 }
 
+// With the full words, as screen readers get them. (FR24.7)
 function describeLabels(round, card, personId = 'sam') {
-  const { work, people, tag, trouble, action } = view.describeCard(round, card, personId);
-  return [work, people, tag, trouble, action];
+  const { workInFull, peopleInFull, tag, trouble, action } = view.describeCard(round, card, personId);
+  return [workInFull, peopleInFull, tag, trouble, action];
 }
 
 function work(round, personId, cardId) {
@@ -707,6 +752,15 @@ test('FR18.1 a problem and a defect show on the card with the points still to sp
   assert.deepEqual(describeLabels(round, rework), [null, null, null, null, null]);
 });
 
+test('FR24.7 a problem and a defect show their points in short', () => {
+  const round = makeTroubledRound(PULL, [{ problem: 'dev' }, { defect: true }]);
+  const workOn = (card) => view.describeCard(round, card, 'sam').work;
+  assert.equal(workOn(openProblem(round, 1, 'dev', 'priya')), 'Blocked: 3');
+  assert.equal(workOn(findDefect(round, 2, null, 4)), 'Defect: 4');
+  round.cards[1].defect.pointsLeft = 0.5;
+  assert.equal(workOn(round.cards[1]), 'Defect: 0.5');
+});
+
 test('FR14.3 FR18.1 a card names the card it needs, wherever it is, until that one is done', () => {
   const round = makeTroubledRound(PULL, [{}, { needs: 1 }]);
   const [needed, card] = round.cards;
@@ -720,12 +774,12 @@ test('FR14.3 FR18.1 a card names the card it needs, wherever it is, until that o
   assert.deepEqual(describeLabels(round, card), ['Drag to Dev', null, null, null, null]);
 });
 
-test('FR18.1 in round 1 a waiting card keeps its own line and gets a tag, and one stuck in Dev says what it needs', () => {
+test('FR18.1 in round 1 a waiting card keeps its own line and gets a tag, and so does one stuck in Dev', () => {
   const round = makeTroubledRound({ ...PUSH, batchSize: 2 }, [{}, {}, { needs: 1 }, {}]);
   const card = place(round, 3, 'analysis', 'ready');
   assert.deepEqual(describeLabels(round, card), ['Waits for card 4', null, 'Needs card 1', null, null]);
   place(round, 3, 'dev', 'doing', 'sam');
-  assert.deepEqual(describeLabels(round, card), ['Needs card 1', 'Sam', null, null, null]);
+  assert.deepEqual(describeLabels(round, card), ['8 points left', 'Sam', 'Needs card 1', null, null]); // (FR24.7)
 });
 
 test('FR18.1 a problem hides that the card also needs another one, until it is cleared', () => {
@@ -1240,7 +1294,7 @@ test('FR22.11 before each round the game says that plans can change and who deal
 
 test('FR22.5 the three new figures have their own hint and coffee shop example', () => {
   const { rows } = view.describeResults([]);
-  assert.deepEqual(rows.filter((_, index) => [0, 2, 6].includes(index)).map(({ label, hint, explanation }) => [label, hint, explanation]), [
+  assert.deepEqual(rows.filter((_, index) => [0, 2, 7].includes(index)).map(({ label, hint, explanation }) => [label, hint, explanation]), [
     ['Value delivered', 'A card earns more when it is done sooner. More is better',
       'In a coffee shop: what customers pay. A coffee that comes late is worth less to them.'],
     ['Urgent request cycle time', 'From arriving to done. Shorter is better',

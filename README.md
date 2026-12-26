@@ -14,6 +14,8 @@ Work also goes wrong, in the same way in every round. Problems block cards, some
 
 Plans change too. Cards are worth coins that fade every day, an urgent request comes in halfway, and the customer stops wanting some of the cards.
 
+Each person is a drawn animal. Its face shows how the day is going: happy with one card, stressed when juggling several, and relaxed with a coffee when nothing useful is left to do.
+
 After each round, a short review shows its figures, its worst pile-up and a chart of where the cards were each day. It also has questions for a group to discuss.
 
 At the end, you compare the rounds. A headline says how much value each way of working delivered, followed by the figures, the pile-ups and the charts of all three rounds.
@@ -27,7 +29,7 @@ Use the link above, or play it from your own computer:
 
 There is nothing to install, and the downloaded game works offline. You need a mouse, because cards are dragged between columns.
 
-Each round lasts 10 days. Play as many of the four people as you like each day, and the game plays the rest. If you would rather watch, move the **Simulation** slider.
+Each round lasts 10 days. Play as many of the four people as you like each day, and the game plays the rest. If you would rather watch, move the **Simulation** slider. "Fast" plays a round without pausing for news.
 
 ## Is it rigged?
 
@@ -43,6 +45,7 @@ No round gets a bonus or a penalty. The rules are the same in all three, apart f
 | Work wasted on unwanted cards | 12 points | 4 points | 0 points |
 | Time a stuck card waits | 4.1 days | 1.6 days | 0.7 days |
 | Team busy | 91% | 94% | 96% |
+| Stressed days, out of 40 | 17 | 13 | 6 |
 
 The first round handles the urgent request fastest, because a manager makes someone drop everything for it. The other cards pay for that. Without limits, the urgent request was not finished in 24 of the 200 games.
 
@@ -69,12 +72,13 @@ node --test "tests/*.test.js"
 
 ## Status
 
-Four increments are finished:
+Five increments are finished:
 
 1. A whole game for one person.
 2. Reviews, pile-ups and charts that explain the result.
 3. Problems, dependencies and defects, to see how each way of working recovers.
 4. Value that fades, an urgent request and a change of plan, to see how each way of working reacts.
+5. A brighter look, and animals whose moods show who is overloaded.
 
 Playing together on several computers is not built yet.
 
