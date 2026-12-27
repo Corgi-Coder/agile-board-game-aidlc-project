@@ -1,0 +1,145 @@
+{
+  "stage": "functional-design",
+  "upstream_ids": [
+    "FR28.1",
+    "FR28.2",
+    "FR28.3",
+    "FR28.4",
+    "FR28.5",
+    "FR29.1",
+    "FR29.2",
+    "FR29.3",
+    "FR29.4",
+    "FR29.5",
+    "FR30.1",
+    "FR30.2",
+    "FR30.3",
+    "FR30.4",
+    "FR30.5",
+    "FR31.1",
+    "FR31.2",
+    "FR31.3",
+    "FR31.4",
+    "FR31.5",
+    "FR31.6",
+    "FR31.7",
+    "FR32.1"
+  ],
+  "coverage": [
+    {
+      "id": "FR28.1",
+      "status": "OK",
+      "target": "BR20.1"
+    },
+    {
+      "id": "FR28.2",
+      "status": "OK",
+      "target": "BR20.1"
+    },
+    {
+      "id": "FR28.3",
+      "status": "OK",
+      "target": "BR20.2"
+    },
+    {
+      "id": "FR28.4",
+      "status": "OK",
+      "target": "BR20.3"
+    },
+    {
+      "id": "FR28.5",
+      "status": "OK",
+      "target": "BR20.4"
+    },
+    {
+      "id": "FR29.1",
+      "status": "OK",
+      "target": "BR21.1"
+    },
+    {
+      "id": "FR29.2",
+      "status": "OK",
+      "target": "BR21.1"
+    },
+    {
+      "id": "FR29.3",
+      "status": "OK",
+      "target": "BR21.2"
+    },
+    {
+      "id": "FR29.4",
+      "status": "OK",
+      "target": "BR21.3"
+    },
+    {
+      "id": "FR29.5",
+      "status": "OK",
+      "target": "BR21.4"
+    },
+    {
+      "id": "FR30.1",
+      "status": "OK",
+      "target": "BR22.1"
+    },
+    {
+      "id": "FR30.2",
+      "status": "OK",
+      "target": "BR22.1"
+    },
+    {
+      "id": "FR30.3",
+      "status": "OK",
+      "target": "BR22.2"
+    },
+    {
+      "id": "FR30.4",
+      "status": "OK",
+      "target": "BR22.2"
+    },
+    {
+      "id": "FR30.5",
+      "status": "OK",
+      "target": "BR22.3"
+    },
+    {
+      "id": "FR31.1",
+      "status": "OK",
+      "target": "BR23.3"
+    },
+    {
+      "id": "FR31.2",
+      "status": "OK",
+      "target": "BR23.1"
+    },
+    {
+      "id": "FR31.3",
+      "status": "OK",
+      "target": "BR23.1, BR23.3"
+    },
+    {
+      "id": "FR31.4",
+      "status": "OK",
+      "target": "BR23.2"
+    },
+    {
+      "id": "FR31.5",
+      "status": "OK",
+      "target": "BR23.2"
+    },
+    {
+      "id": "FR31.6",
+      "status": "OK",
+      "target": "BR23.3, BR23.4"
+    },
+    {
+      "id": "FR31.7",
+      "status": "OK",
+      "target": "BR23.3"
+    },
+    {
+      "id": "FR32.1",
+      "status": "OK",
+      "target": "BR24.1"
+    }
+  ]
+}

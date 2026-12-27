@@ -3,6 +3,7 @@
 // The game never locks up. (NFR19, NFR29) In 200 games, people make random allowed moves for 10 days, in every
 // round. From where the board stands at the end of each of those days, every card on it can still be finished.
 // Plans change here as in a real game: an urgent card comes on day 4, and unwanted cards leave on day 6.
+// The same must hold for any limits the team may choose, before and after it changes them. (NFR54)
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -27,10 +28,11 @@ function allowedMoves(round, personId) {
   ]);
 }
 
-// People take turns in any order. Now and then someone ends their day early.
-function playRandomDay(round, random) {
+// People take turns in any order. Now and then someone ends their day early. Something else can happen before each move.
+function playRandomDay(round, random, beforeMove = () => {}) {
   const pick = (values) => values[Math.floor(random() * values.length)];
   for (;;) {
+    beforeMove();
     const people = engine.TEAM.filter(({ id }) => engine.canPass(round, id));
     if (people.length === 0) break;
     const { id } = pick(people);
@@ -49,14 +51,22 @@ function assertCanFinish(round, name) {
   assert.deepEqual(left, [], `${name} locked up`);
 }
 
-function checkGames(policy) {
+// The team begins with these limits, if there are any.
+function startRandomRound(policy, seed, limits) {
+  const round = engine.createRound(policy, engine.drawSetup(seed, { dayCount: DAY_COUNT }));
+  if (limits) assert.equal(engine.startRound({ ...engine.newGame(seed), round }, { limits }).ok, true);
+  else engine.startDay(round);
+  return round;
+}
+
+function checkGames(policy, { drawLimits = () => null, prepareChange = () => undefined } = {}) {
   let cardsDropped = 0;
   for (let seed = 1; seed <= 200; seed += 1) {
     const random = createRandom(seed);
-    const round = engine.createRound(policy, engine.drawSetup(seed, { dayCount: DAY_COUNT }));
-    engine.startDay(round);
+    const round = startRandomRound(policy, seed, drawLimits(random));
+    const beforeMove = prepareChange(round, random);
     for (let day = 1; day <= RANDOM_DAYS; day += 1) {
-      playRandomDay(round, random);
+      playRandomDay(round, random, beforeMove);
       assertCanFinish(structuredClone(round), `Seed ${seed} after day ${day}`);
     }
     assert.ok(engine.findCard(round, engine.URGENT_CARD_ID)); // The plans did change.
@@ -70,4 +80,32 @@ engine.ROUND_POLICIES.forEach((policy, index) => {
   test(`NFR19 NFR29 from anywhere in 200 games of random moves, every card on the board can be finished: policy ${index + 1}`, () => {
     checkGames(policy);
   });
+});
+
+function drawRandomLimits(random) {
+  const [analysis, dev, testing] = Array.from({ length: 3 }, () => 1 + Math.floor(random() * 6));
+  return { analysis, dev, test: testing };
+}
+
+test('NFR54 from anywhere in 200 games of random moves with random limits, also after a change at a random moment, every card can be finished', () => {
+  let timesTooFull = 0;
+  const rounds = [];
+  checkGames(engine.ROUND_POLICIES[2], {
+    drawLimits: drawRandomLimits,
+    prepareChange: (round, random) => {
+      rounds.push(round);
+      const changeDay = 1 + Math.floor(random() * RANDOM_DAYS);
+      let movesLeft = Math.floor(random() * engine.TEAM.length); // Everyone ends the day, so it has at least that many.
+      return () => {
+        if (round.day !== changeDay || !engine.canChangeLimits(round)) return;
+        movesLeft -= 1;
+        if (movesLeft >= 0) return;
+        while (!engine.changeLimits(round, drawRandomLimits(random)).ok); // Until they are not the same.
+        timesTooFull += engine.WORKING_COLUMNS.filter((column) => engine.countCards(round, column) > round.policy.limits[column]).length;
+      };
+    },
+  });
+  assert.ok(rounds.every(({ limitHistory }) => limitHistory.length === 2));
+  assert.ok(new Set(rounds.map(({ limitHistory }) => limitHistory[1].day)).size >= 8); // On all kinds of days.
+  assert.ok(timesTooFull > 50, `${timesTooFull} columns held too many cards`);
 });

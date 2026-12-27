@@ -96,6 +96,29 @@ test('NFR5 limits that are never reached give a longer cycle time than sensible 
   assert.ok(medianOf(limitsNeverReached, 'averageCycleTime') > medianOf(limited, 'averageCycleTime'));
 });
 
+// 1 or 2 cards per specialist, as the hint before Round 3 says.
+const LIMITS_OF_THE_HINT = [1, 2].flatMap((analysis) => [2, 3, 4].flatMap((dev) => [1, 2].map((testing) => ({ analysis, dev, test: testing }))));
+
+const inCoins = (value) => (value / 100).toFixed(2);
+
+test('NFR50 every set of limits that the hint suggests typically delivers more value than round 2', (t) => {
+  const pullValue = medianOf(pull, 'value');
+  assert.equal(LIMITS_OF_THE_HINT.length, 12);
+  t.diagnostic(`Median value over 200 games. Round 2: ${inCoins(pullValue)} coins`);
+  for (const limits of LIMITS_OF_THE_HINT) {
+    const { value } = engine.playTypicalGames(limits);
+    const name = Object.values(limits).join(' / ');
+    t.diagnostic(`  ${name}: ${inCoins(value)} coins`);
+    assert.ok(value > pullValue, `${name} delivers ${inCoins(value)} coins, and round 2 ${inCoins(pullValue)}`);
+  }
+});
+
+test('NFR51 the choice matters: 6, 6 and 1 typically deliver less value than round 2', (t) => {
+  const { value } = engine.playTypicalGames({ analysis: 6, dev: 6, test: 1 });
+  t.diagnostic(`6 / 6 / 1: ${inCoins(value)} coins`);
+  assert.ok(value < medianOf(pull, 'value'));
+});
+
 // When cards are handed out, a round can get stuck so badly that nothing is finished. The owner accepts
 // that in at most 5 of the 200 games (2026-12-25). When people choose their work, it never happens.
 test('NFR7 every game delivers at least one card, but for a few where cards are handed out', (t) => {

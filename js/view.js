@@ -42,7 +42,7 @@
 
   // From whole hundredths of a coin, so that no small error creeps in. (FR19.3, FR22.1)
   function formatCoins(hundredths) {
-    return String(Math.round(hundredths / 10) / 10);
+    return String(engine.toTenths(hundredths) / 10);
   }
 
   function countCoins(hundredths) {
@@ -91,28 +91,92 @@
   ];
 
   // One or two sentences on how this round works, then what can go wrong in it, and then how plans can
-  // change. (FR1.5, FR18.9, FR22.11)
-  function describeIntroduction({ roundIndex, round: { policy } }) {
-    const { batchSize, limits } = policy;
+  // change. A round with limits also has a hint for choosing them. (FR1.5, FR18.9, FR22.11, FR28.2, FR30.1)
+  function describeIntroduction(game) {
+    const { roundIndex, round: { policy: { batchSize } } } = game;
     const texts = [
       `Cards are handed out for you: whoever has no card is given one at once, in their own specialty if there is any. `
         + `Cards move in batches of ${batchSize}, so a finished card waits until the rest of its batch is finished too.`,
       'Now people choose their own work, one card at a time, and you can start as many as you like. '
         + 'Cards no longer move on by themselves: drag each waiting card into its next column, then click it to work on it.',
-      limits && 'People still choose their own work, but each column has room for only a few cards: '
-        + `Analysis ${limits.analysis}, Dev ${limits.dev} and Test ${limits.test}. `
+      'People still choose their own work, but each column has room for only a few cards, and your team decides how many. '
         + 'When a column is full, finish a card, help someone or pass.',
     ];
-    // True of the limits in engine.js, and checked by a test. (FR4.5)
-    const reason = limits && 'Why these limits? Each is one card per specialist, plus one spare. '
-      + 'Lower limits leave people without work, and higher ones let cards pile up.';
     return {
       title: describeRoundName(roundIndex),
       text: texts[roundIndex],
       news: TROUBLE_NEWS[roundIndex],
       plans: PLANS_NEWS[roundIndex],
-      reason,
+      hint: engine.needsLimits(game) ? describeHint() : null,
+      asksForGuess: engine.needsGuess(game),
     };
+  }
+
+  // Who is in the team, and where many teams start. It does not say which limits are best. (FR28.2)
+  function describeHint() {
+    const counts = engine.WORKING_COLUMNS.map((column) => (
+      formatCount(engine.TEAM.filter(({ specialty }) => specialty === column).length, ROLES[column].toLowerCase())
+    ));
+    return `You have ${joinWithAnd(counts)}. Many teams start with 1 or 2 cards per specialist.`;
+  }
+
+  // ---- Choosing limits ----
+
+  // What is in the three lists. (FR28.1)
+  function describeLimitLists() {
+    const [lowest, highest] = engine.LIMIT_RANGE;
+    return {
+      empty: 'Choose',
+      numbers: Array.from({ length: highest - lowest + 1 }, (_, index) => lowest + index),
+      columns: engine.WORKING_COLUMNS.map((id) => ({ id, name: COLUMN_NAMES[id] })),
+    };
+  }
+
+  // What the player still has to choose. (FR28.3, FR30.2, FR31.1)
+  function describeMissing({ reason, columns }) {
+    if (reason === 'guess-missing') return 'Make a guess first.';
+    return `Choose a limit for ${joinWithAnd(columns.map((column) => COLUMN_NAMES[column]))} first.`;
+  }
+
+  // "Analysis 2", "Dev 3" and "Test 2".
+  function listLimits(limits) {
+    return engine.WORKING_COLUMNS.map((column) => `${COLUMN_NAMES[column]} ${limits[column]}`);
+  }
+
+  // The new limits, and every column in which more cards are than now fit. (FR29.4)
+  function describeLimitChange(round) {
+    const { limits } = round.policy;
+    const tooFull = engine.WORKING_COLUMNS
+      .map((column) => ({ name: COLUMN_NAMES[column], count: engine.countCards(round, column), limit: limits[column] }))
+      .filter(({ count, limit }) => count > limit);
+    const changed = `Limits changed: ${joinWithAnd(listLimits(limits))}.`;
+    return tooFull.length ? `${changed} ${describeTooFull(tooFull)}` : changed;
+  }
+
+  // Several columns share one short sentence, so that the message never pushes the board down.
+  function describeTooFull(columns) {
+    if (columns.length > 1) {
+      const counts = joinWithAnd(columns.map(({ name, count }) => `${name} ${count}`));
+      return `Too many cards now: ${counts}. Nothing new fits there until they are below the limit.`;
+    }
+    const [{ name, count, limit }] = columns;
+    const hasRoom = limit === 1 ? 'is empty' : `holds fewer than ${limit}`;
+    return `${name} holds ${formatCount(count, 'card')}, so nothing new fits until it ${hasRoom}.`;
+  }
+
+  // Null while there are no limits to change, or nobody can play any more. (FR29.1, FR29.2)
+  function describeLimitsButton(round) {
+    if (round.limitHistory.length === 0 || engine.isRoundOver(round)) return null;
+    return engine.canChangeLimits(round) ? { text: 'Change limits', isOff: false } : { text: 'Limits changed', isOff: true };
+  }
+
+  // Null for a round without limits. After a change on day 1, the first limits did not hold for a whole day. (FR28.5)
+  function describeLimitsUsed({ limitHistory }, name) {
+    if (limitHistory.length === 0) return null;
+    const changeOn = (day) => (day === 1 ? 'Changed on day 1' : `From day ${day}`);
+    return limitHistory.map(({ day, limits }, index) => (
+      `${index === 0 ? name : changeOn(day)}: ${listLimits(limits).join(', ')}.`
+    )).join(' ');
   }
 
   function describeProgress({ roundIndex, round }) {
@@ -619,9 +683,11 @@
     return stressDefectsMade === 0 ? 'None' : `${formatCount(stressDefectsMade, 'card')} (${stressDefectsFound || 'none'} found)`;
   }
 
+  const NO_CARD_FINISHED = 'No card finished'; // In place of a cycle time.
+
   // With the number of cards behind it, because one quick card can make a slow round look fast. (FR22.12)
   function describeCycleTime({ averageCycleTime, delivered }) {
-    if (averageCycleTime === null) return 'No card finished';
+    if (averageCycleTime === null) return NO_CARD_FINISHED;
     return `${formatCount(averageCycleTime, 'day')} (${formatCount(delivered, 'card')})`;
   }
 
@@ -791,11 +857,25 @@
     return showsIt ? questions : [questions[0], OPEN_STRESS_QUESTION, questions[2]];
   }
 
+  const COMPARED = { more: 'more', same: 'about the same', less: 'less' };
+
+  // What the players guessed, and what happened. It never says who was right. Null without a guess. (FR30.4, FR30.5)
+  function describeGuess({ roundIndex, results, guesses }) {
+    const guess = guesses[roundIndex];
+    if (!guess) return null;
+    const [before, { value }] = results.slice(roundIndex - 1);
+    return `You guessed: ${COMPARED[guess]}. It was ${COMPARED[engine.compareValues(value, before.value)]}: `
+      + `${countCoins(value)}, against ${formatCoins(before.value)} in Round ${roundIndex}.`;
+  }
+
   // The round just played, with the figures of the earlier rounds beside it. (FR9.1, FR9.2, FR9.3)
-  function describeReview({ roundIndex, results, reviews }) {
+  function describeReview(game) {
+    const { roundIndex, round, results, reviews } = game;
     const isLastRound = roundIndex === engine.ROUND_POLICIES.length - 1;
     return {
       title: `Round ${roundIndex + 1} review: ${ROUND_NAMES[roundIndex]}`,
+      guess: describeGuess(game),
+      limits: describeLimitsUsed(round, 'Limits'),
       figures: describeResults(results),
       pileUp: describePileUp(reviews[roundIndex].worstPileUp),
       chart: describeChart(reviews[roundIndex], roundIndex),
@@ -853,12 +933,21 @@
     };
   }
 
+  // The headline compares Rounds 1 and 3, so a loss to Round 2 is said beside it, without a cause. (FR32.1)
+  function describeLossToRound2([, second, third]) {
+    if (engine.compareValues(third.value, second.value) !== 'less') return null;
+    return `Round 3 delivered less than Round 2 this time: ${countCoins(third.value)} instead of ${formatCoins(second.value)}. `
+      + 'Would other limits do better? Try some below.';
+  }
+
   // Everything on the results screen, from top to bottom. (FR10.4, FR11.4, FR12.4)
-  function describeComparison({ results, reviews }) {
+  function describeComparison({ round, results, reviews }) {
     const figures = describeResults(results);
     return {
       ...describeHeadline({ results, reviews }),
+      loss: describeLossToRound2(results),
       figures,
+      limits: describeLimitsUsed(round, 'Limits in Round 3'), // (FR28.5)
       rounds: reviews.map((review, index) => ({
         name: figures.rounds[index],
         pileUp: describePileUp(review.worstPileUp),
@@ -868,12 +957,62 @@
     };
   }
 
+  // ---- What if? ----
+
+  // The three figures of a try, by their names in the table of the rounds. (FR31.3)
+  const TRY_FIGURES = ['Value delivered', 'Cards delivered', 'Average cycle time'];
+
+  function describeFigures({ value, cardsDelivered, averageCycleTime }) {
+    return [
+      countCoins(value),
+      formatNumber(cardsDelivered),
+      averageCycleTime === null ? NO_CARD_FINISHED : formatCount(averageCycleTime, 'day'),
+    ];
+  }
+
+  // "2 / 3 / 2", and whether it has new cards, or the last limits that the team itself used. (FR31.4, FR31.6)
+  function describeTryName({ limits, newCards }, limitHistory) {
+    if (limits === null) return 'No limits';
+    const name = engine.WORKING_COLUMNS.map((column) => limits[column]).join(' / ');
+    if (newCards > 0) return `${name}, new cards ${newCards}`;
+    if (!engine.areSameLimits(limits, limitHistory[limitHistory.length - 1].limits)) return name;
+    return `Your limits${limitHistory.length > 1 ? ' after the change' : ''}: ${name}`;
+  }
+
+  // The table with a row for each try, in the order in which they were made. (FR31.3, FR31.6)
+  function describeTries(tries, { latest, limitHistory }) {
+    const { rows } = describeResults([]);
+    return {
+      groups: ['Limits', 'One game', `Typical of ${engine.TYPICAL_GAME_COUNT} games`],
+      order: engine.WORKING_COLUMNS.map((column) => COLUMN_NAMES[column]).join(' / '), // Of the three numbers in a name.
+      columns: TRY_FIGURES.map((name) => {
+        const { label, explanation } = rows.find((row) => row.label === name);
+        return { label, explanation };
+      }),
+      rows: tries.map((each) => ({
+        name: describeTryName(each, limitHistory),
+        isLatest: each === latest,
+        values: [...describeFigures(each.oneGame), ...describeFigures(each.typical)],
+      })),
+    };
+  }
+
+  // For screen readers. (FR31.7)
+  function describeTryResult({ limits, newCards, oneGame, typical }) {
+    const cards = newCards > 0 ? `new cards ${newCards}` : 'your cards';
+    return `${listLimits(limits).join(', ')}: ${countCoins(oneGame.value)} with ${cards}, typically ${countCoins(typical.value)}.`;
+  }
+
   const view = {
     SIMULATION_SPEEDS,
     NEWS_SECONDS,
     NEWS_BREAK,
     describeLosses,
     describeIntroduction,
+    describeLimitLists,
+    describeMissing,
+    describeLimitChange,
+    describeLimitsButton,
     describeProgress,
     describeDay,
     describeColumns,
@@ -894,6 +1033,8 @@
     describeReview,
     describeHeadline,
     describeComparison,
+    describeTries,
+    describeTryResult,
   };
 
   if (isNode) {

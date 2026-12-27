@@ -55,19 +55,20 @@ test('FR1.5 each round is introduced in one or two sentences of its own', () => 
   }
   assert.match(introductions[0].text, /batches of 4/);
   assert.match(introductions[1].text, /no longer move on by themselves/);
-  assert.match(introductions[2].text, /Analysis 2, Dev 3 and Test 2/);
+  assert.match(introductions[2].text, /your team decides how many/);
 });
 
-test('FR4.5 round 3 explains its limits, and the explanation is true of the team', () => {
+test('FR4.5 FR28.2 round 3 has a hint for choosing its limits, and the hint is true of the team', () => {
   const game = engine.newGame(1);
-  const reasons = engine.ROUND_POLICIES.map((policy, roundIndex) => (
-    view.describeIntroduction({ ...game, roundIndex, round: { ...game.round, policy } }).reason
+  const hints = engine.ROUND_POLICIES.map((policy, roundIndex) => (
+    view.describeIntroduction({ ...game, roundIndex, round: { ...game.round, policy } }).hint
   ));
-  assert.deepEqual(reasons.slice(0, 2), [null, null]);
-  assert.match(reasons[2], /one card per specialist, plus one spare/);
-  for (const [column, limit] of Object.entries(engine.ROUND_POLICIES[2].limits)) {
-    assert.equal(limit, engine.TEAM.filter(({ specialty }) => specialty === column).length + 1);
-  }
+  assert.deepEqual(hints.slice(0, 2), [null, null]);
+  const [analysts, developers, testers] = hints[2].match(/\d+(?= (?:analyst|developer|tester)s?\b)/g).map(Number);
+  assert.deepEqual([analysts, developers, testers], engine.WORKING_COLUMNS.map((column) => (
+    engine.TEAM.filter(({ specialty }) => specialty === column).length
+  )));
+  assert.match(hints[2], /Many teams start with 1 or 2 cards per specialist\.$/);
 });
 
 test('FR7.1 every figure on the end screen is explained with the coffee shop', () => {

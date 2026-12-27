@@ -13,6 +13,8 @@
     <p id="day" class="day" data-testid="day"></p>
     <!-- What all unfinished cards together lost since yesterday. (FR22.13) -->
     <p id="day-loss" class="day-loss" data-testid="day-loss" hidden></p>
+    <!-- Only while a round with limits is being played. (FR29.1) -->
+    <button type="button" id="change-limits" class="button" data-testid="change-limits" hidden></button>
     <button type="button" id="new-game" class="button" data-testid="new-game">New game</button>
   </header>
 
@@ -21,7 +23,6 @@
     <section id="intro-screen" class="panel" data-testid="intro-screen">
       <h2 id="intro-title" tabindex="-1"></h2>
       <p id="intro-text" class="intro-text" data-testid="intro-text"></p>
-      <p id="intro-reason" class="intro-reason" data-testid="intro-reason" hidden></p>
       <h3>How to play</h3>
       <ul>
         <li>Choose who you are playing as. You can play one person or several each day.</li>
@@ -31,6 +32,25 @@
         <li>End the day when you are ready. Anyone you did not play takes their turn automatically.</li>
         <li>To watch instead, move the "Simulation" slider: further right is faster, and "Fast" does not pause for news. Slide it back to stop. It also stops when the round is over.</li>
       </ul>
+      <!-- Before a round with limits. The lists are made in page.js. (FR28.1, FR28.2) -->
+      <div id="choose-limits" class="choice" data-testid="choose-limits" hidden>
+        <h3 id="choose-limits-title">Choose your limits</h3>
+        <p id="intro-hint" data-testid="intro-hint"></p>
+        <div id="intro-limits" class="limit-lists" role="group" aria-labelledby="choose-limits-title" data-testid="intro-limits"></div>
+      </div>
+      <!-- Before a round that comes after another one. (FR30.1, FR30.3) -->
+      <div id="make-guess" class="choice" data-testid="make-guess" hidden>
+        <h3>Make a guess</h3>
+        <fieldset class="guess" aria-describedby="guess-note" data-testid="guess">
+          <legend>How much value will the team deliver, compared with last round?</legend>
+          <span class="guess-choice"><input type="radio" id="guess-more" name="guess" data-testid="guess-more"><label for="guess-more">More</label></span>
+          <span class="guess-choice"><input type="radio" id="guess-same" name="guess" data-testid="guess-same"><label for="guess-same">About the same</label></span>
+          <span class="guess-choice"><input type="radio" id="guess-less" name="guess" data-testid="guess-less"><label for="guess-less">Less</label></span>
+        </fieldset>
+        <p id="guess-note" class="guess-note">About the same means a difference of 2 coins or less.</p>
+        <!-- What is still missing. (FR28.3, FR30.2) -->
+        <p id="intro-message" class="missing" aria-live="polite" data-testid="intro-message"></p>
+      </div>
       <button type="button" id="start-round" class="button button-main" data-testid="start-round">Start the round</button>
     </section>
 
@@ -66,6 +86,8 @@
     <!-- Shown after each round. (FR9.1) -->
     <section id="review-screen" class="panel panel-wide" data-testid="review-screen" hidden>
       <h2 id="review-title" tabindex="-1" data-testid="review-title"></h2>
+      <p id="review-guess" class="review-fact" data-testid="review-guess" hidden></p>
+      <p id="review-limits" class="review-fact" data-testid="review-limits" hidden></p>
       <table class="results" data-testid="review-table">
         <thead><tr id="review-head"></tr></thead>
         <tbody id="review-body"></tbody>
@@ -97,10 +119,25 @@
       <p id="results-headline" class="headline" data-testid="results-headline"></p>
       <p id="results-reason" class="headline-reason" data-testid="results-reason" hidden></p>
       <p id="results-note" class="headline-note" data-testid="results-note" hidden></p>
+      <p id="results-loss" class="headline-loss" data-testid="results-loss" hidden></p>
       <table class="results" data-testid="results-table">
         <thead><tr id="results-head"></tr></thead>
         <tbody id="results-body"></tbody>
       </table>
+      <p id="results-limits" class="limits-used" data-testid="results-limits" hidden></p>
+      <!-- Other limits, played by the simulation. (FR31) -->
+      <h3 id="what-if-title" class="section-title">What if you had chosen other limits?</h3>
+      <p>The simulation plays every row below by itself, so your own result above can differ. The first try of any limits uses your cards. Try the same limits again to use new ones.</p>
+      <div class="try-choices">
+        <div id="try-limits" class="limit-lists" role="group" aria-labelledby="what-if-title" data-testid="try-limits"></div>
+        <button type="button" id="try-these-limits" class="button" data-testid="try-these-limits">Try these limits</button>
+      </div>
+      <p id="try-message" class="missing" aria-live="polite" data-testid="try-message"></p>
+      <table class="results tries" data-testid="tries-table">
+        <thead id="tries-head"></thead>
+        <tbody id="tries-body"></tbody>
+      </table>
+      <p id="try-result" class="visually-hidden" aria-live="polite" data-testid="try-result"></p>
       <h3 class="section-title">The worst pile-up in each round</h3>
       <div id="results-pile-ups" class="round-columns" data-testid="results-pile-ups"></div>
       <h3 class="section-title">Where the cards were, day by day</h3>
@@ -109,6 +146,17 @@
       <button type="button" id="play-again" class="button button-main" data-testid="play-again">Play a new game</button>
     </section>
   </main>
+
+  <!-- Over the board, which cannot be used meanwhile. Escape closes it, like "Cancel". (FR29.1, FR29.5) -->
+  <dialog id="limits-window" class="window" aria-labelledby="limits-window-title" data-testid="limits-window">
+    <h2 id="limits-window-title">Change the limits</h2>
+    <div id="window-limits" class="limit-lists" role="group" aria-labelledby="limits-window-title" data-testid="window-limits"></div>
+    <p>You can do this once. Cards that are already in a column stay there.</p>
+    <div class="window-buttons">
+      <button type="button" id="confirm-limits" class="button button-main" data-testid="confirm-limits">Change limits</button>
+      <button type="button" id="cancel-limits" class="button" data-testid="cancel-limits">Cancel</button>
+    </div>
+  </dialog>
 
   <!-- The stripes of the Waiting band, shared by every chart, and the circle that every face is cut to.
        In a drawing with "display: none" they would not work. (FR11.5, FR24.4) -->

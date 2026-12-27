@@ -101,9 +101,55 @@ test('FR9.4 the questions start hidden, and their button says whether they are o
 
 test('FR12.4 the results screen has the headline first, then the figures, then the pile-ups and charts', () => {
   assertInOrder(readScreen('results-screen'), [
-    'results-title', 'results-headline', 'results-reason', 'results-note', 'results-body',
-    'results-pile-ups', 'results-legend', 'results-charts', 'play-again',
+    'results-title', 'results-headline', 'results-reason', 'results-note', 'results-loss', 'results-body', 'results-limits',
+    'what-if-title', 'try-limits', 'try-these-limits', 'try-message', 'tries-head', 'tries-body', 'try-result', 'results-pile-ups', 'results-legend', 'results-charts', 'play-again',
   ]);
+});
+
+test('FR28.1 FR30.1 the choices come after "How to play" and just above "Start the round": the limits, the guess, and what is missing', () => {
+  const screen = readScreen('intro-screen');
+  assertInOrder(screen, ['intro-text', 'choose-limits', 'intro-hint', 'intro-limits', 'make-guess', 'guess-more', 'guess-same', 'guess-less', 'intro-message', 'start-round']);
+  assert.ok(screen.indexOf('How to play') < screen.indexOf('id="choose-limits"'));
+  assert.match(screen, />Choose your limits</);
+  assert.match(screen, />Make a guess</);
+  assert.doesNotMatch(screen, /intro-reason|Why these limits/);
+});
+
+test('FR30.1 FR30.3 NFR56 the guess is one group of three labelled choices, and says what "About the same" means', () => {
+  const screen = readScreen('intro-screen');
+  assert.match(screen, /<fieldset [^>]*data-testid="guess"[^>]*>\s*<legend[^>]*>How much value will the team deliver, compared with last round\?<\/legend>/);
+  for (const [guess, label] of [['more', 'More'], ['same', 'About the same'], ['less', 'Less']]) {
+    assert.ok(screen.includes(`<input type="radio" id="guess-${guess}" name="guess" data-testid="guess-${guess}">`), guess);
+    assert.ok(screen.includes(`<label for="guess-${guess}">${label}</label>`), label);
+  }
+  assert.ok(screen.includes('About the same means a difference of 2 coins or less.'));
+});
+
+test('FR29.1 FR29.2 the button for the limits is in the top bar, left of "New game", and starts hidden', () => {
+  const [bar] = read('index.html').match(/<header class="top-bar">[\s\S]*?<\/header>/);
+  assertInOrder(bar, ['day-loss', 'change-limits', 'new-game']);
+  assert.match(bar, /<button [^>]*id="change-limits"[^>]* hidden>/);
+});
+
+test('FR29.1 NFR56 the window is a dialog with a title, the lists, what to know, and two buttons', () => {
+  const [dialog] = read('index.html').match(/<dialog\b[\s\S]*?<\/dialog>/) || [''];
+  assert.match(dialog, /^<dialog id="limits-window" [^>]*aria-labelledby="limits-window-title"/);
+  assertInOrder(dialog, ['limits-window-title', 'window-limits', 'confirm-limits', 'cancel-limits']);
+  assert.match(dialog, />Change the limits</);
+  assert.ok(dialog.includes('You can do this once. Cards that are already in a column stay there.'));
+  assert.match(read('js/page.js'), /\.showModal\(\)/); // Which also blocks the page behind it.
+});
+
+test('FR31.1 FR31.5 FR31.7 "What if?" says that the simulation plays every row, and announces a try in one place', () => {
+  const screen = readScreen('results-screen');
+  assert.match(screen, />What if you had chosen other limits\?</);
+  assert.ok(screen.includes('The simulation plays every row below by itself, so your own result above can differ. The first try of any limits uses your cards. Try the same limits again to use new ones.'));
+  assert.match(screen, /<button [^>]*id="try-these-limits"[^>]*>Try these limits</);
+  assert.match(screen, /<p id="try-result" class="visually-hidden" aria-live="polite"/);
+});
+
+test('NFR55 nothing on the page is a form, so nothing can load it again', () => {
+  assert.doesNotMatch(read('index.html'), /<form\b/);
 });
 
 test('FR3.11 the simulation is one labelled slider with a stop for every speed, and starts off', () => {

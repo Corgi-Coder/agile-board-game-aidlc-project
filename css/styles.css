@@ -204,11 +204,103 @@ h1, h2, h3, h4, p, ul {
   margin-top: 10px;
 }
 
-.intro-reason {
-  margin-top: 12px;
+/* What the team chooses before a round: each part in a box of its own, with clear space around it. (FR28.1, FR30.1) */
+.choice {
+  margin-top: 22px;
+  padding: 14px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.panel .choice h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.guess {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.guess legend {
+  margin-bottom: 10px;
+  padding: 0;
+}
+
+.guess-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.guess-choice input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--main);
+}
+
+.guess-choice input, .guess-choice label {
+  cursor: pointer;
+}
+
+.guess-note {
+  margin-top: 10px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+/* What is still missing. While it is empty it takes no room. (FR28.3, FR30.2, FR31.1) */
+.missing {
+  margin-top: 14px;
   padding: 8px 12px;
-  border-left: 5px solid var(--main);
-  background: var(--main-pale);
+  border-left: 5px solid var(--refused);
+  background: var(--refused-pale);
+  color: var(--refused);
+  font-weight: 700;
+}
+
+.missing:empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Three labelled lists side by side: in the introduction, the window and "What if?". */
+.limit-lists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+}
+
+.limit-list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.limit-list label {
+  font-weight: 600;
+}
+
+.limit-list select {
+  min-width: 96px;
+  padding: 6px 8px;
+  border: 1px solid var(--main);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.choice .limit-lists {
+  margin-top: 12px;
 }
 
 .results {
@@ -346,6 +438,84 @@ h1, h2, h3, h4, p, ul {
 
 .headline-note {
   margin-top: 8px;
+}
+
+/* A loss is as plain to see as a win. (FR32.1) */
+.headline-loss {
+  margin-top: 14px;
+  padding: 8px 12px;
+  border-left: 5px solid var(--refused);
+  background: var(--refused-pale);
+  color: var(--refused);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* The guess and the limits, right below the title of a review. (FR28.5, FR30.4) */
+.review-fact {
+  margin-top: 4px;
+  font-size: 18px;
+}
+
+.limits-used {
+  margin-top: 12px;
+}
+
+/* ---- What if? (FR31) ---- */
+
+.try-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  margin-top: 16px;
+}
+
+.panel .try-choices .button {
+  margin-top: 0;
+  padding: 7px 16px;
+}
+
+/* Seven columns fit a window 940 pixels wide, and ten rows stay easy to read. (NFR56) */
+.tries th, .tries td {
+  padding: 7px 8px;
+}
+
+.tries thead th {
+  font-size: 14px;
+}
+
+/* The "?" stays beside the last word of its heading. */
+.last-word {
+  white-space: nowrap;
+}
+
+.tries tbody td {
+  font-size: 16px;
+}
+
+.tries tbody th {
+  white-space: normal;
+}
+
+/* A line between the two groups. */
+.tries tr:first-child th:last-child, .tries tr:last-child th:nth-child(4), .tries tbody td:nth-child(5) {
+  border-left: 2px solid var(--card-line);
+}
+
+.latest-row {
+  background: var(--main-pale);
+}
+
+.latest-try {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 7px;
+  border-radius: 4px;
+  background: var(--label);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 /* The three rounds side by side, also in a window 940 pixels wide. (FR11.4) */
@@ -520,6 +690,43 @@ h1, h2, h3, h4, p, ul {
   left: 0;
   width: 18px;
   height: 18px;
+}
+
+/* ---- The window over the board (FR29.1) ---- */
+
+.window {
+  width: 580px; /* The three lists fit beside each other. */
+  max-width: calc(100vw - 32px);
+  padding: 24px 28px;
+  border: 2px solid var(--main-dark);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.window::backdrop {
+  background: var(--ink);
+  opacity: 0.5;
+}
+
+.window h2 {
+  margin-bottom: 16px;
+  font-size: 22px;
+}
+
+.window .limit-lists {
+  gap: 10px 20px;
+}
+
+.window p {
+  margin-top: 16px;
+}
+
+.window-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
 }
 
 /* ---- People and messages ---- */
