@@ -45,3 +45,5 @@ Add notes while playing. Sort them afterwards: fix now, next increment, later, n
 | 2026-12-26 | 5 | "When playing simulation on fast there shouldn't be a news break", or add a speed without one. | A round that plays out without a stop | Fix now: done. Fast has no news break. |
 | 2026-12-26 | 6 | Could you see that stress caused mistakes? "Yes." Anything wrong or hard to read? "No." | The increment's question is answered | Yes. |
 | 2026-12-26 | 6 | Did it feel like real work? "Mostly, yes." | It feels real | No change for now. |
+| 2026-12-27 | 7 | Could you find out for yourself which limits work? "At the end yes, being able to pick other limits and immediately see the results was great." | The increment's question is answered | Yes. |
+| 2026-12-27 | 7 | "I expect to be able to 'rerun' the same limits multiple times, but at least it highlighted the one it had again." | The same limits can be run again | Fix now: done. They are played with new cards, in a row of their own. |

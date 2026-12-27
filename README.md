@@ -8,7 +8,7 @@ You run a team of four: an analyst, two developers and a tester. You play three 
 
 1. **Push in batches:** work is handed out, and cards move on in groups of four.
 2. **Pull:** people choose their own work and can start as much as they like.
-3. **Pull with WIP limits:** each column only has room for a few cards.
+3. **Pull with WIP limits:** each column only has room for a few cards, and you decide how many.
 
 Work also goes wrong, in the same way in every round. Problems block cards, some cards need another card first, and testing finds defects.
 
@@ -16,9 +16,9 @@ Plans change too. Cards are worth coins that fade every day, an urgent request c
 
 Each person is a drawn animal. Its face shows how the day is going: happy with one card, stressed when juggling several, and relaxed with a coffee when nothing useful is left to do. Stressed people make more mistakes, and the results show how many.
 
-After each round, a short review shows its figures, its worst pile-up and a chart of where the cards were each day. It also has questions for a group to discuss.
+Before the second and third rounds, you guess whether the team will deliver more or less than last time. After each round, a short review shows its figures, its worst pile-up and a chart of where the cards were each day. It also has questions for a group to discuss.
 
-At the end, you compare the rounds. A headline says how much value each way of working delivered, followed by the figures, the pile-ups and the charts of all three rounds.
+At the end, you compare the rounds. A headline says how much value each way of working delivered, followed by the figures, the pile-ups and the charts of all three rounds. Then you can ask "What if?": pick other limits, and see at once how the last round would have gone with your cards, and in 200 other games. Try the same limits again, and they are played with new cards, which shows how much is luck.
 
 ## Play
 
@@ -33,7 +33,7 @@ Each round lasts 10 days. Play as many of the four people as you like each day, 
 
 ## Is it rigged?
 
-No round gets a bonus or a penalty. The rules are the same in all three, apart from the way of working. The tests play 200 games automatically to check this. These are the typical results:
+No round gets a bonus or a penalty. The rules are the same in all three, apart from the way of working. The tests play 200 games automatically to check this. These are the typical results, with limits of 2 for analysis, 3 for development and 2 for testing:
 
 | | Push in batches | Pull | Pull with WIP limits |
 |---|---|---|---|
@@ -50,7 +50,7 @@ No round gets a bonus or a penalty. The rules are the same in all three, apart f
 
 The first round handles the urgent request fastest, because a manager makes someone drop everything for it. The other cards pay for that. Without limits, the urgent request was not finished in 22 of the 200 games.
 
-Limits only help when they are sensible. With a limit of 1 in every column, the team delivers just 9 cards. Any single game can turn out differently.
+Limits only help when they are sensible. With a limit of 1 in every column, the team delivers just 9 cards. With 6, 6 and 1, it delivers less value than with no limits at all: 16.9 coins instead of 21.8. Any single game can turn out differently.
 
 ## Run the tests
 
@@ -73,7 +73,7 @@ node --test "tests/*.test.js"
 
 ## Status
 
-Six increments are finished:
+Seven increments are finished:
 
 1. A whole game for one person.
 2. Reviews, pile-ups and charts that explain the result.
@@ -81,6 +81,7 @@ Six increments are finished:
 4. Value that fades, an urgent request and a change of plan, to see how each way of working reacts.
 5. A brighter look, and animals whose moods show who is overloaded.
 6. Mistakes that people make under stress, to see what overload costs.
+7. Limits that the players choose, a guess before each round and "What if?", to find out which limits work.
 
 Playing together on several computers is not built yet.
 

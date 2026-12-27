@@ -271,11 +271,40 @@ In:
 Out: other effects of stress, such as slower work or sick days, new moods, stress in
 Analysis or Test, and a warning before a mistake is made.
 
+## Increment 7: find the limits yourself
+
+**Question: can players find out for themselves which limits work?**
+
+Agreed with the owner on 2026-12-26. Badly chosen limits give bad results, so
+Round 3 can lose. If it does, the game shows that. The numbers come from a trial of
+216 sets of limits, each on the same 200 automatic games.
+
+Finished on 2026-12-27. The owner found good limits with "What if?" at the end, and
+asked to run the same limits again, which was added.
+
+In:
+- **The team chooses the limits for Round 3**
+  - Before the round, players fill in a limit from 1 to 6 for Analysis, Dev and Test.
+    The boxes start empty, with a hint: many teams start with 1 or 2 cards per
+    specialist. (owner, 2026-12-26)
+  - They may change the limits once during the round, as the game rules say.
+- **Predictions**
+  - Before Rounds 2 and 3, one click: will the team deliver more value than last
+    round, about the same, or less? The review shows the guess beside what happened.
+    (owner, 2026-12-26)
+- **"What if?" on the results screen**
+  - Players try other limits, and the game plays the round by itself in an instant.
+  - It shows the result with the cards they just played, and beside it the typical
+    result over 200 other games, because one game can be lucky. (owner, 2026-12-26)
+  - Trying the same limits again plays them with new cards. (owner, 2026-12-27)
+
+Out: predicting a number, typing a reason, replaying a round by hand, limits in
+Rounds 1 and 2, other team sizes, and saving results.
+
 ## Likely next
 
 | # | Increment | Question it answers |
 |---|---|---|
-| 7 | Predictions, team-chosen limits, "What if?" | Can players find out for themselves which limits work? |
 | 8 | 2 to 12 people, facilitator controls | Can a facilitator run it for a real class size? |
 | 9 | Practice round, follow one card | Can someone new understand it without help? |
 | 10 | Trial with a real group on one shared screen | Does it teach, and is multiplayer worth building? |

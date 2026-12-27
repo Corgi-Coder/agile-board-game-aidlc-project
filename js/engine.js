@@ -69,6 +69,17 @@
     { assignment: 'choose', batchSize: null, helpingAllowed: true, limits: { analysis: 2, dev: 3, test: 2 } },
   ];
 
+  // As the choice of the team, a limit is one of these. Rounds that tests set up may have others. (FR28.1)
+  const LIMIT_RANGE = [1, 6];
+
+  // What players can guess, which is also how two rounds can compare. (FR30.1, FR30.3)
+  const GUESSES = ['more', 'same', 'less'];
+  const ABOUT_THE_SAME = 20; // The biggest difference that still counts as the same, in tenths of a coin.
+
+  // The other games of a try, with seeds 1 to 200. (FR31.2)
+  const TYPICAL_GAME_COUNT = 200;
+  const SEED_COUNT = 4294967296; // A seed is a whole number below this.
+
   // ---- Seeded numbers ----
 
   // A small repeatable random number generator (mulberry32). (FR3.3)
@@ -302,7 +313,8 @@
     const { troubleIsOn = true, stressIsOn = troubleIsOn, dayCount = ROUND_DAYS, urgentCard = null, unwantedIds = [] } = setup;
     const batchOf = (index) => (policy.batchSize ? Math.floor(index / policy.batchSize) + 1 : null);
     const round = {
-      policy,
+      policy, // With limits, startRound puts in a copy that has those of the team.
+      limitHistory: [], // The limits of the team, each with the day they began. Two at most. (FR28.5, FR29.2)
       day: 1,
       dayCount,
       troubleIsOn,
@@ -530,6 +542,18 @@
   // A card that is not done earns nothing. (FR19.3)
   function valueDelivered(round) {
     return round.cards.filter(({ column }) => column === 'done').reduce((sum, card) => sum + worthNow(round, card), 0);
+  }
+
+  // As a value is shown: rounded to one decimal, and still a whole number. (FR30.3)
+  function toTenths(hundredths) {
+    return Math.round(hundredths / 10);
+  }
+
+  // Whether a round delivered more, about the same or less than another one. (FR30.3, FR32.1)
+  function compareValues(value, valueBefore) {
+    const difference = toTenths(value) - toTenths(valueBefore);
+    if (Math.abs(difference) <= ABOUT_THE_SAME) return 'same';
+    return difference > 0 ? 'more' : 'less';
   }
 
   // ---- What is wrong with a card ----
@@ -1180,6 +1204,7 @@
       roundIndex: 0,
       results: [],
       reviews: [],
+      guesses: {}, // By roundIndex, for the rounds that had one. No rule of play reads them. (FR30.4, FR30.5)
       round: createRound(ROUND_POLICIES[0], drawSetup(seed, { troubleIsOn, stressIsOn, plansChange, dayCount })),
     };
   }
@@ -1199,9 +1224,113 @@
     if (!isRoundOver(game.round)) return refuse('round-not-over');
     if (game.roundIndex === ROUND_POLICIES.length - 1) return refuse('game-over');
     game.roundIndex += 1;
-    const { seed, troubleIsOn, stressIsOn, plansChange, dayCount } = game;
-    game.round = createRound(ROUND_POLICIES[game.roundIndex], drawSetup(seed, { troubleIsOn, stressIsOn, plansChange, dayCount }));
+    game.round = createRound(ROUND_POLICIES[game.roundIndex], drawSetupOf(game));
     return { ok: true };
+  }
+
+  // The same for every round of this game, and for a try with its cards.
+  function drawSetupOf({ seed, troubleIsOn, stressIsOn, plansChange, dayCount }) {
+    return drawSetup(seed, { troubleIsOn, stressIsOn, plansChange, dayCount });
+  }
+
+  // ---- The team's choices ----
+
+  // Only the policy decides, never the number of the round. (NFR48)
+  function needsLimits({ round }) {
+    return round.policy.limits !== null;
+  }
+
+  // There is something to compare with once a round has been played. (FR30.1)
+  function needsGuess({ results }) {
+    return results.length > 0;
+  }
+
+  // Begins day 1 with what the team chose, or says what is missing: first a limit, and then a guess. (FR28.3, FR30.2)
+  function startRound(game, { limits = null, guess = null } = {}) {
+    const { round } = game;
+    const refusal = (needsLimits(game) && whyNotLimits(limits)) || (needsGuess(game) && whyNotGuess(guess));
+    if (refusal) return refusal;
+    if (needsLimits(game)) useLimits(round, limits);
+    if (needsGuess(game)) game.guesses[game.roundIndex] = guess;
+    startDay(round);
+    return { ok: true };
+  }
+
+  // Says which columns have no limit that the team may choose, in order, or null when all three have one. (FR28.1)
+  function whyNotLimits(limits) {
+    const [lowest, highest] = LIMIT_RANGE;
+    const isAllowed = (limit) => Number.isInteger(limit) && limit >= lowest && limit <= highest;
+    const columns = WORKING_COLUMNS.filter((column) => !isAllowed(limits && limits[column]));
+    return columns.length ? refuse('limits-missing', { columns }) : null;
+  }
+
+  function whyNotGuess(guess) {
+    return GUESSES.includes(guess) ? null : refuse('guess-missing');
+  }
+
+  // The round gets a policy of its own, so that a choice never reaches the shared one or another game. (FR28.4)
+  function useLimits(round, { analysis, dev, test }) {
+    const limits = { analysis, dev, test };
+    round.policy = { ...round.policy, limits };
+    round.limitHistory.push({ day: round.day, limits });
+  }
+
+  // Only a round that began with the team's limits, and still has those. (FR29.1, FR29.2)
+  function canChangeLimits(round) {
+    return !isRoundOver(round) && round.limitHistory.length === 1;
+  }
+
+  // Counts at once, and changes nothing else. Cards that no longer fit stay where they are. (FR29.2, FR29.3, FR29.4)
+  function changeLimits(round, limits) {
+    if (isRoundOver(round)) return refuse('round-over');
+    if (!canChangeLimits(round)) return refuse('limits-fixed');
+    const refusal = whyNotLimits(limits);
+    if (refusal) return refusal;
+    if (areSameLimits(limits, round.policy.limits)) return refuse('same-limits');
+    useLimits(round, limits);
+    return { ok: true };
+  }
+
+  // No limits, which is null, are the same only as no limits. (FR29.2, FR31.6)
+  function areSameLimits(first, second) {
+    if (first === null || second === null) return first === second;
+    return WORKING_COLUMNS.every((column) => first[column] === second[column]);
+  }
+
+  // ---- What if? ----
+
+  // The round with limits, played by itself with these limits, or with none. (FR31.2)
+  function playByItself(limits, setup) {
+    const policy = ROUND_POLICIES.find((each) => each.limits !== null);
+    const round = createRound({ ...policy, limits }, setup);
+    startDay(round);
+    while (!isRoundOver(round)) endDay(round);
+    const { value, delivered, averageCycleTime } = summariseRound(round);
+    return { value, cardsDelivered: delivered, averageCycleTime };
+  }
+
+  // With the cards of this game, or with a numbered set of new ones, which is the same for all limits.
+  // The game stays as it is. (FR31.2, FR31.6)
+  function playOneGame(game, limits, newCards = 0) {
+    return playByItself(limits, drawSetupOf({ ...game, seed: (game.seed + newCards) % SEED_COUNT }));
+  }
+
+  // The middle of 200 other games. It depends on nothing but the limits. (FR31.3)
+  function playTypicalGames(limits) {
+    return medianFigures(listNumbers(1, TYPICAL_GAME_COUNT).map((seed) => playByItself(limits, drawSetup(seed))));
+  }
+
+  // Each figure by itself. A round without a finished card has no cycle time, and is left out there. (FR31.3)
+  function medianFigures(figures) {
+    const medianOf = (name) => median(figures.map((each) => each[name]).filter((value) => value !== null));
+    return { value: medianOf('value'), cardsDelivered: medianOf('cardsDelivered'), averageCycleTime: medianOf('averageCycleTime') };
+  }
+
+  // The average of the middle two when there is no single middle one.
+  function median(values) {
+    const sorted = [...values].sort((first, second) => first - second);
+    const middle = (sorted.length - 1) / 2;
+    return average(sorted.slice(Math.floor(middle), Math.ceil(middle) + 1));
   }
 
   const engine = {
@@ -1213,6 +1342,9 @@
     NUMBERS,
     URGENT_CARD_ID,
     ROUND_POLICIES,
+    LIMIT_RANGE,
+    GUESSES,
+    TYPICAL_GAME_COUNT,
     drawSetup,
     createRound,
     startDay,
@@ -1227,6 +1359,8 @@
     worthNow,
     lossesOvernight,
     valueDelivered,
+    toTenths,
+    compareValues,
     hasOpenProblem,
     hasFoundDefect,
     needsUnfinishedCard,
@@ -1250,6 +1384,17 @@
     newGame,
     endDayOfGame,
     startNextRound,
+    needsLimits,
+    needsGuess,
+    startRound,
+    whyNotLimits,
+    canChangeLimits,
+    changeLimits,
+    areSameLimits,
+    playOneGame,
+    SEED_COUNT,
+    playTypicalGames,
+    medianFigures,
   };
 
   if (typeof module !== 'undefined' && module.exports) {

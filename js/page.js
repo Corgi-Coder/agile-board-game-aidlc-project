@@ -16,6 +16,8 @@
   let simulationTimer = null; // Set only while the simulation is on. (FR3.11)
   let action = null; // What the simulation just did, while it is on. (FR3.12)
   let isNewsBreak = false; // While the simulation waits so that the news can be read. (FR22.3, FR22.4)
+  let tries = []; // The rows of "What if?", in the order in which they were tried. (FR31.6)
+  const typicalPlayed = []; // The typical figures of every set of limits played so far. They hold for any game. (FR31.3)
 
   function byId(id) {
     return document.getElementById(id);
@@ -39,6 +41,14 @@
     byId('round-name').textContent = shownId === 'results-screen' ? '' : progress.round;
     byId('day').textContent = days[shownId] || '';
     setOptionalText('day-loss', shownId === 'board-screen' && view.describeLosses(game.round).total); // (FR22.13)
+    drawLimitsButton(shownId === 'board-screen');
+  }
+
+  // Only while a round with limits is being played, and off after the change. (FR29.1, FR29.2)
+  function drawLimitsButton(isOnBoard) {
+    const button = isOnBoard ? view.describeLimitsButton(game.round) : null;
+    setOptionalText('change-limits', button && button.text);
+    byId('change-limits').disabled = Boolean(button) && button.isOff;
   }
 
   // A new screen starts at the top, with the focus on its title.
@@ -53,14 +63,18 @@
     byId(id).hidden = !text;
   }
 
-  // (FR1.5)
+  // The guess is empty every time, so that an old one never counts twice. (FR1.5, FR28.1, FR30.1, FR30.2)
   function showIntroduction() {
-    const { title, text, news, plans, reason } = view.describeIntroduction(game);
+    const { title, text, news, plans, hint, asksForGuess } = view.describeIntroduction(game);
     byId('intro-title').textContent = title;
     byId('intro-text').textContent = text;
     byId('intro-text').append(createElement('span', { className: 'intro-news', text: news })); // (FR18.9)
     byId('intro-text').append(createElement('span', { className: 'intro-news', text: plans })); // (FR22.11)
-    setOptionalText('intro-reason', reason); // (FR4.5)
+    byId('intro-hint').textContent = hint || '';
+    byId('choose-limits').hidden = !hint;
+    byId('make-guess').hidden = !asksForGuess;
+    for (const guess of engine.GUESSES) byId(`guess-${guess}`).checked = false;
+    byId('intro-message').textContent = '';
     showScreen('intro-screen');
     focusTitle('intro-title');
   }
@@ -84,8 +98,10 @@
 
   // The round just played, before going on. (FR9.1, FR9.2, FR9.3)
   function showReview() {
-    const { title, figures, pileUp, chart, questions, leaveText } = view.describeReview(game);
+    const { title, guess, limits, figures, pileUp, chart, questions, leaveText } = view.describeReview(game);
     byId('review-title').textContent = title;
+    setOptionalText('review-guess', guess); // (FR30.4)
+    setOptionalText('review-limits', limits); // (FR28.5)
     drawFigures('review', figures, 'review-explanation', game.roundIndex);
     byId('review-pile-up').replaceChildren(...createPileSummary(pileUp), ...createPileCards(pileUp));
     byId('review-legend').replaceChildren(...createLegend(chart));
@@ -106,11 +122,14 @@
 
   // The headline, the reason, and then what shows it. (FR7.1, FR12.4)
   function showResults() {
-    const { headline, reason, note, figures, rounds } = view.describeComparison(game);
+    const { headline, reason, note, loss, figures, limits, rounds } = view.describeComparison(game);
     byId('results-headline').textContent = headline;
     setOptionalText('results-reason', reason);
     setOptionalText('results-note', note);
+    setOptionalText('results-loss', loss); // (FR32.1)
     drawFigures('results', figures, 'explanation');
+    setOptionalText('results-limits', limits); // (FR28.5)
+    startTries();
     byId('results-pile-ups').replaceChildren(...rounds.map(({ name, pileUp, showCards }, index) => (
       createRoundColumn(name, [
         ...createPileSummary(pileUp),
@@ -176,6 +195,134 @@
     const heading = createElement('th', { text });
     heading.scope = scope;
     return heading;
+  }
+
+  // ---- The three lists of limits: in the introduction, the window and "What if?" (FR28.1, FR29.1, FR31.1) ----
+
+  // Puts a labelled list for each column into this place, and gives them back by column.
+  function createLimitLists(placeId) {
+    const { empty, numbers, columns } = view.describeLimitLists();
+    const lists = {};
+    byId(placeId).append(...columns.map(({ id, name }) => {
+      const list = createElement('select', { testId: `${placeId}-${id}` }, [
+        createOption('', empty), ...numbers.map((number) => createOption(String(number), String(number))),
+      ]);
+      list.id = `${placeId}-${id}`;
+      const label = createElement('label', { text: name });
+      label.htmlFor = list.id;
+      lists[id] = list;
+      return createElement('span', { className: 'limit-list' }, [label, list]);
+    }));
+    return lists;
+  }
+
+  // What stands for no choice yet cannot be chosen.
+  function createOption(value, text) {
+    const option = createElement('option', { text });
+    option.value = value;
+    option.disabled = value === '';
+    return option;
+  }
+
+  const limitLists = {
+    intro: createLimitLists('intro-limits'),
+    window: createLimitLists('window-limits'),
+    tries: createLimitLists('try-limits'),
+  };
+
+  // With null, all three are empty.
+  function fillLimitLists(lists, limits) {
+    for (const [column, list] of Object.entries(lists)) list.value = limits ? String(limits[column]) : '';
+  }
+
+  function readLimits(lists) {
+    return Object.fromEntries(Object.entries(lists).map(([column, { value }]) => [column, value === '' ? null : Number(value)]));
+  }
+
+  // Says what is missing, and goes there. (FR28.3, FR30.2, FR31.1)
+  function showMissing(messageId, refusal, lists) {
+    byId(messageId).textContent = view.describeMissing(refusal);
+    const missing = refusal.reason === 'guess-missing' ? byId(`guess-${engine.GUESSES[0]}`) : lists[refusal.columns[0]];
+    missing.focus();
+  }
+
+  // ---- What if? (FR31) ----
+
+  // The last limits of the team, and none, are there from the start. (FR31.4)
+  function startTries() {
+    tries = [];
+    byId('try-message').textContent = '';
+    byId('try-result').textContent = '';
+    for (const limits of [game.round.policy.limits, null]) playTry(limits);
+    drawTries(null);
+  }
+
+  // First with the cards of this game, and every time after that with the next set of new cards. (FR31.2, FR31.6)
+  function playTry(limits) {
+    const newCards = tries.filter((each) => engine.areSameLimits(each.limits, limits)).length;
+    const added = { limits, newCards, oneGame: engine.playOneGame(game, limits, newCards), typical: findTypical(limits) };
+    tries.push(added);
+    return added;
+  }
+
+  // The 200 other games are played once for each set of limits. (NFR52)
+  function findTypical(limits) {
+    const known = typicalPlayed.find((each) => engine.areSameLimits(each.limits, limits));
+    if (known) return known.typical;
+    const typical = engine.playTypicalGames(limits);
+    typicalPlayed.push({ limits, typical });
+    return typical;
+  }
+
+  // (FR31.1, FR31.3, FR31.6, FR31.7)
+  function tryLimits() {
+    const limits = readLimits(limitLists.tries);
+    const refusal = engine.whyNotLimits(limits);
+    if (refusal) {
+      showMissing('try-message', refusal, limitLists.tries);
+      return;
+    }
+    const latest = playTry(limits);
+    byId('try-message').textContent = '';
+    drawTries(latest);
+    byId('try-result').textContent = view.describeTryResult(latest);
+  }
+
+  // "2 / 3 / 2" stays on one line.
+  function keepLimitsTogether(text) {
+    return text.replaceAll(' / ', '\u00a0/\u00a0');
+  }
+
+  function drawTries(latest) {
+    const { groups, order, columns, rows } = view.describeTries(tries, { latest, limitHistory: game.round.limitHistory });
+    drawTriesHead(groups, order, columns);
+    byId('tries-body').replaceChildren(...rows.map(({ name, isLatest, values }) => {
+      const heading = createHeading(keepLimitsTogether(name), 'row');
+      if (isLatest) heading.append(createElement('span', { className: 'latest-try', text: 'Latest' }));
+      return createElement('tr', { className: isLatest ? 'latest-row' : '' }, [
+        heading, ...values.map((value) => createElement('td', { text: value })),
+      ]);
+    }));
+  }
+
+  // Two groups of the same figures. The first has the explanations. (FR31.3)
+  function drawTriesHead([limitsTitle, ...groupTitles], order, columns) {
+    const limitsHeading = createHeading(limitsTitle, 'col');
+    limitsHeading.rowSpan = 2;
+    limitsHeading.append(createElement('span', { className: 'hint', text: order }));
+    const groups = groupTitles.map((title) => {
+      const heading = createHeading(title, 'colgroup');
+      heading.colSpan = columns.length;
+      return heading;
+    });
+    const figures = groupTitles.flatMap((_, groupIndex) => columns.map(({ label, explanation }, index) => {
+      const explained = groupIndex === 0 && createExplanation(label, explanation, `try-explanation-${index + 1}`);
+      const words = label.split(' ');
+      const heading = createHeading(`${words.slice(0, -1).join(' ')} `, 'col');
+      heading.append(createElement('span', { className: 'last-word', text: words.at(-1) }, [explained]));
+      return heading;
+    }));
+    byId('tries-head').replaceChildren(createElement('tr', {}, [limitsHeading, ...groups]), createElement('tr', {}, figures));
   }
 
   // ---- Pile-ups and flow charts ----
@@ -563,10 +710,38 @@
     showMove(null, result, () => view.describePass(playingAs));
   }
 
+  // Starts nothing while a limit or the guess is missing. (FR28.3, FR30.2)
   function startRound() {
-    engine.startDay(game.round);
+    const guess = engine.GUESSES.find((each) => byId(`guess-${each}`).checked);
+    const result = engine.startRound(game, { limits: readLimits(limitLists.intro), guess });
+    if (!result.ok) {
+      showMissing('intro-message', result, limitLists.intro);
+      return;
+    }
     say(view.describeDay(game));
     byId('end-day').focus();
+  }
+
+  // ---- Changing the limits (FR29) ----
+
+  // The message stays as it is, also a warning that waits. (FR29.1, FR29.5)
+  function openLimitsWindow() {
+    stopSimulation();
+    fillLimitLists(limitLists.window, game.round.policy.limits);
+    byId('limits-window').showModal();
+    limitLists.window[engine.WORKING_COLUMNS[0]].focus();
+  }
+
+  // The same limits are refused, which leaves everything as "Cancel" does. (FR29.2, FR29.4)
+  function confirmLimits() {
+    const { ok } = engine.changeLimits(game.round, readLimits(limitLists.window));
+    if (ok) say(view.describeLimitChange(game.round));
+    byId('limits-window').close();
+  }
+
+  // After "Cancel", Escape and a change alike.
+  function leaveLimitsWindow() {
+    byId(engine.canChangeLimits(game.round) ? 'change-limits' : 'end-day').focus();
   }
 
   // The first press warns when points would be lost, and the second goes ahead. Any other
@@ -728,14 +903,20 @@
   // Randomness enters here and nowhere else. (FR1.4, FR3.3)
   function startNewGame() {
     stopSimulation();
-    game = engine.newGame(Math.floor(Math.random() * 4294967296));
+    game = engine.newGame(Math.floor(Math.random() * engine.SEED_COUNT));
     [{ id: playingAs }] = engine.TEAM;
+    for (const lists of Object.values(limitLists)) fillLimitLists(lists, null); // (FR28.1, FR31.6)
     showIntroduction();
   }
 
   byId('new-game').addEventListener('click', startNewGame);
   byId('play-again').addEventListener('click', startNewGame);
   byId('start-round').addEventListener('click', startRound);
+  byId('change-limits').addEventListener('click', openLimitsWindow);
+  byId('confirm-limits').addEventListener('click', confirmLimits);
+  byId('cancel-limits').addEventListener('click', () => byId('limits-window').close());
+  byId('limits-window').addEventListener('close', leaveLimitsWindow);
+  byId('try-these-limits').addEventListener('click', tryLimits);
   byId('pass').addEventListener('click', passTurn);
   byId('end-day').addEventListener('click', endDay);
   byId('simulation').addEventListener('input', changeSimulationSpeed);
