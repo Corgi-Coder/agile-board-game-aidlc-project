@@ -1,0 +1,499 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR33.1",
+    "FR33.2",
+    "FR33.3",
+    "FR33.4",
+    "FR33.5",
+    "FR33.6",
+    "FR33.7",
+    "FR33.8",
+    "FR34.1",
+    "FR34.2",
+    "FR34.3",
+    "FR34.4",
+    "FR34.5",
+    "FR34.6",
+    "FR34.7",
+    "FR34.8",
+    "FR34.9",
+    "FR35.1",
+    "FR35.2",
+    "FR35.3",
+    "FR35.4",
+    "FR35.5",
+    "FR36.1",
+    "FR36.2",
+    "FR36.3",
+    "FR36.4",
+    "FR36.5",
+    "NFR58",
+    "NFR59",
+    "NFR60",
+    "NFR61",
+    "NFR62",
+    "NFR63",
+    "NFR64",
+    "NFR65",
+    "NFR66",
+    "NFR67",
+    "NFR68",
+    "NFR69",
+    "NFR70",
+    "FR37.1",
+    "FR37.2",
+    "FR37.3",
+    "FR37.4",
+    "FR37.5",
+    "FR37.6",
+    "FR38.1",
+    "FR38.2",
+    "FR38.3",
+    "BR25.1",
+    "BR25.2",
+    "BR25.3",
+    "BR25.4",
+    "BR25.5",
+    "BR25.6",
+    "BR25.7",
+    "BR25.8",
+    "BR26.1",
+    "BR26.2",
+    "BR26.3",
+    "BR26.4",
+    "BR26.5",
+    "BR26.6",
+    "BR26.7",
+    "BR26.8",
+    "BR26.9",
+    "BR26.10",
+    "BR27.1",
+    "BR27.2",
+    "BR27.3",
+    "BR27.4",
+    "BR28.1",
+    "BR28.2",
+    "BR28.3",
+    "BR28.4",
+    "BR28.5",
+    "BR29.1",
+    "BR30.1",
+    "BR30.2",
+    "BR30.3",
+    "BR30.4",
+    "BR31.1"
+  ],
+  "coverage": [
+    {
+      "id": "FR33.1",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR33.2",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "FR33.3",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "FR33.4",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "FR33.5",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR33.6",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR33.7",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR33.8",
+      "status": "OK",
+      "target": "tests/team-words.test.js"
+    },
+    {
+      "id": "FR34.1",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "FR34.2",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "FR34.3",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "FR34.4",
+      "status": "OK",
+      "target": "tests/team-words.test.js"
+    },
+    {
+      "id": "FR34.5",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "FR34.6",
+      "status": "OK",
+      "target": "tests/team-words.test.js"
+    },
+    {
+      "id": "FR34.7",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "FR34.8",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "FR34.9",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "FR35.1",
+      "status": "OK",
+      "target": "tests/team-words.test.js"
+    },
+    {
+      "id": "FR35.2",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR35.3",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR35.4",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR35.5",
+      "status": "OK",
+      "target": "tests/team-words.test.js"
+    },
+    {
+      "id": "FR36.1",
+      "status": "OK",
+      "target": "tests/timer.test.js"
+    },
+    {
+      "id": "FR36.2",
+      "status": "OK",
+      "target": "tests/timer.test.js"
+    },
+    {
+      "id": "FR36.3",
+      "status": "OK",
+      "target": "tests/timer.test.js"
+    },
+    {
+      "id": "FR36.4",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR36.5",
+      "status": "OK",
+      "target": "tests/timer.test.js"
+    },
+    {
+      "id": "NFR58",
+      "status": "OK",
+      "target": "tests/unchanged-rules.test.js"
+    },
+    {
+      "id": "NFR59",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "NFR60",
+      "status": "OK",
+      "target": "tests/team-balance.test.js"
+    },
+    {
+      "id": "NFR61",
+      "status": "OK",
+      "target": "tests/team-balance.test.js"
+    },
+    {
+      "id": "NFR62",
+      "status": "OK",
+      "target": "tests/no-lock-ups.test.js"
+    },
+    {
+      "id": "NFR63",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "NFR64",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "NFR65",
+      "status": "OK",
+      "target": "css/styles.css"
+    },
+    {
+      "id": "NFR66",
+      "status": "OK",
+      "target": "js/page.js"
+    },
+    {
+      "id": "NFR67",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "NFR68",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "NFR69",
+      "status": "N/A",
+      "target": "Only the owner can answer this, by playing. It is asked in Build and Test"
+    },
+    {
+      "id": "NFR70",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR37.1",
+      "status": "OK",
+      "target": "tests/stacks.test.js"
+    },
+    {
+      "id": "FR37.2",
+      "status": "OK",
+      "target": "tests/stacks.test.js"
+    },
+    {
+      "id": "FR37.3",
+      "status": "OK",
+      "target": "tests/stacks.test.js"
+    },
+    {
+      "id": "FR37.4",
+      "status": "OK",
+      "target": "tests/stacks.test.js"
+    },
+    {
+      "id": "FR37.5",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR37.6",
+      "status": "OK",
+      "target": "tests/stacks.test.js"
+    },
+    {
+      "id": "FR38.1",
+      "status": "OK",
+      "target": "tests/view.test.js"
+    },
+    {
+      "id": "FR38.2",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR38.3",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "BR25.1",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "BR25.2",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "BR25.3",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "BR25.4",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "BR25.5",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "BR25.6",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "BR25.7",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "BR25.8",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "BR26.1",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "BR26.2",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "BR26.3",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "BR26.4",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "BR26.5",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "BR26.6",
+      "status": "OK",
+      "target": "tests/team-words.test.js"
+    },
+    {
+      "id": "BR26.7",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "BR26.8",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "BR26.9",
+      "status": "OK",
+      "target": "tests/team.test.js"
+    },
+    {
+      "id": "BR26.10",
+      "status": "OK",
+      "target": "tests/team-words.test.js"
+    },
+    {
+      "id": "BR27.1",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "BR27.2",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "BR27.3",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "BR27.4",
+      "status": "OK",
+      "target": "tests/team-words.test.js"
+    },
+    {
+      "id": "BR28.1",
+      "status": "OK",
+      "target": "tests/timer.test.js"
+    },
+    {
+      "id": "BR28.2",
+      "status": "OK",
+      "target": "tests/timer.test.js"
+    },
+    {
+      "id": "BR28.3",
+      "status": "OK",
+      "target": "tests/timer.test.js"
+    },
+    {
+      "id": "BR28.4",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "BR28.5",
+      "status": "OK",
+      "target": "tests/timer.test.js"
+    },
+    {
+      "id": "BR29.1",
+      "status": "OK",
+      "target": "tests/team-words.test.js"
+    },
+    {
+      "id": "BR30.1",
+      "status": "OK",
+      "target": "tests/stacks.test.js"
+    },
+    {
+      "id": "BR30.2",
+      "status": "OK",
+      "target": "tests/stacks.test.js"
+    },
+    {
+      "id": "BR30.3",
+      "status": "OK",
+      "target": "tests/stacks.test.js"
+    },
+    {
+      "id": "BR30.4",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "BR31.1",
+      "status": "OK",
+      "target": "tests/view.test.js"
+    }
+  ]
+}

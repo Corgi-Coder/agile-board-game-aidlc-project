@@ -4,7 +4,7 @@ A small browser game that shows why limiting work in progress helps a team deliv
 
 **[Play it in your browser](https://corgi-coder.github.io/agile-board-game-aidlc-project/)**
 
-You run a team of four: an analyst, two developers and a tester. You play three rounds with the same people and the same cards. Only the way of working changes:
+You run a team of 2 to 12 people: analysts, developers and testers. Type in everyone's name, or use the ready-made ones. You play three rounds with the same people and the same cards. Only the way of working changes:
 
 1. **Push in batches:** work is handed out, and cards move on in groups of four.
 2. **Pull:** people choose their own work and can start as much as they like.
@@ -16,9 +16,9 @@ Plans change too. Cards are worth coins that fade every day, an urgent request c
 
 Each person is a drawn animal. Its face shows how the day is going: happy with one card, stressed when juggling several, and relaxed with a coffee when nothing useful is left to do. Stressed people make more mistakes, and the results show how many.
 
-Before the second and third rounds, you guess whether the team will deliver more or less than last time. After each round, a short review shows its figures, its worst pile-up and a chart of where the cards were each day. It also has questions for a group to discuss.
+Before the second and third rounds, you guess whether the team will deliver more or less than last time. After each round, a short review first asks the group what they think happened. One click then shows four key figures and the worst pile-up. The other figures and a chart of where the cards were each day are under "More details". The review also has a discussion timer and questions for the group.
 
-At the end, you compare the rounds. A headline says how much value each way of working delivered, followed by the figures, the pile-ups and the charts of all three rounds. Then you can ask "What if?": pick other limits, and see at once how the last round would have gone with your cards, and in 200 other games. Try the same limits again, and they are played with new cards, which shows how much is luck.
+At the end, you compare the rounds. A headline says how much value each way of working delivered, followed by the key figures of all three rounds. The rest is under "More details". Then you can ask "What if?": pick other limits, and see at once how the last round would have gone with your cards, and in 200 other games. Try the same limits again, and they are played with new cards, which shows how much is luck.
 
 ## Play
 
@@ -27,13 +27,13 @@ Use the link above, or play it from your own computer:
 1. On GitHub, choose **Code**, then **Download ZIP**, and unzip it.
 2. Double-click `index.html`.
 
-There is nothing to install, and the downloaded game works offline. You need a mouse, because cards are dragged between columns.
+There is nothing to install, and the downloaded game works offline. You need a mouse, because cards are dragged between columns, and a window at least 940 pixels wide.
 
-Each round lasts 10 days. Play as many of the four people as you like each day, and the game plays the rest. If you would rather watch, move the **Simulation** slider. "Fast" plays a round without pausing for news.
+Each round lasts 10 days. Play as many people as you like each day, and the game plays the rest. From 5 people on, cards that nobody is working on are in stacks. Click a stack to open it. If you would rather watch, move the **Simulation** slider. "Fast" plays a round without pausing for news.
 
 ## Is it rigged?
 
-No round gets a bonus or a penalty. The rules are the same in all three, apart from the way of working. The tests play 200 games automatically to check this. These are the typical results, with limits of 2 for analysis, 3 for development and 2 for testing:
+No round gets a bonus or a penalty. The rules are the same in all three, apart from the way of working. The tests play 200 games automatically for each size of team to check this. These are the typical results for a team of four, with limits of 2 for analysis, 3 for development and 2 for testing:
 
 | | Push in batches | Pull | Pull with WIP limits |
 |---|---|---|---|
@@ -51,6 +51,15 @@ No round gets a bonus or a penalty. The rules are the same in all three, apart f
 The first round handles the urgent request fastest, because a manager makes someone drop everything for it. The other cards pay for that. Without limits, the urgent request was not finished in 22 of the 200 games.
 
 Limits only help when they are sensible. With a limit of 1 in every column, the team delivers just 9 cards. With 6, 6 and 1, it delivers less value than with no limits at all: 16.9 coins instead of 21.8. Any single game can turn out differently.
+
+It works the same way for other sizes. This is the typical value delivered, in coins, with sensible limits in the third round:
+
+| People | Push in batches | Pull | Pull with WIP limits |
+|---|---|---|---|
+| 2 | 4.8 | 9.3 | 10.7 |
+| 3 | 6.0 | 14.5 | 18.0 |
+| 8 | 12.2 | 45.6 | 51.0 |
+| 12 | 16.4 | 70.1 | 76.3 |
 
 ## Run the tests
 
@@ -73,7 +82,7 @@ node --test "tests/*.test.js"
 
 ## Status
 
-Seven increments are finished:
+Eight increments are finished:
 
 1. A whole game for one person.
 2. Reviews, pile-ups and charts that explain the result.
@@ -82,8 +91,9 @@ Seven increments are finished:
 5. A brighter look, and animals whose moods show who is overloaded.
 6. Mistakes that people make under stress, to see what overload costs.
 7. Limits that the players choose, a guess before each round and "What if?", to find out which limits work.
+8. Teams of 2 to 12 people with their own names, reviews that ask before they tell, and a discussion timer, so that someone can lead a game for a group.
 
-Playing together on several computers is not built yet.
+Everyone shares one computer. Playing together on several computers is not built yet.
 
 ## Licence
 

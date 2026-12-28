@@ -17,8 +17,8 @@ const PEOPLE = engine.TEAM.map(({ id }) => id);
 
 // ---- Four animals for each game ----
 
-test('FR24.2 in 200 games no two people share an animal, and every person gets each of the eight', () => {
-  assert.equal(new Set(engine.ANIMAL_NAMES).size, 8);
+test('FR24.2 in 200 games no two people share an animal, and every person gets each of the twelve', () => {
+  assert.equal(new Set(engine.ANIMAL_NAMES).size, 12);
   const seen = Object.fromEntries(PEOPLE.map((id) => [id, new Set()]));
   for (const seed of SEEDS) {
     const { animals } = engine.newGame(seed);
@@ -305,7 +305,17 @@ test('FR24.1 FR25.1 every animal can be drawn in all three moods, from complete 
 });
 
 test('FR24.6 no two animals have the same shapes, whatever their colours', () => {
-  for (const mood of faces.MOODS) assert.equal(new Set(faces.NAMES.map((name) => outlineOf(name, mood))).size, 8, mood);
+  for (const mood of faces.MOODS) assert.equal(new Set(faces.NAMES.map((name) => outlineOf(name, mood))).size, 12, mood);
+});
+
+test('FR34.9 the dog, the pig, the koala and the tiger share no part of their head with another animal but in colour', () => {
+  const partsOf = (name) => faces.describeFace(name, 'happy').head.slice(1, -5) // Without the back, the eyes and the mouth.
+    .map(([tag, { fill, stroke, ...shape }]) => JSON.stringify([tag, shape]));
+  for (const name of ['dog', 'pig', 'koala', 'tiger']) {
+    const others = faces.NAMES.filter((other) => other !== name).flatMap(partsOf);
+    assert.ok(partsOf(name).length >= 5, name);
+    assert.deepEqual(partsOf(name).filter((part) => others.includes(part)), [], name);
+  }
 });
 
 test('NFR37 no two moods of one animal have the same shapes, whatever their colours', () => {

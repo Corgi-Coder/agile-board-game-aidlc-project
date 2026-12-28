@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const SCRIPTS = ['js/engine.js', 'js/view.js', 'js/faces.js', 'js/page.js'];
+const SCRIPTS = ['js/engine.js', 'js/view.js', 'js/timer.js', 'js/faces.js', 'js/page.js'];
 
 test('NFR6 the page loads only local classic scripts, in the order they need each other', () => {
   const tags = read('index.html').match(/<script\b[^>]*>/g);
@@ -83,11 +83,21 @@ function assertInOrder(screen, ids) {
   assert.deepEqual([...places].sort((first, second) => first - second), places);
 }
 
-test('FR9.1 FR9.4 the review has its figures, pile-up and chart, then the buttons, then the questions', () => {
+test('FR9.1 FR9.4 FR35.1 FR38 the review has its timer, question and guess, then its key figures and pile-up, then the details, then the buttons, then the questions', () => {
   assertInOrder(readScreen('review-screen'), [
-    'review-title', 'review-body', 'review-pile-up', 'review-legend', 'review-chart',
+    'review-title', 'review-timer', 'review-question', 'review-guess', 'review-limits', 'show-results',
+    'review-results', 'review-results-title', 'review-body', 'review-pile-up', 'review-more', 'review-more-body', 'review-legend', 'review-chart',
     'toggle-questions', 'leave-review', 'questions',
   ]);
+});
+
+test('FR38.2 on both screens the details are a closed fold, and only they hold the other figures and the charts', () => {
+  for (const [id, inside] of [['review', ['review-more-body', 'review-chart']], ['results', ['results-more-body', 'results-pile-ups', 'results-charts']]]) {
+    const [fold] = readScreen(`${id}-screen`).match(/<details\b[\s\S]*?<\/details>/) || [''];
+    assert.match(fold, new RegExp(`^<details id="${id}-more" [^>]*data-testid="${id}-more">\\s*<summary[^>]*>More details</summary>`));
+    for (const part of inside) assert.ok(fold.includes(` id="${part}"`), part);
+    for (const part of [`${id}-body"`, 'review-pile-up"', 'tries-body"']) assert.ok(!fold.includes(` id="${part}`), part);
+  }
 });
 
 test('FR9.4 the questions start hidden, and their button says whether they are open', () => {
@@ -99,10 +109,10 @@ test('FR9.4 the questions start hidden, and their button says whether they are o
   assert.match(read('js/page.js'), /setAttribute\('aria-expanded', /);
 });
 
-test('FR12.4 the results screen has the headline first, then the figures, then the pile-ups and charts', () => {
+test('FR12.4 FR38 the results screen has the headline first, then the key figures and "What if?", then the details', () => {
   assertInOrder(readScreen('results-screen'), [
     'results-title', 'results-headline', 'results-reason', 'results-note', 'results-loss', 'results-body', 'results-limits',
-    'what-if-title', 'try-limits', 'try-these-limits', 'try-message', 'tries-head', 'tries-body', 'try-result', 'results-pile-ups', 'results-legend', 'results-charts', 'play-again',
+    'what-if-title', 'try-limits', 'try-these-limits', 'try-message', 'tries-head', 'tries-body', 'try-result', 'results-more', 'results-more-body', 'results-pile-ups', 'results-legend', 'results-charts', 'play-again',
   ]);
 });
 
@@ -354,4 +364,83 @@ test('NFR38 no face moves by itself', () => {
 test('NFR36 a small face is held by its name and adds no height to the card', () => {
   assert.match(readRule('.card-person').text, /position: relative;/);
   assert.match(readRule('.face-small').text, /position: absolute;/);
+});
+
+// ---- A team of any size ----
+
+test('FR33.1 FR33.6 the setup has its number, the boxes, the message and the buttons in this order, and only it is open at first', () => {
+  const screen = readScreen('setup-screen');
+  assertInOrder(screen, ['setup-title', 'team-size', 'team-names', 'setup-message', 'setup-note', 'back-to-game', 'start-game']);
+  assert.match(screen, />Who is playing\?</);
+  assert.ok(screen.includes('Pick the number of people and give them names. The game picks the roles.'));
+  assert.doesNotMatch(screen.match(/<section [^>]*>/)[0], / hidden/);
+  for (const id of ['intro-screen', 'board-screen', 'review-screen', 'results-screen']) {
+    assert.match(readScreen(id).match(/<section [^>]*>/)[0], / hidden>/, id);
+  }
+});
+
+test('NFR67 every new list, box and button has a label and a data-testid', () => {
+  const html = read('index.html');
+  for (const [id, label] of [['team-size', 'Number of people'], ['timer-minutes', 'Discussion time']]) {
+    assert.match(html, new RegExp(`<label for="${id}">${label}</label>`));
+    assert.match(html, new RegExp(`<select id="${id}"[^>]* data-testid="${id}"`));
+  }
+  for (const id of ['back-to-game', 'start-game', 'show-results', 'timer-main', 'timer-reset']) {
+    assert.match(html, new RegExp(`<button type="button" id="${id}"[^>]* data-testid="${id}"`), id);
+  }
+  assert.match(html, /<div id="team-names"[^>]* role="group" aria-labelledby="setup-title"/);
+  assert.match(html, /<p id="setup-message"[^>]* aria-live="polite"/);
+});
+
+test('FR36.5 what the timer announces is in a place of its own outside the screens, and the counting itself is not read aloud', () => {
+  const html = read('index.html');
+  assert.match(html, /<p id="timer-news" class="visually-hidden" aria-live="polite"/);
+  assert.ok(!readScreen('review-screen').includes('timer-news')); // So it is heard during a visit to the setup too.
+  assert.doesNotMatch(html.match(/<span id="timer-time"[^>]*>/)[0], /aria-live|role="timer"/);
+});
+
+test('FR35.2 the results of a review start hidden, all in one place', () => {
+  const screen = readScreen('review-screen');
+  assert.match(screen, /<div id="review-results"[^>]* hidden>/);
+  assert.ok(screen.indexOf('id="show-results"') < screen.indexOf('id="review-results"'));
+});
+
+test('NFR64 the names stay in the page: nothing is stored, sent or put in an address', () => {
+  const everything = ['index.html', ...SCRIPTS].map(read).join('\n');
+  assert.doesNotMatch(everything, /localStorage|sessionStorage|indexedDB|\bcookie|\bcaches\b|serviceWorker/i);
+  assert.doesNotMatch(everything, /sendBeacon|EventSource|postMessage|BroadcastChannel|\blocation\b|pushState|replaceState|window\.open|window\.name/);
+});
+
+test('NFR65 the board of a big team scrolls by itself, and a card with the focus stays clear of the titles above', () => {
+  assert.match(readRule('.big-team .board').text, /overflow-y: auto;/);
+  assert.match(readRule('.big-team .board').text, /scroll-padding-top: \d+px;/);
+  assert.match(readRule('.big-team .board').text, /min-height: 260px;/);
+  for (const selector of ['.big-team .column-header', '.big-team .part h4']) assert.match(readRule(selector).text, /position: sticky;/);
+});
+
+test('NFR65 on a small card the tag has a line of its own, so that it never covers the coins', () => {
+  assert.match(readRule('.card-small .card-tag').text, /position: static;/);
+});
+
+test('NFR65 with a big team no text is lower than 12 pixels', () => {
+  const css = read('css/styles.css').replaceAll('\r\n', '\n');
+  const small = [...css.matchAll(/\n *([^{}\n]+) \{[^{}]*font-size: (\d+)px;/g)].filter(([, , size]) => Number(size) < 12).map(([, selector]) => selector);
+  assert.deepEqual(small, ['.card-tag', '.coin-amount']); // Those of a small team, as they were.
+  assert.match(readRule('.big-team .card-tag, .big-team .coin-amount').text, /font-size: 12px;/);
+});
+
+test('FR36.3 "Time is up" is white on red', () => {
+  const { text } = readRule('.time-is-up');
+  assert.match(text, /background: var\(--refused\);/);
+  assert.match(text, /color: #ffffff;/);
+});
+
+test('NFR65 the lists on the board never get wider than their column, whatever is on their cards', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'styles.css'), 'utf8');
+  const lists = [...css.matchAll(/([^{}]*\.cards)\s*\{([^}]*)\}/g)].filter(([, selector]) => !/pile-cards/.test(selector));
+  const columns = lists.map(([, , rule]) => rule.match(/grid-template-columns: ([^;]+);/)).filter(Boolean).map(([, tracks]) => tracks);
+  assert.ok(columns.length >= 4);
+  assert.match(lists[0][2], /grid-template-columns: minmax\(0, 1fr\);/); // The list that all others start from.
+  // A bare "1fr" grows with a word that cannot wrap, such as "Batch 12".
+  for (const tracks of columns) assert.doesNotMatch(tracks.replace(/minmax\((?:[^()]|\([^()]*\))*\)/g, ''), /\dfr/, tracks);
 });

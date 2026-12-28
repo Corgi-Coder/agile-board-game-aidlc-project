@@ -369,8 +369,8 @@ test('FR20.5 in 200 games it never waits, no card waits for it, and only special
       const card = urgentCardOf(round);
       if (card && card.column !== 'done') {
         assert.equal(card.part, 'doing', `Seed ${seed}, day ${round.day}`);
-        const { specialty } = engine.findPerson(card.ownerId);
-        assert.equal(specialty, engine.hasFoundDefect(card) ? 'dev' : card.column);
+        const { specialties } = engine.findPerson(round, card.ownerId);
+        assert.ok(specialties.includes(engine.hasFoundDefect(card) ? 'dev' : card.column));
         for (const other of round.cards.filter(({ id }) => id !== URGENT)) {
           assert.ok(engine.cardsHoldingUp(round, other).every(({ id }) => id !== URGENT));
         }

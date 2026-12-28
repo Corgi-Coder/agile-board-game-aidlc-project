@@ -3,7 +3,8 @@
 // The game never locks up. (NFR19, NFR29) In 200 games, people make random allowed moves for 10 days, in every
 // round. From where the board stands at the end of each of those days, every card on it can still be finished.
 // Plans change here as in a real game: an urgent card comes on day 4, and unwanted cards leave on day 6.
-// The same must hold for any limits the team may choose, before and after it changes them. (NFR54)
+// The same must hold for any limits the team may choose, before and after it changes them, (NFR54) and for a team
+// of any size. (NFR62)
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -33,7 +34,7 @@ function playRandomDay(round, random, beforeMove = () => {}) {
   const pick = (values) => values[Math.floor(random() * values.length)];
   for (;;) {
     beforeMove();
-    const people = engine.TEAM.filter(({ id }) => engine.canPass(round, id));
+    const people = round.team.filter(({ id }) => engine.canPass(round, id));
     if (people.length === 0) break;
     const { id } = pick(people);
     const moves = allowedMoves(round, id);
@@ -52,25 +53,26 @@ function assertCanFinish(round, name) {
 }
 
 // The team begins with these limits, if there are any.
-function startRandomRound(policy, seed, limits) {
-  const round = engine.createRound(policy, engine.drawSetup(seed, { dayCount: DAY_COUNT }));
+function startRandomRound(policy, seed, team, limits) {
+  const round = engine.createRound(policy, engine.drawSetup(seed, { team, dayCount: DAY_COUNT }));
   if (limits) assert.equal(engine.startRound({ ...engine.newGame(seed), round }, { limits }).ok, true);
   else engine.startDay(round);
   return round;
 }
 
-function checkGames(policy, { drawLimits = () => null, prepareChange = () => undefined } = {}) {
+function checkGames(policy, options = {}) {
+  const { drawLimits = () => null, prepareChange = () => undefined, team = engine.TEAM, gameCount = 200 } = options;
   let cardsDropped = 0;
-  for (let seed = 1; seed <= 200; seed += 1) {
+  for (let seed = 1; seed <= gameCount; seed += 1) {
     const random = createRandom(seed);
-    const round = startRandomRound(policy, seed, drawLimits(random));
+    const round = startRandomRound(policy, seed, team, drawLimits(random));
     const beforeMove = prepareChange(round, random);
     for (let day = 1; day <= RANDOM_DAYS; day += 1) {
       playRandomDay(round, random, beforeMove);
       assertCanFinish(structuredClone(round), `Seed ${seed} after day ${day}`);
     }
-    assert.ok(engine.findCard(round, engine.URGENT_CARD_ID)); // The plans did change.
-    assert.equal(round.droppedCards.length + round.cards.length, 25);
+    assert.ok(round.cards.some(({ isUrgent }) => isUrgent)); // The plans did change.
+    assert.equal(round.droppedCards.length + round.cards.length, 6 * team.length + 1);
     cardsDropped += round.droppedCards.length;
   }
   assert.ok(cardsDropped > 0);
@@ -82,8 +84,8 @@ engine.ROUND_POLICIES.forEach((policy, index) => {
   });
 });
 
-function drawRandomLimits(random) {
-  const [analysis, dev, testing] = Array.from({ length: 3 }, () => 1 + Math.floor(random() * 6));
+function drawRandomLimits(random, highest = 6) {
+  const [analysis, dev, testing] = Array.from({ length: 3 }, () => 1 + Math.floor(random() * highest));
   return { analysis, dev, test: testing };
 }
 
@@ -109,3 +111,20 @@ test('NFR54 from anywhere in 200 games of random moves with random limits, also 
   assert.ok(new Set(rounds.map(({ limitHistory }) => limitHistory[1].day)).size >= 8); // On all kinds of days.
   assert.ok(timesTooFull > 50, `${timesTooFull} columns held too many cards`);
 });
+
+// Fewer games for the biggest team, because each takes far longer.
+for (const [size, gameCount] of [[2, 40], [3, 40], [7, 40], [12, 20]]) {
+  test(`NFR62 with ${size} people, from anywhere in ${gameCount} games of random moves for each policy, every card can be finished`, () => {
+    const team = engine.createTeam(size);
+    const { highestLimit } = engine.numbersFor(team);
+    const drawLimits = {
+      any: (random) => drawRandomLimits(random, highestLimit),
+      low: (random) => drawRandomLimits(random, 2), // Where a column is full most easily.
+    };
+    const [push, pull, withLimits] = engine.ROUND_POLICIES;
+    checkGames(push, { team, gameCount });
+    checkGames(pull, { team, gameCount });
+    checkGames(withLimits, { team, gameCount, drawLimits: drawLimits.any });
+    checkGames(withLimits, { team, gameCount, drawLimits: drawLimits.low });
+  });
+}

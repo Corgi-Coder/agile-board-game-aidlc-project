@@ -7,16 +7,22 @@
   const COLUMNS = ['backlog', 'analysis', 'dev', 'test', 'done'];
   const WORKING_COLUMNS = ['analysis', 'dev', 'test'];
 
-  // The team is fixed and always acts in this order. (FR1.1, FR6.5)
-  const TEAM = [
-    { id: 'amir', name: 'Amir', specialty: 'analysis' },
-    { id: 'priya', name: 'Priya', specialty: 'dev' },
-    { id: 'sam', name: 'Sam', specialty: 'dev' },
-    { id: 'tess', name: 'Tess', specialty: 'test' },
-  ];
+  // How many analysts, developers and testers a team of each size has. Two people share the three kinds of
+  // work in a way of their own. The team always acts in this order. (FR1.1, FR6.5, FR33.2)
+  const ROLES_BY_SIZE = {
+    3: [1, 1, 1], 4: [1, 2, 1], 5: [1, 3, 1], 6: [1, 3, 2], 7: [2, 3, 2],
+    8: [2, 4, 2], 9: [2, 5, 2], 10: [2, 5, 3], 11: [3, 5, 3], 12: [3, 6, 3],
+  };
+  const SPECIALTIES_OF_TWO = [['analysis', 'test'], ['dev']];
+  const TEAM_SIZES = [2, ...Object.keys(ROLES_BY_SIZE).map(Number)]; // (FR33.1)
+  const DEFAULT_SIZE = 4;
 
-  // Each person is one of these. The drawings are in faces.js. (FR24.1)
-  const ANIMAL_NAMES = ['fox', 'cat', 'bear', 'owl', 'rabbit', 'panda', 'frog', 'penguin'];
+  // By place in the team. The ids come from these too, and stay when a name is corrected. (FR33.3, FR33.7)
+  const READY_MADE_NAMES = ['Amir', 'Priya', 'Sam', 'Tess', 'Noor', 'Leo', 'Mei', 'Ravi', 'Zoe', 'Omar', 'Ines', 'Kofi'];
+  const LONGEST_NAME = 14; // In characters. (FR33.4)
+
+  // Each person is one of these. The drawings are in faces.js. (FR24.1, FR34.9)
+  const ANIMAL_NAMES = ['fox', 'cat', 'bear', 'owl', 'rabbit', 'panda', 'frog', 'penguin', 'dog', 'pig', 'koala', 'tiger'];
 
   // Changes the seed for the animals, so that drawing them leaves every other number as it was. (NFR34)
   const ANIMAL_SEED_CHANGE = 0x9e3779b9;
@@ -24,9 +30,11 @@
   // And for the cards that stress can spoil, for the same reason. (NFR43)
   const STRESS_SEED_CHANGE = 0x5bd1e995;
 
-  // The one set of numbers that every round shares. (NFR1)
+  // The one set of numbers that every round shares. The counts are those for 24 cards, which is the deck of
+  // a team of 4. Other teams get a share of them, from numbersFor. (NFR1, FR34.1, FR34.2)
   const NUMBERS = {
     deckSize: 24,
+    cardsPerPerson: 6,
     work: { analysis: [2, 4], dev: [4, 8], test: [2, 4] },
     capacity: [5, 7],
     specialtySpeed: 1,
@@ -56,7 +64,8 @@
     urgentSensitiveChance: 0.5,
   };
 
-  // The urgent card has a number like any other, so that the same rules find it. The screens never show it. (FR22.2)
+  // The number of the urgent card in a team of 4. It has one like any other card, so that the same rules find
+  // it, but only the card itself says that it is urgent. The screens never show the number. (FR22.2, FR34.1)
   const URGENT_CARD_ID = NUMBERS.deckSize + 1;
 
   // Each problem has one of this many texts for its column. The words are in view.js. (FR13.1)
@@ -69,16 +78,85 @@
     { assignment: 'choose', batchSize: null, helpingAllowed: true, limits: { analysis: 2, dev: 3, test: 2 } },
   ];
 
-  // As the choice of the team, a limit is one of these. Rounds that tests set up may have others. (FR28.1)
-  const LIMIT_RANGE = [1, 6];
+  // As the choice of the team, a limit is at least 1. The highest is 3 for each developer, and never below 6.
+  // Rounds that tests set up may have others. (FR28.1, FR34.5)
+  const LOWEST_LIMIT = 1;
+  const LIMIT_PER_DEVELOPER = 3;
+  const LEAST_HIGHEST_LIMIT = 6;
 
   // What players can guess, which is also how two rounds can compare. (FR30.1, FR30.3)
   const GUESSES = ['more', 'same', 'less'];
-  const ABOUT_THE_SAME = 20; // The biggest difference that still counts as the same, in tenths of a coin.
+
+  // The biggest difference that still counts as the same, in coins. A small team delivers less. (FR34.7)
+  const ABOUT_THE_SAME = 2;
+  const ABOUT_THE_SAME_WHEN_SMALL = 1;
+  const BIGGEST_SMALL_TEAM = 3;
 
   // The other games of a try, with seeds 1 to 200. (FR31.2)
   const TYPICAL_GAME_COUNT = 200;
   const SEED_COUNT = 4294967296; // A seed is a whole number below this.
+
+  // ---- The team ----
+
+  // Typed names are tidied: no spaces at the ends, single ones inside, and not too long. An empty one becomes
+  // the ready-made name of its place, which counts from 0. (FR33.3, FR33.4)
+  function tidyName(name, place) {
+    const tidied = String(name === undefined ? '' : name).replace(/\s+/g, ' ').trim().slice(0, LONGEST_NAME).trim();
+    return tidied || READY_MADE_NAMES[place];
+  }
+
+  function specialtiesFor(size) {
+    if (size === 2) return SPECIALTIES_OF_TWO;
+    return ROLES_BY_SIZE[size].flatMap((count, index) => Array.from({ length: count }, () => [WORKING_COLUMNS[index]]));
+  }
+
+  // Analysts first, then developers, then testers. Without names they get the ready-made ones. (FR33.2, FR33.3)
+  function createTeam(size, names = []) {
+    if (!TEAM_SIZES.includes(size)) throw new Error(`No team of ${size} people`);
+    return specialtiesFor(size).map((specialties, place) => ({
+      id: READY_MADE_NAMES[place].toLowerCase(), name: tidyName(names[place], place), specialties: [...specialties],
+    }));
+  }
+
+  // The four people of a game for which no team is given. Only what is called without a team uses them. (NFR58)
+  const TEAM = createTeam(DEFAULT_SIZE);
+
+  // The first two people with the same name, whatever the capitals, or null. Accents do count. (FR33.4)
+  function whyNotTeam(team) {
+    const names = team.map(({ name }) => name.normalize().toLowerCase());
+    const place = names.findIndex((name, index) => names.indexOf(name) < index);
+    return place < 0 ? null : refuse('same-name', { name: team[names.indexOf(names[place])].name, place });
+  }
+
+  // Only names can change during a game. Every round refers to this same list, so they count at once. (FR33.7)
+  function correctNames(team, names) {
+    const corrected = team.map((person, place) => ({ ...person, name: tidyName(names[place], place) }));
+    const refusal = whyNotTeam(corrected);
+    if (refusal) return refusal;
+    const isChanged = corrected.some(({ name }, place) => name !== team[place].name);
+    corrected.forEach(({ name }, place) => { team[place].name = name; });
+    return { ok: true, isChanged };
+  }
+
+  function isSpecialist({ specialties }, column) {
+    return specialties.includes(column); // Someone with two is one for both. (FR34.3)
+  }
+
+  // How much of everything a game with this team has. Halves round up. (FR34.1, FR34.2, FR34.5, FR34.7)
+  function numbersFor(team) {
+    const cards = NUMBERS.cardsPerPerson * team.length;
+    const shareOf = (count) => Math.round((count * cards) / NUMBERS.deckSize);
+    const developers = team.filter((person) => isSpecialist(person, 'dev')).length;
+    return {
+      cards,
+      problems: shareOf(NUMBERS.problemCount),
+      defects: shareOf(NUMBERS.defectCount),
+      needs: shareOf(NUMBERS.dependencyCount),
+      unwanted: shareOf(NUMBERS.unwantedCount),
+      highestLimit: Math.max(LEAST_HIGHEST_LIMIT, LIMIT_PER_DEVELOPER * developers),
+      aboutTheSame: team.length <= BIGGEST_SMALL_TEAM ? ABOUT_THE_SAME_WHEN_SMALL : ABOUT_THE_SAME,
+    };
+  }
 
   // ---- Seeded numbers ----
 
@@ -98,14 +176,12 @@
     return low + Math.floor(random() * (high - low + 1));
   }
 
-  function drawForEachDay(dayCount, draw) {
-    return Object.fromEntries(TEAM.map((person) => [
-      person.id, Array.from({ length: dayCount }, draw),
-    ]));
+  function drawForEachDay(team, dayCount, draw) {
+    return Object.fromEntries(team.map(({ id }) => [id, Array.from({ length: dayCount }, draw)]));
   }
 
   function addDays(byPerson, extraDays) {
-    return Object.fromEntries(TEAM.map(({ id }) => [id, [...byPerson[id], ...extraDays[id]]]));
+    return Object.fromEntries(Object.entries(byPerson).map(([id, days]) => [id, [...days, ...extraDays[id]]]));
   }
 
   function drawWork(random) {
@@ -118,8 +194,8 @@
 
   // One card or more from each equal part of the deck, so that every game meets some early. (FR13.1, FR16.1,
   // NFR20, FR26.1) Each part first leaves out the cards that may not be drawn. (FR21.1)
-  function drawSpreadCards(random, partCount, leftOut = [], cardsPerPart = 1) {
-    const lastOf = (part) => Math.ceil((part * NUMBERS.deckSize) / partCount);
+  function drawSpreadCards(random, cardCount, partCount, leftOut = [], cardsPerPart = 1) {
+    const lastOf = (part) => Math.ceil((part * cardCount) / partCount);
     return Array.from({ length: partCount }, (_, index) => {
       const idsLeft = listNumbers(lastOf(index) + 1, lastOf(index + 1)).filter((id) => !leftOut.includes(id));
       return Array.from({ length: cardsPerPart }, () => takeAny(random, idsLeft));
@@ -146,18 +222,19 @@
   }
 
   // A different animal for each person, from random numbers of their own. (FR24.2, NFR34)
-  function drawAnimals(seed) {
+  function drawAnimals(seed, team) {
     const random = createRandom(seed ^ ANIMAL_SEED_CHANGE);
     const namesLeft = [...ANIMAL_NAMES];
-    return Object.fromEntries(TEAM.map(({ id }) => [id, takeAny(random, namesLeft)]));
+    return Object.fromEntries(team.map(({ id }) => [id, takeAny(random, namesLeft)]));
   }
 
   // The cards that get a defect if someone stressed works on them in Dev, from random numbers of their own. Each
-  // fifth of the deck has one planned defect, and that card is left out. (FR26.1, NFR40, NFR43)
-  function drawSensitiveCards(seed, { defectIds }) {
+  // equal part of the deck, a fifth for 4 people, has one planned defect, and that card is left out. (FR26.1,
+  // FR34.2, NFR40, NFR43)
+  function drawSensitiveCards(seed, { cards, defects }, { defectIds }) {
     const random = createRandom(seed ^ STRESS_SEED_CHANGE);
     return {
-      sensitiveIds: drawSpreadCards(random, NUMBERS.defectCount, defectIds, NUMBERS.sensitivePerFifth),
+      sensitiveIds: drawSpreadCards(random, cards, defects, defectIds, NUMBERS.sensitivePerFifth),
       urgentIsSensitive: random() < NUMBERS.urgentSensitiveChance,
     };
   }
@@ -169,20 +246,25 @@
     };
   }
 
-  // One card from each batch after the first, and the card it needs from the batch just before. An
+  // One card from each of the batches after the first, for as many as are needed, and the card it needs from the batch just before. An
   // older one would usually be done already, and one of the same batch could wait for its own. (FR14.1, FR14.2)
-  function drawDependencies(random) {
+  function drawDependencies(random, { needs }) {
     const { batchSize } = ROUND_POLICIES.find(({ assignment }) => assignment === 'push');
     const drawFromBatch = (batch) => drawWhole(random, [(batch - 1) * batchSize + 1, batch * batchSize]);
-    return Array.from({ length: NUMBERS.dependencyCount }, (_, index) => (
+    return Array.from({ length: needs }, (_, index) => (
       { cardId: drawFromBatch(index + 2), neededCardId: drawFromBatch(index + 1) }
     ));
   }
 
   // What will go wrong, for every card in the deck. Nothing here depends on the round. (NFR15)
-  function drawTrouble(random) {
-    const problems = drawSpreadCards(random, NUMBERS.problemCount).map((cardId) => ({ cardId, ...drawProblem(random) }));
-    return { problems, defectIds: drawSpreadCards(random, NUMBERS.defectCount), dependencies: drawDependencies(random) };
+  function drawTrouble(random, numbers) {
+    const problems = drawSpreadCards(random, numbers.cards, numbers.problems)
+      .map((cardId) => ({ cardId, ...drawProblem(random) }));
+    return {
+      problems,
+      defectIds: drawSpreadCards(random, numbers.cards, numbers.defects),
+      dependencies: drawDependencies(random, numbers),
+    };
   }
 
   function addTrouble(card, { problems, defectIds, dependencies }) {
@@ -198,56 +280,61 @@
 
   // The urgent card, as big as any other. All its trouble is drawn, also when it has none, so that every
   // game draws equally many numbers. No other card is involved. (FR20.1, FR20.3, NFR28)
-  function drawUrgentCard(random) {
+  function drawUrgentCard(random, id) {
     const hasTrouble = () => random() < NUMBERS.urgentTroubleChance;
     const work = drawWork(random);
     const hasProblem = hasTrouble();
     const problem = drawProblem(random);
     const hasDefect = hasTrouble();
     return {
-      id: URGENT_CARD_ID, isUrgent: true, worth: NUMBERS.urgentWorth, work, problem: hasProblem ? problem : null, hasDefect,
+      id, isUrgent: true, worth: NUMBERS.urgentWorth, work, problem: hasProblem ? problem : null, hasDefect,
     };
   }
 
   // How the plans change in this game. Nothing here depends on the round. A card that another one needs
   // stays wanted, because otherwise that one could never be done. (FR19.1, FR20.1, FR21.1, NFR25)
-  function drawPlans(random, { dependencies }) {
-    const cardsPerWorth = NUMBERS.deckSize / NUMBERS.worths.length;
+  function drawPlans(random, { cards, unwanted }, { dependencies }) {
+    const cardsPerWorth = cards / NUMBERS.worths.length;
     return {
       worths: shuffle(random, NUMBERS.worths.flatMap((worth) => Array(cardsPerWorth).fill(worth))),
-      urgentCard: drawUrgentCard(random),
-      unwantedIds: drawSpreadCards(random, NUMBERS.unwantedCount, dependencies.map(({ neededCardId }) => neededCardId)),
+      urgentCard: drawUrgentCard(random, cards + 1), // It gets the number after the last card of the deck. (FR34.1)
+      unwantedIds: drawSpreadCards(random, cards, unwanted, dependencies.map(({ neededCardId }) => neededCardId)),
     };
   }
 
   // Everything random in a game, drawn before play so all rounds share it. (FR1.3, FR3.3, FR6.4)
-  // The options are for tests. A hopping chance of 0 turns hopping off, troubleIsOn turns off all that can
+  // The options, except for the team, are for tests. A hopping chance of 0 turns hopping off, troubleIsOn turns off all that can
   // go wrong, and plansChange turns off worth, the urgent card and the unwanted cards, with everything else
   // the same. (NFR8, NFR18, NFR28) stressIsOn turns off only what stress leads to. (NFR43) More draws always
   // come after the older ones, and the extra days last, so that a seed keeps its cards and its first 10 days. (NFR19)
   function drawSetup(seed, options = {}) {
-    const { hoppingChance = NUMBERS.hoppingChance, troubleIsOn = true, plansChange = true, dayCount = ROUND_DAYS } = options;
+    const {
+      team = createTeam(DEFAULT_SIZE), hoppingChance = NUMBERS.hoppingChance, troubleIsOn = true, plansChange = true,
+      dayCount = ROUND_DAYS,
+    } = options;
+    const numbers = numbersFor(team);
     const stressIsOn = troubleIsOn && options.stressIsOn !== false;
     const random = createRandom(seed);
-    const cards = Array.from({ length: NUMBERS.deckSize }, (_, index) => ({ id: index + 1, work: drawWork(random) }));
+    const cards = Array.from({ length: numbers.cards }, (_, index) => ({ id: index + 1, work: drawWork(random) }));
     const drawCapacity = () => drawWhole(random, NUMBERS.capacity);
     const drawHop = () => random() < hoppingChance;
-    const dailyCapacity = drawForEachDay(ROUND_DAYS, drawCapacity);
-    const hopRolls = drawForEachDay(ROUND_DAYS, drawHop);
-    const trouble = drawTrouble(random);
-    const { worths, urgentCard, unwantedIds } = drawPlans(random, trouble);
-    const { sensitiveIds, urgentIsSensitive } = drawSensitiveCards(seed, trouble);
+    const dailyCapacity = drawForEachDay(team, ROUND_DAYS, drawCapacity);
+    const hopRolls = drawForEachDay(team, ROUND_DAYS, drawHop);
+    const trouble = drawTrouble(random, numbers);
+    const { worths, urgentCard, unwantedIds } = drawPlans(random, numbers, trouble);
+    const { sensitiveIds, urgentIsSensitive } = drawSensitiveCards(seed, numbers, trouble);
     const extraDays = dayCount - ROUND_DAYS;
     const deck = troubleIsOn ? cards.map((card) => addTrouble(card, trouble)) : cards;
     const urgentInThisGame = troubleIsOn ? urgentCard : { ...urgentCard, problem: null, hasDefect: false };
     return {
+      team,
       deck: deck.map((card, index) => ({
         ...card, worth: plansChange ? worths[index] : 1, isSensitive: stressIsOn && sensitiveIds.includes(card.id),
       })),
       urgentCard: plansChange ? { ...urgentInThisGame, isSensitive: stressIsOn && urgentIsSensitive } : null,
       unwantedIds: plansChange ? unwantedIds : [],
-      dailyCapacity: addDays(dailyCapacity, drawForEachDay(extraDays, drawCapacity)),
-      hopRolls: addDays(hopRolls, drawForEachDay(extraDays, drawHop)),
+      dailyCapacity: addDays(dailyCapacity, drawForEachDay(team, extraDays, drawCapacity)),
+      hopRolls: addDays(hopRolls, drawForEachDay(team, extraDays, drawHop)),
       troubleIsOn,
       stressIsOn,
       plansChange,
@@ -310,9 +397,14 @@
 
   // A round on day 1 with every card still in the backlog. (FR1.3, FR1.4)
   function createRound(policy, setup) {
-    const { troubleIsOn = true, stressIsOn = troubleIsOn, dayCount = ROUND_DAYS, urgentCard = null, unwantedIds = [] } = setup;
+    const {
+      team = createTeam(DEFAULT_SIZE), troubleIsOn = true, stressIsOn = troubleIsOn, dayCount = ROUND_DAYS,
+      urgentCard = null, unwantedIds = [],
+    } = setup;
     const batchOf = (index) => (policy.batchSize ? Math.floor(index / policy.batchSize) + 1 : null);
     const round = {
+      team, // The list of the game itself, so that a corrected name counts at once. (FR33.7)
+      numbers: numbersFor(team),
       policy, // With limits, startRound puts in a copy that has those of the team.
       limitHistory: [], // The limits of the team, each with the day they began. Two at most. (FR28.5, FR29.2)
       day: 1,
@@ -339,7 +431,7 @@
   }
 
   function startPersonDays(round) {
-    for (const person of TEAM) {
+    for (const person of round.team) {
       const dayBefore = round.day > 1 ? round.personDays[person.id] : undefined;
       round.personDays[person.id] = {
         capacityLeft: round.dailyCapacity[person.id][round.day - 1],
@@ -361,7 +453,7 @@
     startPersonDays(round);
     for (const card of round.cards) card.workedTodayBy = [];
     round.news = changePlans(round);
-    for (const person of TEAM) chargeSwitching(round, person.id);
+    for (const person of round.team) chargeSwitching(round, person.id);
     if (round.policy.assignment === 'push') handOutCards(round);
     if (round.stressIsOn) keepOnePoint(round);
   }
@@ -410,13 +502,13 @@
   }
 
   // When cards are handed out, the urgent card never waits: the specialist for its next column gets it,
-  // whatever they hold and even if their day has ended. Of two, the one with fewer cards. Says who got
+  // whatever they hold and even if their day has ended. Of several, the one with the fewest cards. Says who got
   // it, or null when it did not have to move on. They still have to pay for it. (FR20.4, FR20.5)
   function handOnUrgentCard(round) {
     const card = round.cards.find(({ isUrgent, part, column }) => isUrgent && part !== 'doing' && column !== 'done');
     if (!card || round.policy.assignment !== 'push') return null;
     const countOf = ({ id }) => cardsInProgress(round, id).length;
-    const [{ id }] = TEAM.filter(({ specialty }) => specialty === nextColumn(card.column))
+    const [{ id }] = round.team.filter((person) => isSpecialist(person, nextColumn(card.column)))
       .sort((first, second) => countOf(first) - countOf(second)); // Of equals, the team order stays.
     giveCard(round, id, card);
     return id;
@@ -434,8 +526,9 @@
   function handOutCards(round) {
     const given = [];
     for (;;) {
-      const people = TEAM.filter((person) => needsNewCard(round, person.id));
-      const next = findCardFor(round, people, (person) => person.specialty) || findCardFor(round, people, () => null);
+      const people = round.team.filter((person) => needsNewCard(round, person.id));
+      const next = findCardFor(round, people, ({ specialties }) => specialties)
+        || findCardFor(round, people, () => WORKING_COLUMNS);
       if (!next) return given;
       giveCard(round, next.personId, next.card);
       chargeSwitching(round, next.personId);
@@ -452,18 +545,18 @@
   }
 
   // The first of these people for whom there is a card, and that card, or null.
-  function findCardFor(round, people, columnFor) {
+  function findCardFor(round, people, columnsFor) {
     for (const person of people) {
-      const card = nextCardToHandOut(round, person.id, columnFor(person));
+      const card = nextCardToHandOut(round, person.id, columnsFor(person));
       if (card) return { personId: person.id, card };
     }
     return null;
   }
 
   // The first card this person may have, of the oldest batch that has one waiting for its current phase.
-  // With a column, only a card that goes into that column next. It does not matter here whether the
+  // Only a card that goes into one of these columns next counts. It does not matter here whether the
   // card needs another one. The urgent card is in no batch. (FR4.2, FR4.3, FR14.7, FR17.3, FR20.5)
-  function nextCardToHandOut(round, personId, wantedColumn) {
+  function nextCardToHandOut(round, personId, wantedColumns) {
     const batches = new Set(round.cards.filter(({ isUrgent }) => !isUrgent).map((card) => card.batch));
     for (const batch of batches) {
       const cards = round.cards.filter((card) => card.batch === batch && card.column !== 'done');
@@ -471,7 +564,7 @@
       const waiting = cards.find((card) => (
         card.part !== 'doing' && columnStillToWork(card) === phase && !isTestedByBuilder(card, personId, phase)
       ));
-      if (waiting && (!wantedColumn || phase === wantedColumn)) return waiting;
+      if (waiting && wantedColumns.includes(phase)) return waiting;
     }
     return null;
   }
@@ -491,8 +584,8 @@
 
   // ---- Looking things up ----
 
-  function findPerson(personId) {
-    const person = TEAM.find((member) => member.id === personId);
+  function findPerson({ team }, personId) {
+    const person = team.find((member) => member.id === personId);
     if (!person) throw new Error(`Unknown person: ${personId}`);
     return person;
   }
@@ -549,10 +642,10 @@
     return Math.round(hundredths / 10);
   }
 
-  // Whether a round delivered more, about the same or less than another one. (FR30.3, FR32.1)
-  function compareValues(value, valueBefore) {
+  // Whether a round delivered more, about the same or less than another one. (FR30.3, FR32.1, FR34.7)
+  function compareValues(value, valueBefore, { aboutTheSame } = numbersFor(TEAM)) {
     const difference = toTenths(value) - toTenths(valueBefore);
-    if (Math.abs(difference) <= ABOUT_THE_SAME) return 'same';
+    if (Math.abs(difference) <= 10 * aboutTheSame) return 'same'; // In tenths of a coin.
     return difference > 0 ? 'more' : 'less';
   }
 
@@ -662,7 +755,7 @@
 
   // The person takes a waiting card into the next column. This costs no capacity. (FR2.5)
   function takeCard(round, personId, cardId, column) {
-    findPerson(personId);
+    findPerson(round, personId);
     const card = findCard(round, cardId);
     const refusal = whyNotTake(round, personId, card, column);
     if (refusal) return refusal;
@@ -728,7 +821,7 @@
   // One action on a card: it clears a problem, fixes a defect or does the work, whichever the card needs.
   // It ends when that is finished, when a problem appears, or when the capacity runs out. (FR3.8, FR13.3)
   function workOn(round, personId, cardId) {
-    findPerson(personId);
+    findPerson(round, personId);
     const card = findCard(round, cardId);
     const refusal = whyNotWork(round, personId, card);
     if (refusal) return refusal;
@@ -766,8 +859,8 @@
     return { spent, workDone: Math.min(points, spent * speed) };
   }
 
-  function speedOf(personId, column) {
-    return findPerson(personId).specialty === column ? NUMBERS.specialtySpeed : NUMBERS.otherSpeed; // (FR3.4)
+  function speedOf(round, personId, column) {
+    return isSpecialist(findPerson(round, personId), column) ? NUMBERS.specialtySpeed : NUMBERS.otherSpeed; // (FR3.4)
   }
 
   // Everyone clears at the same speed, whatever their specialty. The work already done stays. (FR13.3, FR13.4)
@@ -785,7 +878,7 @@
   function fixDefect(round, personId, card) {
     const { defect, ownerId } = card;
     const switchingCost = ownerId === null ? holdDefect(round, personId, card) : 0;
-    const { spent, workDone } = spendOn(round, personId, card, defect.pointsLeft, speedOf(personId, 'dev'));
+    const { spent, workDone } = spendOn(round, personId, card, defect.pointsLeft, speedOf(round, personId, 'dev'));
     defect.pointsLeft -= workDone;
     defect.capacitySpent += spent;
     const finished = defect.pointsLeft === 0;
@@ -804,7 +897,7 @@
 
   function doWork(round, personId, card) {
     const points = workBeforeProblem(card);
-    const { spent, workDone } = spendOn(round, personId, card, points, speedOf(personId, card.column));
+    const { spent, workDone } = spendOn(round, personId, card, points, speedOf(round, personId, card.column));
     if (card.column === 'dev') noteStressedBuilder(round, personId, card);
     card.workLeft -= workDone;
     const finished = card.workLeft === 0;
@@ -896,7 +989,7 @@
 
   // Ends the day for this person. Capacity they have left is lost. (FR3.7, FR3.9)
   function pass(round, personId) {
-    findPerson(personId);
+    findPerson(round, personId);
     const refusal = whyNotPass(round, personId);
     if (refusal) return refusal;
     const personDay = round.personDays[personId];
@@ -916,7 +1009,7 @@
   // The player's own people who did not pass stop when the player hands over to the teammates: with "End day",
   // or by starting the simulation. That happens once, before the teammates change what is left to do. (FR25.1)
   function stopPlayedPeople(round) {
-    for (const { id } of TEAM) {
+    for (const { id } of round.team) {
       const { played, automatic, hasStopped } = round.personDays[id];
       if (played && !automatic && !hasStopped) noteTimeToSpare(round, id);
     }
@@ -924,7 +1017,7 @@
 
   // People already played who could still use their points today. These are lost at the end of the day. (FR3.9)
   function peopleWithUnusedPoints(round) {
-    return TEAM.map((person) => person.id).filter((personId) => {
+    return round.team.map((person) => person.id).filter((personId) => {
       const { played, automatic, capacityLeft } = round.personDays[personId];
       return played && !automatic && capacityLeft > 0 && round.cards.some((card) => (
         whyNotWork(round, personId, card) === null
@@ -966,25 +1059,26 @@
       || workOnFirst(own.find((card) => !hasOpenProblem(card))) // Habit 2.
       || chooseWorkToTake(round, personId) // Habits 3 and 4.
       || workOnFirst(ownProblems[0]) // Habit 5: it appeared today, and there is nothing new to start.
-      || chooseCardToHelp(personId, canDo); // Habit 6.
+      || chooseCardToHelp(round, personId, canDo); // Habit 6.
   }
 
-  // The only tester built this card, so anyone else may have to test it. (FR17.3)
-  function isLeftByTester({ column, part, builderId }) {
-    return column === 'dev' && part === 'ready' && builderId !== null && findPerson(builderId).specialty === 'test';
+  // A tester built this card, so anyone else may have to test it, also in a team with other testers. (FR17.3, FR34.4)
+  function isLeftByTester(round, { column, part, builderId }) {
+    return column === 'dev' && part === 'ready' && builderId !== null && isSpecialist(findPerson(round, builderId), 'test');
   }
 
-  // Habits 3 and 4: waiting work in their specialty, then a card that the tester may not test, or else
+  // Habits 3 and 4: waiting work in their specialty, then a card that its tester may not test, or else
   // a card from the backlog, the most valuable first. A defect that nobody holds is waiting work for a
   // developer. The urgent card comes before all of these, also outside their specialty. (FR15.3, FR19.4, FR20.7)
   function chooseWorkToTake(round, personId) {
-    const { specialty } = findPerson(personId);
+    const person = findPerson(round, personId);
     const oldestFirst = [...round.cards].sort(byAge);
-    const isDefectToFix = (card) => specialty === 'dev' && hasFoundDefect(card) && card.ownerId === null;
-    const isWaiting = (card) => (card.part === 'ready' && nextColumn(card.column) === specialty) || isDefectToFix(card);
+    const isDefectToFix = (card) => isSpecialist(person, 'dev') && hasFoundDefect(card) && card.ownerId === null;
+    const isWaiting = (card) => (card.part === 'ready' && isSpecialist(person, nextColumn(card.column))) || isDefectToFix(card);
     const urgent = oldestFirst.filter((card) => card.isUrgent && (!hasFoundDefect(card) || isDefectToFix(card)));
     const inBacklog = oldestFirst.filter((card) => card.column === 'backlog').sort(byWorth);
-    for (const card of [...urgent, ...oldestFirst.filter(isWaiting), ...oldestFirst.filter(isLeftByTester), ...inBacklog]) {
+    const leftByTester = oldestFirst.filter((card) => isLeftByTester(round, card));
+    for (const card of [...urgent, ...oldestFirst.filter(isWaiting), ...leftByTester, ...inBacklog]) {
       const column = nextColumn(card.column);
       if (hasFoundDefect(card)) {
         if (whyNotWork(round, personId, card) === null) return workOnFirst(card);
@@ -997,10 +1091,10 @@
 
   // Habit 6: the urgent card, then a problem, then a defect, and then a card in their specialty before
   // any other. (FR15.4, FR20.8)
-  function chooseCardToHelp(personId, canDo) {
-    const { specialty } = findPerson(personId);
+  function chooseCardToHelp(round, personId, canDo) {
+    const person = findPerson(round, personId);
     return workOnFirst(canDo.find(({ isUrgent }) => isUrgent) || canDo.find(hasOpenProblem) || canDo.find(hasFoundDefect)
-      || canDo.find((card) => card.column === specialty) || canDo[0]);
+      || canDo.find((card) => isSpecialist(person, card.column)) || canDo[0]);
   }
 
   // A hop: someone with an unfinished card first takes more work, before any habit, or null if they
@@ -1050,7 +1144,7 @@
 
   // Everyone the player left alone, or whose automatic turn was only begun. (FR3.2, FR3.11)
   function peopleToPlayAutomatically(round) {
-    return TEAM.map((person) => person.id).filter((personId) => {
+    return round.team.map((person) => person.id).filter((personId) => {
       const { played, automatic } = round.personDays[personId];
       return !played || automatic;
     });
@@ -1192,20 +1286,25 @@
   // ---- The game ----
 
   // A new game waits on day 1 with an empty board. startDay(game.round) begins play. (FR1.4)
-  // The options are for tests only, and hold for all three rounds. (NFR18, NFR19, NFR28, NFR43)
-  function newGame(seed, { troubleIsOn = true, stressIsOn = true, plansChange = true, dayCount = ROUND_DAYS } = {}) {
+  // The team and the options hold for all three rounds. All options but the team are for tests only. (FR33.6,
+  // NFR18, NFR19, NFR28, NFR43)
+  function newGame(seed, options = {}) {
+    const {
+      team = createTeam(DEFAULT_SIZE), troubleIsOn = true, stressIsOn = true, plansChange = true, dayCount = ROUND_DAYS,
+    } = options;
     return {
       seed,
+      team,
       troubleIsOn,
       stressIsOn,
       plansChange,
       dayCount,
-      animals: drawAnimals(seed), // By person, for all three rounds. (FR24.2, FR24.3)
+      animals: drawAnimals(seed, team), // By person, for all three rounds. (FR24.2, FR24.3)
       roundIndex: 0,
       results: [],
       reviews: [],
       guesses: {}, // By roundIndex, for the rounds that had one. No rule of play reads them. (FR30.4, FR30.5)
-      round: createRound(ROUND_POLICIES[0], drawSetup(seed, { troubleIsOn, stressIsOn, plansChange, dayCount })),
+      round: createRound(ROUND_POLICIES[0], drawSetup(seed, { team, troubleIsOn, stressIsOn, plansChange, dayCount })),
     };
   }
 
@@ -1229,8 +1328,8 @@
   }
 
   // The same for every round of this game, and for a try with its cards.
-  function drawSetupOf({ seed, troubleIsOn, stressIsOn, plansChange, dayCount }) {
-    return drawSetup(seed, { troubleIsOn, stressIsOn, plansChange, dayCount });
+  function drawSetupOf({ seed, team, troubleIsOn, stressIsOn, plansChange, dayCount }) {
+    return drawSetup(seed, { team, troubleIsOn, stressIsOn, plansChange, dayCount });
   }
 
   // ---- The team's choices ----
@@ -1248,7 +1347,7 @@
   // Begins day 1 with what the team chose, or says what is missing: first a limit, and then a guess. (FR28.3, FR30.2)
   function startRound(game, { limits = null, guess = null } = {}) {
     const { round } = game;
-    const refusal = (needsLimits(game) && whyNotLimits(limits)) || (needsGuess(game) && whyNotGuess(guess));
+    const refusal = (needsLimits(game) && whyNotLimits(limits, round.numbers)) || (needsGuess(game) && whyNotGuess(guess));
     if (refusal) return refusal;
     if (needsLimits(game)) useLimits(round, limits);
     if (needsGuess(game)) game.guesses[game.roundIndex] = guess;
@@ -1256,10 +1355,9 @@
     return { ok: true };
   }
 
-  // Says which columns have no limit that the team may choose, in order, or null when all three have one. (FR28.1)
-  function whyNotLimits(limits) {
-    const [lowest, highest] = LIMIT_RANGE;
-    const isAllowed = (limit) => Number.isInteger(limit) && limit >= lowest && limit <= highest;
+  // Says which columns have no limit that the team may choose, in order, or null when all three have one. (FR28.1, FR34.5)
+  function whyNotLimits(limits, { highestLimit } = numbersFor(TEAM)) {
+    const isAllowed = (limit) => Number.isInteger(limit) && limit >= LOWEST_LIMIT && limit <= highestLimit;
     const columns = WORKING_COLUMNS.filter((column) => !isAllowed(limits && limits[column]));
     return columns.length ? refuse('limits-missing', { columns }) : null;
   }
@@ -1284,7 +1382,7 @@
   function changeLimits(round, limits) {
     if (isRoundOver(round)) return refuse('round-over');
     if (!canChangeLimits(round)) return refuse('limits-fixed');
-    const refusal = whyNotLimits(limits);
+    const refusal = whyNotLimits(limits, round.numbers);
     if (refusal) return refusal;
     if (areSameLimits(limits, round.policy.limits)) return refuse('same-limits');
     useLimits(round, limits);
@@ -1315,9 +1413,9 @@
     return playByItself(limits, drawSetupOf({ ...game, seed: (game.seed + newCards) % SEED_COUNT }));
   }
 
-  // The middle of 200 other games. It depends on nothing but the limits. (FR31.3)
-  function playTypicalGames(limits) {
-    return medianFigures(listNumbers(1, TYPICAL_GAME_COUNT).map((seed) => playByItself(limits, drawSetup(seed))));
+  // The middle of 200 other games. It depends on nothing but the limits and the roles in the team. (FR31.3, FR34.8)
+  function playTypicalGames(limits, team = createTeam(DEFAULT_SIZE)) {
+    return medianFigures(listNumbers(1, TYPICAL_GAME_COUNT).map((seed) => playByItself(limits, drawSetup(seed, { team }))));
   }
 
   // Each figure by itself. A round without a finished card has no cycle time, and is left out there. (FR31.3)
@@ -1338,13 +1436,21 @@
     COLUMNS,
     WORKING_COLUMNS,
     TEAM,
+    TEAM_SIZES,
+    READY_MADE_NAMES,
+    LONGEST_NAME,
     ANIMAL_NAMES,
     NUMBERS,
     URGENT_CARD_ID,
     ROUND_POLICIES,
-    LIMIT_RANGE,
+    LOWEST_LIMIT,
     GUESSES,
     TYPICAL_GAME_COUNT,
+    tidyName,
+    createTeam,
+    whyNotTeam,
+    correctNames,
+    numbersFor,
     drawSetup,
     createRound,
     startDay,
