@@ -409,6 +409,7 @@
         createOption('', empty), ...numbers.map((number) => createOption(String(number), String(number))),
       ]);
       list.id = `${placeId}-${id}`;
+      list.value = ''; // Otherwise a browser skips "Choose", and picks 1. (FR28.1)
       const label = createElement('label', { text: name });
       label.htmlFor = list.id;
       lists[id] = list;
