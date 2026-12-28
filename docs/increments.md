@@ -301,15 +301,66 @@ In:
 Out: predicting a number, typing a reason, replaying a round by hand, limits in
 Rounds 1 and 2, other team sizes, and saving results.
 
+## Increment 8: a team of any size
+
+**Question: can a facilitator set up and lead a game for a team of any size?**
+
+Agreed with the owner on 2026-12-27. Everyone still shares one computer. The
+numbers come from a trial of teams of 2 to 12, with 60 to 200 automatic games for
+each size. Good limits delivered the most value at every size.
+
+In:
+- **Setting up the team**
+  - The facilitator picks how many people play, from 2 to 12. The game shares out the
+    roles in a sensible mix, such as 3 analysts, 6 developers and 3 testers for 12.
+  - Everyone's name can be typed in, or left as a ready-made one. A facilitator who
+    plays along is one of the names. (owner, 2026-12-27)
+  - The deck grows with the team: 6 cards per person, as a team of 4 has now.
+- **Holding back the results**
+  - After each round, the screen first asks the group what they think happened. The
+    facilitator reveals the figures with a click. (owner, 2026-12-27)
+- **A discussion timer**
+  - A countdown that the facilitator starts during a review, for example 5 minutes.
+    (owner, 2026-12-27)
+
+- **Stacks of cards**, from 5 people on. Added after seeing the build. (owner, 2026-12-27)
+  - The backlog is stacked by coins, and by batch in Round 1. Waiting cards are stacked
+    by batch in Round 1, and Done is one stack. A click opens a stack.
+- **Only the key figures at first.** Added after seeing the build. (owner, 2026-12-27)
+  - Value delivered, average cycle time, percent busy, and started but not finished.
+    Everything else is under "More details", so that nobody is overwhelmed.
+
+Out: joining from different computers, a new way of taking turns, choosing each
+person's role, a game of two rounds, and playing the manager in Round 1.
+
+## Increment 9: join from different computers
+
+**Question: can a whole class play at the same time, each on their own computer?**
+
+Not a commitment yet. The owner always pictured people playing at the same time, not
+one after another. (owner, 2026-12-27)
+
+To decide before anything is built:
+- Where the online service runs, and what it costs
+- Who gets a card when two people take it at once, and when a day ends
+- Who can join, and what happens to people's names
+- Whether the game still opens without a network for someone playing alone
+
+Notes from the owner (2026-12-27):
+- **A time limit for each move.** When it runs out, the computer finishes that
+  person's moves for the day.
+- **Tell the facilitator when someone is inactive.** They may have had to step away,
+  or they may not be taking part, and the facilitator will want to know either way.
+
 ## Likely next
 
 | # | Increment | Question it answers |
 |---|---|---|
-| 8 | 2 to 12 people, facilitator controls | Can a facilitator run it for a real class size? |
-| 9 | Practice round, follow one card | Can someone new understand it without help? |
-| 10 | Trial with a real group on one shared screen | Does it teach, and is multiplayer worth building? |
+| 9 | Join from different computers (see above) | Can a whole class play at the same time? |
+| 10 | Practice round, follow one card | Can someone new understand it without help? |
+| 11 | Trial with a real group | Does it teach? |
 
-Without a place yet: sick days, a Code Review column, due dates and the RPG theme.
+Without a place yet: stacks that turn into messy stacks as they grow (owner, 2026-12-27; it might get too chaotic), showing the results or playing a small chime when the discussion timer is up (owner, 2026-12-28), screens narrower than 940 pixels, a game of two rounds, playing the manager in Round 1, sick days, a Code Review column, due dates and the RPG theme.
 
 ## How AI-DLC is used
 

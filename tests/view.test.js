@@ -66,13 +66,13 @@ test('FR4.5 FR28.2 round 3 has a hint for choosing its limits, and the hint is t
   assert.deepEqual(hints.slice(0, 2), [null, null]);
   const [analysts, developers, testers] = hints[2].match(/\d+(?= (?:analyst|developer|tester)s?\b)/g).map(Number);
   assert.deepEqual([analysts, developers, testers], engine.WORKING_COLUMNS.map((column) => (
-    engine.TEAM.filter(({ specialty }) => specialty === column).length
+    engine.TEAM.filter(({ specialties }) => specialties.includes(column)).length
   )));
   assert.match(hints[2], /Many teams start with 1 or 2 cards per specialist\.$/);
 });
 
 test('FR7.1 every figure on the end screen is explained with the coffee shop', () => {
-  const { rows } = view.describeResults([]);
+  const { rows } = view.describeResults([], engine.newGame(1).round);
   assert.equal(rows.length, 11);
   for (const { label, explanation } of rows) assert.match(explanation, /^In a coffee shop: /, label);
   assert.equal(new Set(rows.map(({ explanation }) => explanation)).size, 11);
@@ -275,7 +275,7 @@ test('FR2.3 FR2.4 every other refused move has a message that names the card or 
 
 test('FR3.8 FR3.5 an allowed move says what happened and what it cost', () => {
   const round = makeRound(PULL, 3);
-  const take = (cardId) => view.describeTake('amir', cardId, 'analysis', engine.takeCard(round, 'amir', cardId, 'analysis'));
+  const take = (cardId) => view.describeTake(round, 'amir', cardId, 'analysis', engine.takeCard(round, 'amir', cardId, 'analysis'));
   assert.equal(take(1), 'Amir took Card 1 into Analysis.');
   assert.equal(take(2), 'Amir took Card 2 into Analysis. Switching between cards cost 1 point.');
   const work = (personId, cardId) => view.describeWork(round, personId, cardId, engine.workOn(round, personId, cardId));
@@ -322,7 +322,7 @@ test('FR7.1 FR7.2 FR22.5 FR22.6 FR22.7 FR25.8 FR27.2 the end screen compares the
       averageBlocked: 0, averageDefectCost: 1, defectsFound: 1, defectsFixed: 0,
       value: 0, urgentDays: null, wastedPoints: 0, wastedCards: 0, stressedDays: 0,
       stressDefectsMade: 0, stressDefectsFound: 0 },
-  ]);
+  ], engine.newGame(1).round);
   assert.deepEqual(rounds, ['Round 1: Push in batches', 'Round 2: Pull', 'Round 3: Pull with WIP limits']);
   assert.deepEqual(rows.map(({ label, values }) => [label, ...values]), [
     ['Value delivered', '7.3 coins', '1 coin', '0 coins'],
@@ -344,11 +344,7 @@ test('FR1.2 the end of a day and of a round are announced', () => {
   engine.startDay(game.round);
   assert.match(view.describeDay(game), /^Day 1 begins\./);
   while (!engine.isRoundOver(game.round)) engine.endDayOfGame(game);
-  const { delivered, unfinished } = game.results[0];
-  assert.equal(
-    view.describeDay(game),
-    `Round 1 is over: ${delivered} ${delivered === 1 ? 'card' : 'cards'} done, ${unfinished} started but not finished.`,
-  );
+  assert.equal(view.describeDay(game), 'Round 1 is over.'); // The rest comes after the discussion. (FR35.5)
 });
 
 test('FR3.9 ending the day warns about points that people already played could still use', () => {
@@ -386,9 +382,9 @@ test('FR3.11 the simulation goes from off to fast in four speeds, each quicker t
 });
 
 test('FR3.12 the simulation shows whose turn it is, and the work taken off a card', () => {
-  assert.equal(view.describePersonName('amir', { isActing: true }), 'Amir\'s turn');
-  assert.equal(view.describePersonName('amir', { isPlaying: true }), 'Playing as Amir');
-  assert.equal(view.describePersonName('amir', {}), 'Amir');
+  assert.equal(view.describePersonName(engine.newGame(1).round, 'amir', { isActing: true }), 'Amir\'s turn');
+  assert.equal(view.describePersonName(engine.newGame(1).round, 'amir', { isPlaying: true }), 'Playing as Amir');
+  assert.equal(view.describePersonName(engine.newGame(1).round, 'amir', {}), 'Amir');
   assert.equal(view.describeHit({ type: 'work', result: { workDone: 2.5, finished: false } }), '\u22122.5');
   assert.equal(view.describeHit({ type: 'work', result: { workDone: 3, finished: true } }), '\u22123 \u2713');
   assert.equal(view.describeHit({ type: 'take', result: {} }), null);
@@ -409,7 +405,7 @@ function describePile(...cards) {
     day: 8,
     column: 'dev',
     cards: cards.map(([cardId, reason, waitsFor = []]) => ({ cardId, column: 'dev', reason, waitsFor })),
-  });
+  }, engine.newGame(1).round);
 }
 
 test('FR10.1 FR10.2 a pile-up with two reasons counts each, and every card says its own', () => {
@@ -444,7 +440,7 @@ test('FR10.1 FR10.2 every kind of reason has a short label, on the card and in t
 });
 
 test('FR10.3 when nothing waited, the screen says so in words', () => {
-  assert.deepEqual(view.describePileUp(null), {
+  assert.deepEqual(view.describePileUp(null, engine.newGame(1).round), {
     summary: 'No card was waiting at the end of any day.', details: null, cards: [],
   });
 });
@@ -551,7 +547,7 @@ const REVIEW = {
 };
 
 test('FR11.1 the chart stacks Done, Being worked on and Waiting, each as high as its count', () => {
-  const { bands } = view.describeChart(REVIEW, 0);
+  const { bands } = view.describeChart(REVIEW, 0, engine.newGame(1).round);
   assert.deepEqual(bands.map(({ id, from, to }) => [id, from, to]), [
     ['done', [0, 0, 0], [0, 2, 5]],
     ['doing', [0, 2, 5], [4, 5, 5]],
@@ -560,14 +556,15 @@ test('FR11.1 the chart stacks Done, Being worked on and Waiting, each as high as
 });
 
 test('FR11.2 the day of the worst pile-up is marked, and there is no mark without a pile-up', () => {
-  assert.deepEqual(view.describeChart(REVIEW, 0).mark, { day: 2, text: 'Worst pile-up: day 2', align: 'start' });
-  assert.equal(view.describeChart({ ...REVIEW, worstPileUp: null }, 0).mark, null);
-  const alignOn = (day) => view.describeChart({ ...REVIEW, worstPileUp: { ...REVIEW.worstPileUp, day } }, 0).mark.align;
+  assert.deepEqual(view.describeChart(REVIEW, 0, engine.newGame(1).round).mark, { day: 2, text: 'Worst pile-up: day 2', align: 'start' });
+  assert.equal(view.describeChart({ ...REVIEW, worstPileUp: null }, 0, engine.newGame(1).round).mark, null);
+  const alignOn = (day) => view.describeChart({ ...REVIEW, worstPileUp: { ...REVIEW.worstPileUp, day } }, 0, engine.newGame(1).round).mark.align;
   assert.deepEqual([1, 3, 4, 7, 8, 10].map(alignOn), ['start', 'start', 'middle', 'middle', 'end', 'end']);
 });
 
 test('FR11.3 FR22.12 every chart has the same scale: 10 days, and all 25 cards, with a line at every 5', () => {
-  const charts = finishedGame().reviews.map(view.describeChart);
+  const game = finishedGame();
+  const charts = game.reviews.map((review, index) => view.describeChart(review, index, game.round));
   assert.equal(charts.length, 3);
   for (const { dayCount, cardCount, gridLines } of charts) {
     assert.deepEqual([dayCount, cardCount, gridLines], [10, 25, [0, 5, 10, 15, 20, 25]]);
@@ -575,7 +572,7 @@ test('FR11.3 FR22.12 every chart has the same scale: 10 days, and all 25 cards, 
 });
 
 test('FR11.5 every band has its name and place in words, and the counts of each day are text', () => {
-  const { bands, days, numbers } = view.describeChart(REVIEW, 1);
+  const { bands, days, numbers } = view.describeChart(REVIEW, 1, engine.newGame(1).round);
   assert.deepEqual(bands.map(({ name }) => name), ['Done (bottom)', 'Being worked on (middle)', 'Waiting (top)']);
   assert.equal(days[1], 'Day 2: 6 waiting, 3 being worked on, 2 done');
   assert.deepEqual(numbers, {
@@ -621,12 +618,23 @@ test('FR9.1 each review names its round, and its button says where it leads', ()
 
 test('FR9.2 a review shows the same figures and explanations as the results screen, up to its own round', () => {
   const { game, reviews } = playWithReviews();
-  const final = view.describeComparison(game).figures;
-  assert.equal(final.rows.length, 11);
-  reviews.forEach(({ figures }, index) => {
-    assert.deepEqual(figures.rounds, final.rounds.slice(0, index + 1));
-    assert.deepEqual(figures.rows, final.rows.map((row) => ({ ...row, values: row.values.slice(0, index + 1) })));
-  });
+  const final = view.describeComparison(game);
+  for (const part of ['figures', 'moreFigures']) {
+    reviews.forEach((review, index) => {
+      assert.deepEqual(review[part].rounds, final[part].rounds.slice(0, index + 1));
+      assert.deepEqual(review[part].rows, final[part].rows.map((row) => ({ ...row, values: row.values.slice(0, index + 1) })));
+    });
+  }
+});
+
+test('FR38.1 FR38.2 four figures come first, the other seven are apart, and none is dropped', () => {
+  const { game, reviews } = playWithReviews();
+  for (const { figures, moreFigures } of [...reviews, view.describeComparison(game)]) {
+    assert.deepEqual(figures.rows.map(({ label }) => label), ['Value delivered', 'Average cycle time', 'Percent busy', 'Started but not finished']);
+    assert.equal(moreFigures.rows.length, 7);
+    const all = view.describeResults(game.results.slice(0, figures.rounds.length), game.round).rows;
+    assert.deepEqual([...figures.rows, ...moreFigures.rows].map(({ label }) => label).sort(), all.map(({ label }) => label).sort());
+  }
 });
 
 test('FR9.3 FR10.4 each review shows its own pile-up and chart, and the results screen shows all three', () => {
@@ -635,8 +643,8 @@ test('FR9.3 FR10.4 each review shows its own pile-up and chart, and the results 
   assert.deepEqual(rounds.map(({ name }) => name), ['Round 1: Push in batches', 'Round 2: Pull', 'Round 3: Pull with WIP limits']);
   reviews.forEach(({ pileUp, chart }, index) => {
     const review = game.reviews[index];
-    assert.deepEqual(pileUp, view.describePileUp(review.worstPileUp));
-    assert.deepEqual(chart, view.describeChart(review, index));
+    assert.deepEqual(pileUp, view.describePileUp(review.worstPileUp, game.round));
+    assert.deepEqual(chart, view.describeChart(review, index, game.round));
     assert.deepEqual([rounds[index].pileUp, rounds[index].chart], [pileUp, chart]);
   });
   assert.equal(new Set(rounds.map(({ pileUp }) => JSON.stringify(pileUp))).size, 3);
@@ -668,6 +676,19 @@ test('FR9.4 FR22.10 FR25.9 the questions for the group are the ones in docs/incr
   assert.equal(laterIncrements.length, 3);
   assert.deepEqual(agreed.map((questions) => questions.length), [3, 3, 3]);
   assert.deepEqual(playWithReviews().reviews.map(({ questions }) => questions), agreed);
+});
+
+test('FR38.2 each review says which figures for its questions are under "More details"', () => {
+  const { reviews } = playWithReviews();
+  assert.deepEqual(reviews.map(({ questionsNote }) => questionsNote), [
+    'Under "More details": Work wasted on unwanted cards.',
+    'Under "More details": Average time blocked.',
+    'Under "More details": Urgent request cycle time and Stressed days.',
+  ]);
+  for (const { questionsNote, moreFigures } of reviews) {
+    const named = questionsNote.replace('Under "More details": ', '').replace(/\.$/, '').split(' and ');
+    for (const label of named) assert.ok(moreFigures.rows.some((row) => row.label === label), label);
+  }
 });
 
 test('FR25.9 the Round 3 review only says "less stressed" when that round had the fewest stressed days and the most value', () => {
@@ -910,7 +931,7 @@ test('FR14.4 FR14.6 FR17.2 the refusals name the cards and the person', () => {
 });
 
 test('FR18.6 no defect found in a round that tested less than half of the cards is said to be no good news', () => {
-  const describe = (cardsTested) => view.describeResults([{ defectsFound: 0, averageDefectCost: null, cardsTested }]).rows.at(-1).values;
+  const describe = (cardsTested) => view.describeResults([{ defectsFound: 0, averageDefectCost: null, cardsTested }], engine.newGame(1).round).rows.at(-1).values;
   assert.deepEqual([describe(0), describe(11), describe(12)], [
     ['None found yet: few cards tested'], ['None found yet: few cards tested'], ['None found'],
   ]);
@@ -918,11 +939,11 @@ test('FR18.6 no defect found in a round that tested less than half of the cards 
 
 test('FR17.5 taking a card with the last point says that it goes back unless a teammate works on it', () => {
   assert.equal(
-    view.describeTake('sam', 7, 'dev', { switchingCost: 1, mayGoBack: true }),
+    view.describeTake(engine.newGame(1).round, 'sam', 7, 'dev', { switchingCost: 1, mayGoBack: true }),
     'Sam took Card 7 into Dev. Switching between cards cost 1 point. '
       + 'Sam has no points left, so it goes back at the end of the day unless a teammate works on it.',
   );
-  assert.equal(view.describeTake('sam', 7, 'dev', { switchingCost: 0, mayGoBack: false }), 'Sam took Card 7 into Dev.');
+  assert.equal(view.describeTake(engine.newGame(1).round, 'sam', 7, 'dev', { switchingCost: 0, mayGoBack: false }), 'Sam took Card 7 into Dev.');
 });
 
 test('FR17.5 the new day says which cards went back or changed hands, and why', () => {
@@ -938,7 +959,7 @@ test('FR17.5 the new day says which cards went back or changed hands, and why', 
   round.day = engine.ROUND_DAYS + 1;
   assert.equal(
     view.describeDay({ roundIndex: 0, round, results: [{ delivered: 1, unfinished: 2 }] }, [{ cardId: 1, takerId: 'sam', helperId: null }]),
-    'Round 1 is over: 1 card done, 2 started but not finished. Nobody worked on Card 1, so it went back to Analysis.',
+    'Round 1 is over.', // Also when a card was left untouched. (FR35.5)
   );
 });
 
@@ -975,7 +996,7 @@ test('FR18.3 after a refusal, clearing and fixing are listed, and every card nam
 });
 
 test('FR18.4 FR18.6 the two new figures are explained, also that only tested cards show their defects', () => {
-  const [blocked, defects] = view.describeResults([]).rows.slice(-2);
+  const [blocked, defects] = view.describeResults([], engine.newGame(1).round).rows.slice(-2);
   assert.deepEqual(blocked, {
     label: 'Average time blocked',
     hint: 'Days a stuck card waited. Shorter is better',
@@ -998,7 +1019,7 @@ test('FR18.7 a pile-up says which card is needed, and its summary counts those c
     cards: [[9, 'needs', [5]], [10, 'needs', [6]], [11, 'pull', []]].map(([cardId, reason, waitsFor]) => (
       { cardId, column: 'analysis', reason, waitsFor }
     )),
-  });
+  }, engine.newGame(1).round);
   assert.equal(summary, '3 cards stuck before Dev');
   assert.equal(details, 'Day 6 \u00b7 2 needs a card \u00b7 1 nobody pulled');
   assert.deepEqual(cards.map(({ reason }) => reason), ['Needs card 5', 'Needs card 6', 'Nobody pulled']);
@@ -1187,7 +1208,7 @@ test('FR22.2 in a sentence it is "the urgent card", with a capital only where th
   engine.startDay(round);
   assert.equal(describeRefusedWork(round, 'sam', URGENT).text, 'The urgent card is waiting. Drag it to Analysis to take it.');
   const taken = engine.takeCard(round, 'amir', URGENT, 'analysis');
-  assert.equal(view.describeTake('amir', URGENT, 'analysis', taken), 'Amir took the urgent card into Analysis.');
+  assert.equal(view.describeTake(round, 'amir', URGENT, 'analysis', taken), 'Amir took the urgent card into Analysis.');
   assert.equal(work(round, 'amir', URGENT), 'Amir spent 2 points on the urgent card. It is ready: drag it to Dev to go on.');
   Object.assign(place(round, URGENT, 'dev', 'ready'), { builderId: 'sam' });
   assert.equal(
@@ -1198,7 +1219,7 @@ test('FR22.2 in a sentence it is "the urgent card", with a capital only where th
     describeNewDay(round, [{ cardId: URGENT, takerId: 'sam', helperId: 'tess' }]).match(/yesterday\. (.+?\.) An/)[1],
     'Sam did no work on the urgent card, so Tess took it over.',
   );
-  const pileUp = view.describePileUp({ day: 5, column: 'dev', cards: [{ cardId: URGENT, reason: 'free', waitsFor: [] }] });
+  const pileUp = view.describePileUp({ day: 5, column: 'dev', cards: [{ cardId: URGENT, reason: 'free', waitsFor: [] }] }, round);
   assert.deepEqual(pileUp.cards, [{ title: 'Urgent card', reason: 'Nobody free' }]);
 });
 
@@ -1298,7 +1319,7 @@ test('FR22.11 before each round the game says that plans can change and who deal
 });
 
 test('FR22.5 the three new figures have their own hint and coffee shop example', () => {
-  const { rows } = view.describeResults([]);
+  const { rows } = view.describeResults([], engine.newGame(1).round);
   assert.deepEqual(rows.filter((_, index) => [0, 2, 8].includes(index)).map(({ label, hint, explanation }) => [label, hint, explanation]), [
     ['Value delivered', 'A card earns more when it is done sooner. More is better',
       'In a coffee shop: what customers pay. A coffee that comes late is worth less to them.'],
@@ -1338,6 +1359,6 @@ test('FR22.13 the urgent card drops two big coins a day, and an unwanted card al
 });
 
 test('FR7.1 the example of unfinished work says that nobody paid for it', () => {
-  const { explanation } = view.describeResults([]).rows.find(({ label }) => label === 'Started but not finished');
+  const { explanation } = view.describeResults([], engine.newGame(1).round).rows.find(({ label }) => label === 'Started but not finished');
   assert.equal(explanation, 'In a coffee shop: half-made drinks that nobody has paid you for. The beans and the work are gone, and the till is empty.');
 });

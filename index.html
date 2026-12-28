@@ -15,12 +15,31 @@
     <p id="day-loss" class="day-loss" data-testid="day-loss" hidden></p>
     <!-- Only while a round with limits is being played. (FR29.1) -->
     <button type="button" id="change-limits" class="button" data-testid="change-limits" hidden></button>
-    <button type="button" id="new-game" class="button" data-testid="new-game">New game</button>
+    <button type="button" id="new-game" class="button" data-testid="new-game" hidden>New game</button>
   </header>
 
   <main>
+    <!-- Shown first, and again for every new game. The numbers and the boxes are made in page.js. (FR33) -->
+    <section id="setup-screen" class="panel panel-setup" data-testid="setup-screen">
+      <h2 id="setup-title" tabindex="-1">Who is playing?</h2>
+      <p>Pick the number of people and give them names. The game picks the roles.</p>
+      <p class="setup-size">
+        <label for="team-size">Number of people</label>
+        <select id="team-size" class="list" data-testid="team-size"></select>
+      </p>
+      <div id="team-names" class="team-names" role="group" aria-labelledby="setup-title" data-testid="team-names"></div>
+      <!-- Two people with the same name. (FR33.4) -->
+      <p id="setup-message" class="missing" aria-live="polite" data-testid="setup-message"></p>
+      <!-- Only while there is a game to go back to. (FR33.7) -->
+      <p id="setup-note" class="setup-note" data-testid="setup-note" hidden></p>
+      <div class="setup-buttons">
+        <button type="button" id="back-to-game" class="button button-main" data-testid="back-to-game" hidden>Back to the game</button>
+        <button type="button" id="start-game" class="button button-main" data-testid="start-game"></button>
+      </div>
+    </section>
+
     <!-- Shown before each round. (FR1.5) -->
-    <section id="intro-screen" class="panel" data-testid="intro-screen">
+    <section id="intro-screen" class="panel" data-testid="intro-screen" hidden>
       <h2 id="intro-title" tabindex="-1"></h2>
       <p id="intro-text" class="intro-text" data-testid="intro-text"></p>
       <h3>How to play</h3>
@@ -83,37 +102,54 @@
       <div id="board" class="board" data-testid="board"></div>
     </section>
 
-    <!-- Shown after each round. (FR9.1) -->
+    <!-- Shown after each round. The group first says what it thinks, and only then sees the results. (FR9.1, FR35) -->
     <section id="review-screen" class="panel panel-wide" data-testid="review-screen" hidden>
       <h2 id="review-title" tabindex="-1" data-testid="review-title"></h2>
+      <!-- For the discussion. It stays in view, and never does anything by itself. (FR36) -->
+      <div id="review-timer" class="timer" role="group" aria-label="Timer" data-testid="review-timer">
+        <label for="timer-minutes">Discussion time</label>
+        <select id="timer-minutes" class="list" data-testid="timer-minutes"></select>
+        <span id="timer-time" class="timer-time" data-testid="timer-time"></span>
+        <button type="button" id="timer-main" class="button" data-testid="timer-main"></button>
+        <button type="button" id="timer-reset" class="button" data-testid="timer-reset" hidden>Reset</button>
+      </div>
+      <p id="review-question" class="review-question" data-testid="review-question"></p>
       <p id="review-guess" class="review-fact" data-testid="review-guess" hidden></p>
       <p id="review-limits" class="review-fact" data-testid="review-limits" hidden></p>
-      <table class="results" data-testid="review-table">
-        <thead><tr id="review-head"></tr></thead>
-        <tbody id="review-body"></tbody>
-      </table>
-      <div class="review-pair">
-        <div>
-          <h3 class="section-title">The worst pile-up</h3>
-          <div id="review-pile-up" data-testid="review-pile-up"></div>
-        </div>
-        <div>
+      <button type="button" id="show-results" class="button button-main" data-testid="show-results"></button>
+      <!-- Empty until the button above is pressed. (FR35.2, FR35.3) -->
+      <div id="review-results" data-testid="review-results" hidden>
+        <h3 id="review-results-title" class="section-title results-title" tabindex="-1" data-testid="review-results-title"></h3>
+        <table class="results" data-testid="review-table">
+          <thead><tr id="review-head"></tr></thead>
+          <tbody id="review-body"></tbody>
+        </table>
+        <h3 class="section-title">The worst pile-up</h3>
+        <div id="review-pile-up" class="review-pile-up" data-testid="review-pile-up"></div>
+        <!-- Closed every time, so that the key figures get the attention. (FR38.2) -->
+        <details id="review-more" class="more" data-testid="review-more">
+          <summary data-testid="review-more-title">More details</summary>
+          <table class="results" data-testid="review-more-table">
+            <thead><tr id="review-more-head"></tr></thead>
+            <tbody id="review-more-body"></tbody>
+          </table>
           <h3 class="section-title">Where the cards were, day by day</h3>
           <ul id="review-legend" class="legend" data-testid="review-legend"></ul>
-          <div id="review-chart" data-testid="review-chart"></div>
+          <div id="review-chart" class="review-chart" data-testid="review-chart"></div>
+        </details>
+        <div class="review-buttons">
+          <button type="button" id="toggle-questions" class="button" aria-expanded="false" aria-controls="questions" data-testid="toggle-questions"></button>
+          <button type="button" id="leave-review" class="button button-main" data-testid="leave-review"></button>
         </div>
-      </div>
-      <div class="review-buttons">
-        <button type="button" id="toggle-questions" class="button" aria-expanded="false" aria-controls="questions" data-testid="toggle-questions"></button>
-        <button type="button" id="leave-review" class="button button-main" data-testid="leave-review"></button>
-      </div>
-      <!-- For the group to discuss, below the buttons so that nothing above moves. (FR9.4) -->
-      <div id="questions" class="questions" data-testid="questions" hidden>
-        <ul id="questions-list"></ul>
+        <!-- For the group to discuss, below the buttons so that nothing above moves. (FR9.4) -->
+        <div id="questions" class="questions" data-testid="questions" hidden>
+          <ul id="questions-list"></ul>
+          <p id="questions-note" class="questions-note" data-testid="questions-note"></p>
+        </div>
       </div>
     </section>
 
-    <!-- What changed and why, and the three rounds side by side. (FR7.1, FR12.4) -->
+    <!-- What changed and why, and the three rounds side by side. (FR7.1, FR12.4, FR38) -->
     <section id="results-screen" class="panel panel-wide" data-testid="results-screen" hidden>
       <h2 id="results-title" tabindex="-1">How the three rounds compare</h2>
       <p id="results-headline" class="headline" data-testid="results-headline"></p>
@@ -138,11 +174,19 @@
         <tbody id="tries-body"></tbody>
       </table>
       <p id="try-result" class="visually-hidden" aria-live="polite" data-testid="try-result"></p>
-      <h3 class="section-title">The worst pile-up in each round</h3>
-      <div id="results-pile-ups" class="round-columns" data-testid="results-pile-ups"></div>
-      <h3 class="section-title">Where the cards were, day by day</h3>
-      <ul id="results-legend" class="legend" data-testid="results-legend"></ul>
-      <div id="results-charts" class="round-columns" data-testid="results-charts"></div>
+      <!-- Closed every time, so that the key figures get the attention. (FR38.2) -->
+      <details id="results-more" class="more" data-testid="results-more">
+        <summary data-testid="results-more-title">More details</summary>
+        <table class="results" data-testid="results-more-table">
+          <thead><tr id="results-more-head"></tr></thead>
+          <tbody id="results-more-body"></tbody>
+        </table>
+        <h3 class="section-title">The worst pile-up in each round</h3>
+        <div id="results-pile-ups" class="round-columns" data-testid="results-pile-ups"></div>
+        <h3 class="section-title">Where the cards were, day by day</h3>
+        <ul id="results-legend" class="legend" data-testid="results-legend"></ul>
+        <div id="results-charts" class="round-columns" data-testid="results-charts"></div>
+      </details>
       <button type="button" id="play-again" class="button button-main" data-testid="play-again">Play a new game</button>
     </section>
   </main>
@@ -173,10 +217,14 @@
   <!-- Coins that fall off the cards, above everything else. (FR22.13) -->
   <div id="falling-coins" class="falling-coins" aria-hidden="true"></div>
 
+  <!-- What the timer has to say, also while another screen is open. (FR36.5) -->
+  <p id="timer-news" class="visually-hidden" aria-live="polite" data-testid="timer-news"></p>
+
   <noscript><p class="panel">This game needs JavaScript to run.</p></noscript>
 
   <script src="js/engine.js"></script>
   <script src="js/view.js"></script>
+  <script src="js/timer.js"></script>
   <script src="js/faces.js"></script>
   <script src="js/page.js"></script>
 </body>

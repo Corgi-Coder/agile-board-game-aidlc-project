@@ -9,6 +9,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const engine = require('../js/engine.js');
 const faces = require('../js/faces.js');
+const timers = require('../js/timer.js');
 const view = require('../js/view.js');
 
 const PAGE_SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'js', 'page.js'), 'utf8');
@@ -49,6 +50,8 @@ class StandInElement {
     return inside.filter(({ classList }) => classList.contains(selector.slice(1)));
   }
 
+  querySelector(selector) { return this.querySelectorAll(selector)[0]; }
+
   setAttribute(name, value) {
     this.attributes[name] = value;
     if (name === 'class') this.className = value; // How a drawing gets its class.
@@ -56,7 +59,10 @@ class StandInElement {
 
   addEventListener(type, listener) { this.listeners[type] = listener; }
 
-  getBoundingClientRect() { return { left: 0, top: 0 }; }
+  getBoundingClientRect() { return this.place || { left: 0, top: 0 }; }
+
+  // Coins fall, and are never taken away here.
+  animate() { return {}; }
 
   focus() { StandInElement.focused = this; }
 
@@ -69,14 +75,16 @@ class StandInElement {
   }
 }
 
-// Opens the page with a game that is the same every time. Only one timer can be waiting.
-function openPage() {
+// Opens the page on the setup screen. Every game it starts is the same. Only one timer of the simulation can be
+// waiting. The timer for the discussion has a clock that the test moves.
+function openSetup({ wantsLessMotion = true } = {}) {
   const elements = {};
   const byId = (id) => {
     elements[id] = elements[id] || new StandInElement();
     return elements[id];
   };
   let timer = null;
+  const clock = { now: 1700000000000, everySoOften: null };
   StandInElement.focused = new StandInElement();
   const document = {
     get activeElement() { return StandInElement.focused; },
@@ -84,11 +92,21 @@ function openPage() {
     createElement: (tag) => new StandInElement(tag),
     createElementNS: (namespace, tag) => new StandInElement(tag),
     querySelector: () => new StandInElement(),
-    querySelectorAll: () => byId('board').querySelectorAll('[data-testid]'),
+    querySelectorAll: () => ['people', 'board'].flatMap((id) => byId(id).querySelectorAll('[data-testid]')),
   };
   vm.runInNewContext(PAGE_SCRIPT, {
     document,
-    window: { BoardGameEngine: engine, BoardGameView: view, BoardGameFaces: faces, matchMedia: () => ({ matches: true }), scrollTo() {} },
+    window: {
+      BoardGameEngine: engine, BoardGameView: view, BoardGameFaces: faces, BoardGameTimer: timers,
+      matchMedia: () => ({ matches: wantsLessMotion }), scrollTo() {}, innerHeight: 720,
+    },
+    Date: { now: () => clock.now },
+    setInterval: (run) => {
+      assert.equal(clock.everySoOften, null); // Never two at once.
+      clock.everySoOften = run;
+      return run;
+    },
+    clearInterval: (cleared) => { if (cleared === clock.everySoOften) clock.everySoOften = null; },
     Math: Object.assign(Object.create(Math), { random: () => 0.5 }),
     setTimeout: (run, milliseconds) => {
       timer = { run, milliseconds };
@@ -100,6 +118,11 @@ function openPage() {
     byId,
     act: (id, type = 'click') => byId(id).listeners[type]({ detail: 1 }),
     timer: () => timer,
+    isClockUsed: () => clock.everySoOften !== null,
+    passTime: (seconds) => {
+      clock.now += 1000 * seconds;
+      if (clock.everySoOften) clock.everySoOften();
+    },
     tick: () => {
       const { run } = timer;
       timer = null;
@@ -109,6 +132,13 @@ function openPage() {
     message: () => byId('message-text').textContent,
     cards: () => byId('board').querySelectorAll('.card'),
   };
+}
+
+// The same with a game of four people that has begun, as a player must do first. (FR33.6)
+function openPage(options) {
+  const page = openSetup(options);
+  page.act('start-game');
+  return page;
 }
 
 const FAST = view.SIMULATION_SPEEDS.length - 1;
@@ -128,6 +158,17 @@ function chooseLimits(page, containerId, limits) {
 const chosenIn = (page, containerId) => Object.values(listsIn(page, containerId)).map(({ value }) => value);
 
 const guessesOf = (page) => engine.GUESSES.map((guess) => page.byId(`guess-${guess}`));
+
+const stacksOn = (page) => page.byId('board').querySelectorAll('.stack');
+
+// Opens every stack, so that all cards are on the page. (FR37.5)
+function openAllStacks(page) {
+  for (;;) {
+    const closed = stacksOn(page).find(({ classList }) => !classList.contains('stack-open'));
+    if (!closed) return;
+    closed.listeners.click();
+  }
+}
 
 // Fills in what the introduction asks for, as a player must, and starts. (FR28.3, FR30.2)
 function startRound(page, limits = { analysis: 2, dev: 3, test: 2 }) {
@@ -262,6 +303,7 @@ test('FR22.5 NFR31 in the table a figure never breaks inside its brackets', () =
   page.act('start-round');
   while (!page.byId('end-day').hidden) page.act('end-day');
   page.act('leave-board');
+  page.act('show-results');
   const text = page.byId('review-body').textContent;
   assert.match(text, / days? \(\d+\u00a0cards?\)/);
   assert.doesNotMatch(text, /\([^)]* [^)]*\)/); // An ordinary space would let the line break there.
@@ -311,6 +353,7 @@ function findLargeFaces(page) {
 function goToNextRound(page) {
   while (!page.byId('end-day').hidden) page.act('end-day');
   page.act('leave-board');
+  page.act('show-results');
   page.act('leave-review');
   startRound(page);
 }
@@ -446,6 +489,7 @@ const isOnBoard = (page) => !page.byId('board-screen').hidden;
 function finishRound(page) {
   while (!page.byId('end-day').hidden) page.act('end-day');
   page.act('leave-board');
+  page.act('show-results');
   page.act('leave-review');
 }
 
@@ -520,6 +564,8 @@ test('FR28.4 FR28.5 FR30.4 the chosen limits are on the board, and the review sh
   while (!page.byId('end-day').hidden) page.act('end-day');
   page.act('leave-board');
   assert.equal(page.byId('review-limits').textContent, 'Limits: Analysis 1, Dev 4, Test 2.');
+  assert.equal(page.byId('review-guess').textContent, 'You guessed: more.');
+  page.act('show-results');
   assert.match(page.byId('review-guess').textContent, /^You guessed: more\. It was .+ in Round 2\.$/);
 });
 
@@ -712,6 +758,7 @@ test('FR31.6 BR23.4 tries change nothing above them, and a new game has no tries
   tryLimits(page, { analysis: 1 });
   assert.deepEqual(above(), before);
   page.act('play-again');
+  page.act('start-game');
   startRound(page);
   finishRound(page);
   startRound(page);
@@ -762,4 +809,663 @@ test('NFR56 FR28.1 every list has a label and an id and data-testid of its own, 
     });
   }
   assert.deepEqual([ids.size, testIds.size], [9, 9]);
+});
+
+// ---- The setup screen ----
+
+const SCREENS = ['setup-screen', 'intro-screen', 'board-screen', 'review-screen', 'results-screen'];
+const screenOf = (page) => SCREENS.filter((id) => !page.byId(id).hidden);
+const boxesIn = (page) => page.byId('team-names').querySelectorAll('*').filter(({ tag }) => tag === 'input');
+const labelsIn = (page) => page.byId('team-names').querySelectorAll('*').filter(({ tag }) => tag === 'label');
+const isSeen = (element) => !element.hidden && (!element.parentElement || isSeen(element.parentElement));
+const namesIn = (page) => boxesIn(page).filter(isSeen).map(({ value }) => value);
+
+function pickSize(page, size) {
+  page.byId('team-size').value = String(size);
+  page.act('team-size', 'change');
+}
+
+function typeName(page, place, name) {
+  const box = boxesIn(page)[place - 1];
+  box.value = name;
+  box.listeners.blur();
+}
+
+// Starts a game with this many people.
+function openTeam(size, options) {
+  const page = openSetup(options);
+  pickSize(page, size);
+  page.act('start-game');
+  return page;
+}
+
+const peopleOn = (page) => page.byId('people').children.map((person) => textSeen(person.querySelectorAll('.person-name')[0]));
+
+test('FR33.1 FR33.3 the page opens with the setup: 4 people with ready-made names, and nothing of a game', () => {
+  const page = openSetup();
+  assert.deepEqual(screenOf(page), ['setup-screen']);
+  assert.deepEqual(namesIn(page), ['Amir', 'Priya', 'Sam', 'Tess']);
+  assert.equal(page.byId('team-size').value, '4');
+  assert.deepEqual(page.byId('team-size').children.map(({ value }) => value), engine.TEAM_SIZES.map(String));
+  assert.deepEqual([page.byId('round-name').textContent, page.byId('day').textContent], ['', '']);
+  for (const id of ['day-loss', 'change-limits', 'new-game', 'back-to-game', 'setup-note']) assert.equal(page.byId(id).hidden, true, id);
+  assert.equal(page.byId('start-game').textContent, 'Start the game');
+  assert.equal(StandInElement.focused, page.byId('setup-title'));
+});
+
+test('FR33.1 FR33.2 for every number of people there is a labelled box each, and exactly these people play', () => {
+  for (const size of engine.TEAM_SIZES) {
+    const page = openSetup();
+    pickSize(page, size);
+    const boxes = boxesIn(page).filter(isSeen);
+    const labels = labelsIn(page).filter(isSeen);
+    assert.deepEqual(labels.map(({ textContent }) => textContent), view.describeSetup(size, null).labels);
+    assert.deepEqual(labels.map(({ htmlFor }) => htmlFor), boxes.map(({ id }) => id));
+    for (const { maxLength } of boxes) assert.equal(maxLength, 14);
+    assert.equal(new Set(boxes.map(({ dataset }) => dataset.testid)).size, size);
+    page.act('start-game');
+    assert.deepEqual(screenOf(page), ['intro-screen']);
+    startRound(page);
+    assert.equal(page.byId('people').children.length, size);
+    openAllStacks(page);
+    assert.equal(page.cards().length, 6 * size);
+  }
+});
+
+test('FR33.4 leaving a box tidies the name, and an empty box gets its ready-made name back', () => {
+  const page = openSetup();
+  typeName(page, 1, '  Anna   Maria ');
+  typeName(page, 2, '   ');
+  assert.deepEqual(namesIn(page), ['Anna Maria', 'Priya', 'Sam', 'Tess']);
+  boxesIn(page)[2].value = ' Bo  '; // Starting tidies a box that nobody left.
+  page.act('start-game');
+  startRound(page);
+  assert.deepEqual(peopleOn(page), ['Playing as Anna Maria', 'Priya', 'Bo', 'Tess']);
+});
+
+test('FR33.5 the names stay when the number changes, also those of people who do not play for a moment', () => {
+  const page = openSetup();
+  pickSize(page, 6);
+  typeName(page, 1, 'Al');
+  typeName(page, 6, 'Zed');
+  pickSize(page, 2);
+  assert.deepEqual(namesIn(page), ['Al', 'Priya']);
+  pickSize(page, 7);
+  assert.deepEqual(namesIn(page), ['Al', 'Priya', 'Sam', 'Tess', 'Noor', 'Zed', 'Mei']);
+});
+
+test('FR33.4 with a double name nothing starts, the message says who, and the focus goes to the second one', () => {
+  const page = openSetup();
+  pickSize(page, 6);
+  typeName(page, 3, 'LEO'); // Leo is the ready-made name of the sixth person.
+  page.act('start-game');
+  assert.deepEqual(screenOf(page), ['setup-screen']);
+  assert.equal(page.byId('setup-message').textContent, 'Two people are called LEO. Change one of them.');
+  assert.equal(StandInElement.focused, boxesIn(page)[5]);
+  pickSize(page, 5); // Without Leo there is no double name.
+  page.act('start-game');
+  assert.deepEqual(screenOf(page), ['intro-screen']);
+});
+
+test('FR33.6 "New game" opens the setup with the last team, and one click starts again with it', () => {
+  const page = openSetup();
+  pickSize(page, 3);
+  typeName(page, 2, 'Bo');
+  page.act('start-game');
+  startSimulation(page);
+  page.tick();
+  page.act('new-game');
+  assert.equal(page.timer(), null); // The simulation stopped.
+  assert.deepEqual(screenOf(page), ['setup-screen']);
+  assert.deepEqual(namesIn(page), ['Amir', 'Bo', 'Sam']);
+  assert.deepEqual([page.byId('back-to-game').hidden, page.byId('start-game').textContent], [false, 'Start a new game']);
+  assert.match(page.byId('setup-note').textContent, /^Your game is still there. .+ keeps its 3 people/);
+  for (const id of ['day-loss', 'new-game']) assert.equal(page.byId(id).hidden, true, id);
+  page.act('start-game');
+  assert.deepEqual(screenOf(page), ['intro-screen']);
+  startRound(page);
+  assert.deepEqual([page.day(), peopleOn(page)], [1, ['Playing as Amir', 'Bo', 'Sam']]);
+});
+
+test('FR33.7 going back to the introduction to Round 3 keeps the limits and the guess that were filled in', () => {
+  const page = openIntroduction(3);
+  chooseLimits(page, 'intro-limits', { analysis: 2, dev: 5 });
+  page.byId('guess-same').checked = true;
+  page.act('new-game');
+  page.act('back-to-game');
+  assert.deepEqual(screenOf(page), ['intro-screen']);
+  assert.deepEqual(chosenIn(page, 'intro-limits'), ['2', '5', '']);
+  assert.deepEqual(guessesOf(page).map(({ checked }) => checked), [false, true, false]);
+  assert.match(page.byId('round-name').textContent, /^Round 3 of 3/);
+  assert.equal(page.byId('new-game').hidden, false);
+});
+
+test('FR33.7 going back to the board changes nothing, and keeps a warning that waits', () => {
+  const page = openWithWarning();
+  const everything = () => ['people', 'board', 'message-text', 'day', 'day-loss', 'end-day', 'change-limits'].map((id) => [page.byId(id).textContent, page.byId(id).hidden]);
+  const before = everything();
+  page.act('new-game');
+  page.act('back-to-game');
+  assert.deepEqual(screenOf(page), ['board-screen']);
+  assert.deepEqual(everything(), before);
+  page.act('end-day');
+  assert.equal(page.day(), 2); // The second press goes ahead.
+});
+
+test('FR33.7 a corrected name shows on the board at once, and takes the place of the message', () => {
+  const page = openPage();
+  startRound(page);
+  page.act('new-game');
+  typeName(page, 1, 'Al');
+  page.act('back-to-game');
+  assert.deepEqual(peopleOn(page), ['Playing as Al', 'Priya', 'Sam', 'Tess']);
+  assert.equal(page.message(), 'Names corrected. The game goes on where it was.');
+  assert.equal(page.byId('pass').textContent, 'Pass for Al');
+  assert.ok(page.cards().some((card) => card.querySelectorAll('.card-person').map(textSeen).includes('Al')));
+  assert.equal(page.day(), 1);
+});
+
+test('FR33.7 a double name also keeps the player from going back, and no name changes', () => {
+  const page = openPage();
+  startRound(page);
+  page.act('new-game');
+  typeName(page, 1, 'Sam');
+  pickSize(page, 2); // Sam's own box is not there now.
+  page.act('back-to-game');
+  assert.deepEqual(screenOf(page), ['setup-screen']);
+  assert.equal(page.byId('setup-message').textContent, 'Two people are called Sam. Change one of them.');
+  assert.equal(StandInElement.focused, boxesIn(page)[2]);
+  assert.ok(isSeen(boxesIn(page)[2]));
+  typeName(page, 1, 'Amir');
+  page.act('back-to-game');
+  assert.deepEqual(peopleOn(page), ['Playing as Amir', 'Priya', 'Sam', 'Tess']);
+});
+
+test('FR33.7 another number is ignored on going back, and the list shows that of the game the next time', () => {
+  const page = openPage();
+  startRound(page);
+  page.act('new-game');
+  pickSize(page, 9);
+  page.act('back-to-game');
+  assert.deepEqual([page.byId('people').children.length, page.cards().length], [4, 24]);
+  assert.match(page.message(), /^Day 1 begins./);
+  page.act('new-game');
+  assert.deepEqual([page.byId('team-size').value, namesIn(page).length], ['4', 4]);
+});
+
+test('FR33.7 going back to the comparison keeps the tries, and the review keeps its results', () => {
+  const page = openResults();
+  tryLimits(page, { analysis: 1, dev: 2, test: 1 });
+  const rows = rowsOf(page);
+  page.act('play-again');
+  assert.deepEqual(screenOf(page), ['setup-screen']);
+  page.act('back-to-game');
+  assert.deepEqual(screenOf(page), ['results-screen']);
+  assert.deepEqual(rowsOf(page), rows);
+  assert.equal(StandInElement.focused, page.byId('play-again'));
+
+  const other = openReview();
+  other.act('show-results');
+  const figures = other.byId('review-body').textContent;
+  other.act('new-game');
+  other.act('back-to-game');
+  assert.deepEqual(screenOf(other), ['review-screen']);
+  assert.deepEqual([other.byId('review-body').textContent, other.byId('review-results').hidden], [figures, false]);
+});
+
+test('FR33.7 Enter in a box does the safe thing: back to the game when there is one, and otherwise start', () => {
+  const page = openSetup();
+  const press = (key, more) => boxesIn(page)[0].listeners.keydown({ key, preventDefault() {}, ...more });
+  press('a');
+  press('Enter', { isComposing: true }); // It only ends a word that is being put together.
+  assert.deepEqual(screenOf(page), ['setup-screen']);
+  press('Enter');
+  assert.deepEqual(screenOf(page), ['intro-screen']);
+  startRound(page);
+  page.act('end-day');
+  page.act('new-game');
+  press('Enter');
+  assert.deepEqual([screenOf(page), page.day()], [['board-screen'], 2]);
+});
+
+test('FR33.7 Enter in a box is used up there, so that it does not also press the button that gets the focus', () => {
+  const page = openSetup();
+  const isUsedUp = (key) => {
+    let isStopped = false;
+    boxesIn(page)[0].listeners.keydown({ key, preventDefault() { isStopped = true; } });
+    return isStopped;
+  };
+  assert.equal(isUsedUp('a'), false); // It is still typed.
+  assert.equal(isUsedUp('Enter'), true);
+  startRound(page);
+  page.act('new-game');
+  assert.equal(isUsedUp('Enter'), true); // The focus is now on "New game".
+});
+
+test('NFR63 names with signs of page code show exactly as typed, and break nothing in a whole round', () => {
+  const page = openSetup();
+  typeName(page, 1, '<b>Al</b>');
+  typeName(page, 2, '"]');
+  page.act('start-game');
+  startSimulation(page);
+  while (page.timer()) page.tick();
+  assert.deepEqual(peopleOn(page).slice(0, 2), ['Playing as <b>Al</b>', '"]']);
+  assert.equal(page.message(), 'Round 1 is over.');
+});
+
+test('FR34.5 FR34.7 the lists and the note below the guess follow the team, also when the next game has another one', () => {
+  const page = openSetup();
+  for (const [size, highest, note] of [[12, '18', '2 coins or less'], [3, '6', '1 coin or less']]) {
+    if (size === 3) page.act('play-again');
+    pickSize(page, size);
+    page.act('start-game');
+    for (const place of ['intro-limits', 'window-limits', 'try-limits']) {
+      const lists = Object.values(listsIn(page, place));
+      assert.deepEqual([lists.length, page.byId(place).children.length], [3, 3]);
+      for (const list of lists) assert.equal(list.children.at(-1).value, highest);
+    }
+    startRound(page);
+    finishRound(page);
+    assert.equal(page.byId('guess-note').textContent, `About the same means a difference of ${note}.`);
+    startRound(page);
+    finishRound(page);
+    startRound(page, { analysis: 1, dev: Number(highest), test: 1 });
+    finishRound(page);
+    assert.deepEqual(screenOf(page), ['results-screen']);
+  }
+});
+
+test('FR34.8 "What if?" plays with this team, also after a game with another one', () => {
+  const page = openPage();
+  const rowAfter = (size) => {
+    if (size !== 4) {
+      page.act('play-again');
+      pickSize(page, size);
+      page.act('start-game');
+    }
+    for (let round = 1; round <= 3; round += 1) {
+      startRound(page);
+      finishRound(page);
+    }
+    return rowsOf(page)[0][1];
+  };
+  const limits = { analysis: 2, dev: 3, test: 2 };
+  const [four, two] = [rowAfter(4), rowAfter(2)];
+  const typicalOf = (size) => `${engine.toTenths(engine.playTypicalGames(limits, engine.createTeam(size)).value) / 10} coins`;
+  assert.deepEqual([four[3], two[3]], [typicalOf(4), typicalOf(2)]);
+  assert.notEqual(four[3], two[3]);
+});
+
+// ---- A review that first holds back its results, and the timer ----
+
+const RESULTS = ['review-head', 'review-body', 'review-more-head', 'review-more-body', 'review-pile-up', 'review-legend', 'review-chart', 'questions-list', 'questions-note', 'leave-review'];
+
+// The review of Round 1, as it opens.
+function openReview(page = openPage()) {
+  startRound(page);
+  while (!page.byId('end-day').hidden) page.act('end-day');
+  page.act('leave-board');
+  return page;
+}
+
+test('FR35.1 FR35.2 a review opens without anything of the results, in every round', () => {
+  const page = openPage();
+  for (let round = 1; round <= 3; round += 1) {
+    openReview(page);
+    assert.equal(page.byId('review-question').textContent, 'What do you think happened in this round, and why?');
+    assert.deepEqual([page.byId('show-results').hidden, page.byId('review-results').hidden], [false, true]);
+    for (const id of RESULTS) assert.equal(page.byId(id).textContent, '', `${id}, round ${round}`); // Not only hidden.
+    assert.equal(page.byId('review-guess').textContent, round === 1 ? '' : 'You guessed: more.');
+    assert.equal(page.byId('day-loss').hidden, true);
+    assert.equal(StandInElement.focused, page.byId('review-title'));
+    page.act('show-results');
+    for (const id of RESULTS) assert.notEqual(page.byId(id).textContent, '', id);
+    page.act('leave-review');
+  }
+});
+
+test('FR35.3 one click shows everything, takes the button away, and moves the focus to "What happened"', () => {
+  const page = openReview();
+  page.act('show-results');
+  assert.deepEqual([page.byId('show-results').hidden, page.byId('review-results').hidden], [true, false]);
+  assert.equal(page.byId('review-results-title').textContent, 'What happened');
+  assert.equal(StandInElement.focused, page.byId('review-results-title'));
+  assert.equal(page.byId('leave-review').textContent, 'Go to Round 2');
+  assert.equal(page.byId('questions').hidden, true); // Those still have a button of their own.
+});
+
+test('FR35.4 the comparison after Round 3 is not held back', () => {
+  const page = openResults();
+  assert.deepEqual(screenOf(page), ['results-screen']);
+  assert.match(page.byId('results-body').textContent, /Value delivered/);
+});
+
+const timerOf = (page) => [page.byId('timer-time').textContent, page.byId('timer-main').textContent, page.byId('timer-minutes').disabled];
+
+function chooseMinutes(page, minutes) {
+  page.byId('timer-minutes').value = String(minutes);
+  page.act('timer-minutes', 'change');
+}
+
+test('FR36.1 FR36.2 the timer in a review starts ready, counts, pauses, goes on and starts over', () => {
+  const page = openReview();
+  assert.deepEqual(page.byId('timer-minutes').children.map(({ textContent }) => textContent), ['2 minutes', '3 minutes', '5 minutes', '10 minutes']);
+  assert.equal(page.byId('timer-minutes').value, '5');
+  assert.deepEqual([...timerOf(page), page.byId('timer-reset').hidden], ['5:00', 'Start', false, true]);
+  assert.equal(page.isClockUsed(), false);
+  chooseMinutes(page, 3);
+  page.act('timer-main');
+  page.passTime(1);
+  assert.deepEqual([...timerOf(page), page.byId('timer-reset').hidden], ['2:59', 'Pause', true, false]);
+  page.act('timer-main');
+  page.passTime(600);
+  assert.deepEqual(timerOf(page), ['2:59', 'Continue', true]);
+  assert.equal(page.isClockUsed(), false);
+  page.act('timer-main');
+  page.passTime(9);
+  assert.deepEqual(timerOf(page), ['2:50', 'Pause', true]);
+  page.byId('timer-reset').focus();
+  page.act('timer-reset');
+  assert.deepEqual(timerOf(page), ['3:00', 'Start', false]);
+  assert.equal(StandInElement.focused, page.byId('timer-main')); // "Reset" is gone.
+});
+
+test('FR36.3 FR36.5 when time is up it says so and does nothing else, and screen readers hear three things', () => {
+  const page = openReview();
+  const heard = [];
+  const listen = () => {
+    const text = page.byId('timer-news').textContent;
+    if (text !== heard.at(-1)) heard.push(text);
+  };
+  chooseMinutes(page, 2);
+  page.act('timer-main');
+  listen();
+  page.act('timer-main'); // Pausing and continuing are not announced.
+  page.act('timer-main');
+  listen();
+  for (let second = 1; second <= 125; second += 1) {
+    page.passTime(1);
+    listen();
+  }
+  assert.deepEqual(heard, ['Timer started: 2 minutes.', '1 minute left.', 'Time is up.']);
+  assert.equal(page.byId('timer-time').textContent, 'Time is up');
+  assert.ok(page.byId('timer-time').classList.contains('time-is-up'));
+  assert.deepEqual([page.byId('timer-main').hidden, page.byId('timer-reset').hidden], [true, false]);
+  assert.equal(page.isClockUsed(), false);
+  assert.deepEqual([page.byId('review-results').hidden, screenOf(page)], [true, ['review-screen']]);
+  page.act('timer-reset');
+  assert.deepEqual(timerOf(page), ['2:00', 'Start', false]);
+  assert.ok(!page.byId('timer-time').classList.contains('time-is-up'));
+});
+
+test('FR36.4 the timer runs on when the results are shown, and during a visit to the setup', () => {
+  const page = openReview();
+  page.act('timer-main');
+  page.passTime(10);
+  page.act('show-results');
+  assert.deepEqual(timerOf(page), ['4:50', 'Pause', true]);
+  page.act('new-game');
+  page.passTime(20);
+  page.act('back-to-game');
+  assert.deepEqual(timerOf(page), ['4:30', 'Pause', true]);
+  page.passTime(1);
+  assert.equal(page.byId('timer-time').textContent, '4:29');
+});
+
+test('FR36.4 leaving the review or starting a new game stops the timer, and the next one is ready with the same minutes', () => {
+  const page = openReview();
+  chooseMinutes(page, 10);
+  page.act('timer-main');
+  page.act('show-results');
+  page.act('leave-review');
+  assert.equal(page.isClockUsed(), false);
+  openReview(page);
+  assert.deepEqual([...timerOf(page), page.byId('timer-minutes').value], ['10:00', 'Start', false, '10']);
+  page.act('timer-main');
+  page.act('new-game');
+  assert.equal(page.isClockUsed(), true);
+  page.act('start-game');
+  assert.equal(page.isClockUsed(), false);
+  openReview(page);
+  assert.deepEqual(timerOf(page), ['10:00', 'Start', false]);
+});
+
+// ---- A big team ----
+
+test('NFR65 from 5 people on the board is compact, and the people fill their rows', () => {
+  for (const [size, isCompact, rows] of [[2, false, [2, 2]], [4, false, [4, 4]], [5, true, [5, 3]], [9, true, [5, 3]], [12, true, [6, 4]]]) {
+    const page = openTeam(size);
+    startRound(page);
+    assert.equal(page.byId('board-screen').classList.contains('big-team'), isCompact, `${size} people`);
+    const { classList } = page.byId('people');
+    assert.deepEqual([classList.contains(`per-row-${rows[0]}`), classList.contains(`narrow-per-row-${rows[1]}`)], [true, true], `${size} people`);
+    assert.equal(page.byId('people').className.split(' ').length, 3); // Nothing is left of the team before.
+  }
+});
+
+test('NFR65 a big team shows only names, and screen readers hear who is played and whose turn it is', () => {
+  const page = openTeam(5);
+  startRound(page);
+  const nameOf = (place) => page.byId('people').children[place].children.filter(({ className }) => /person-name|visually-hidden/.test(className));
+  const heard = (place) => nameOf(place).filter(({ attributes }) => attributes['aria-hidden'] !== 'true').map(({ textContent }) => textContent);
+  assert.deepEqual(peopleOn(page), ['Amir', 'Priya', 'Sam', 'Tess', 'Noor']);
+  assert.deepEqual([heard(0), heard(1)], [['Playing as Amir'], ['Priya']]);
+  page.byId('simulation').value = FAST;
+  page.act('simulation', 'change');
+  const acting = page.byId('people').children.findIndex(({ classList }) => classList.contains('person-acting'));
+  assert.deepEqual(heard(acting), [`${engine.READY_MADE_NAMES[acting]}'s turn`]);
+});
+
+test('NFR65 a small waiting card says in full to screen readers what it no longer shows', () => {
+  const page = openTeam(5);
+  startRound(page);
+  let cards = [];
+  while (cards.length === 0 || page.day() < 4) {
+    page.act('end-day');
+    openAllStacks(page);
+    cards = page.cards().filter(({ classList }) => classList.contains('card-small'));
+  }
+  assert.ok(cards.length > 0);
+  assert.equal(cards.length, page.cards().filter(({ classList }) => classList.contains('card-ready')).length);
+  for (const card of cards) {
+    assert.doesNotMatch(textSeen(card), /Waits for/);
+    assert.equal(textHeard(card).match(/Waits for/g).length, 1);
+    assert.match(textSeen(card), /Card \d+ Batch \d+/);
+  }
+});
+
+test('NFR70 with 12 people each step takes 5 twelfths of the time, and the news as long as ever', () => {
+  const page = openTeam(12);
+  startSimulation(page, STEADY);
+  const waits = new Set();
+  while (page.timer()) {
+    waits.add(Math.round(page.timer().milliseconds));
+    page.tick();
+  }
+  assert.deepEqual([...waits].sort((first, second) => first - second), [333, 4000]);
+});
+
+test('NFR65 FR22.13 coins fall only from cards that are in view', () => {
+  const page = openTeam(5, { wantsLessMotion: false });
+  startRound(page);
+  openAllStacks(page);
+  const coins = () => page.byId('falling-coins').children.length;
+  const board = page.byId('board');
+  board.place = { top: 200, bottom: 700 };
+  // Every card is drawn anew each day, so its place comes from the page as a whole.
+  const placeAll = (place) => { StandInElement.prototype.getBoundingClientRect = function () { return this.place || place; }; };
+  const original = StandInElement.prototype.getBoundingClientRect;
+  try {
+    placeAll({ left: 0, right: 50, top: 900, bottom: 913 }); // Below the board.
+    page.act('end-day');
+    assert.equal(coins(), 0);
+    placeAll({ left: 0, right: 50, top: 210, bottom: 223 }); // Under the titles of the columns.
+    page.act('end-day');
+    assert.equal(coins(), 0);
+    placeAll({ left: 0, right: 50, top: 400, bottom: 413 });
+    page.act('end-day');
+    assert.ok(coins() >= 25, `${coins()} coins`);
+    page.act('new-game');
+    assert.equal(coins(), 0); // They do not fall over another screen.
+  } finally {
+    StandInElement.prototype.getBoundingClientRect = original;
+  }
+});
+
+// ---- Stacks (FR37) ----
+
+const stackOn = (page, id) => stacksOn(page).find((stack) => stack.querySelectorAll('.stack-button')[0].dataset.testid === `stack-${id}`);
+const cardOn = (page, id) => page.cards().find(({ dataset }) => dataset.testid === `card-${id}`);
+
+// A big team in Round 2, where people choose their own cards.
+function openRound2(options) {
+  const page = openTeam(12, options);
+  startRound(page);
+  goToNextRound(page);
+  return page;
+}
+
+test('FR37.5 a click opens a stack in its place and another one closes it, without a word or a move', () => {
+  const page = openRound2();
+  const id = 'backlog-worth-3';
+  const [message, day, shown] = [page.message(), page.day(), page.cards().length];
+  const buttonOf = () => stackOn(page, id).querySelectorAll('.stack-button')[0];
+  const count = Number(buttonOf().textContent.match(/\d+/)[0]);
+  assert.equal(buttonOf().attributes['aria-expanded'], 'false');
+  assert.match(textSeen(stackOn(page, id)), /^\d+ cards 3 coins each at first \d+ of \d+ left Top: Card \d+$/);
+  stackOn(page, id).listeners.click();
+  assert.equal(page.cards().length, shown + count);
+  assert.equal(buttonOf().attributes['aria-expanded'], 'true');
+  assert.equal(StandInElement.focused, buttonOf());
+  assert.ok(stackOn(page, id).classList.contains('stack-open'));
+  stackOn(page, id).listeners.click();
+  assert.deepEqual([page.cards().length, page.message(), page.day()], [shown, message, day]);
+});
+
+test('FR37.5 a closed stack drags the card that it names, and one with nothing to take cannot be dragged', () => {
+  const page = openRound2();
+  const stack = stackOn(page, 'backlog-worth-3');
+  const [, top] = stack.textContent.match(/Top: Card (\d+)/);
+  const dragged = {};
+  assert.equal(stack.draggable, true);
+  stack.listeners.dragstart({ dataTransfer: { setData: (type, data) => Object.assign(dragged, { type, data }) } });
+  assert.deepEqual(dragged, { type: 'text/plain', data: top });
+  drop(page, top, 'analysis');
+  assert.match(page.message(), new RegExp(`took Card ${top} into Analysis`));
+  assert.ok(cardOn(page, top));
+  assert.doesNotMatch(stackOn(page, 'backlog-worth-3').textContent, new RegExp(`Top: Card ${top}$`));
+  stackOn(page, 'backlog-worth-3').listeners.click();
+  assert.equal(stackOn(page, 'backlog-worth-3').draggable, false);
+  while (!stackOn(page, 'done')) page.act('end-day');
+  assert.equal(stackOn(page, 'done').draggable, false);
+});
+
+test('FR37.5 an open stack stays open while the game goes on, and the next round starts with closed ones', () => {
+  const page = openTeam(12);
+  startRound(page);
+  stackOn(page, 'backlog-batch-18').listeners.click();
+  page.act('end-day');
+  assert.ok(stackOn(page, 'backlog-batch-18').classList.contains('stack-open'));
+  // Done is the stack that every round has.
+  while (!stackOn(page, 'done')) page.act('end-day');
+  stackOn(page, 'done').listeners.click();
+  assert.ok(stackOn(page, 'done').classList.contains('stack-open'));
+  goToNextRound(page);
+  while (!stackOn(page, 'done')) page.act('end-day');
+  assert.ok(stacksOn(page).every(({ classList }) => !classList.contains('stack-open')));
+});
+
+test('FR37.5 NFR67 every stack has a real button with a full name, open or closed', () => {
+  const page = openRound2();
+  stacksOn(page)[1].listeners.click();
+  for (const stack of stacksOn(page)) {
+    const [button] = stack.querySelectorAll('.stack-button');
+    assert.deepEqual([button.tag, button.type], ['button', 'button']);
+    assert.match(button.attributes['aria-label'], /^Backlog, \d+ cards, (?:[123] coins? each at first|Need another card first)$/);
+    assert.ok(button.attributes['aria-label'].includes(button.textContent));
+  }
+});
+
+test('FR37.3 a card that the message says to start first is not hidden in a stack', () => {
+  const page = openRound2();
+  const needs = stackOn(page, 'backlog-needs');
+  const [, refused] = needs.textContent.match(/Top: Card (\d+)/);
+  drop(page, refused, 'analysis');
+  const [, needed] = page.message().match(/needs card (\d+), which hasn't been started\. Start card \1 first\./);
+  assert.ok(cardOn(page, needed));
+  drop(page, needed, 'analysis');
+  assert.match(page.message(), new RegExp(`took Card ${needed} into Analysis`));
+});
+
+test('FR37.3 FR37.5 opening a stack does not stop the simulation, and the card it shows is always on the board', () => {
+  const page = openTeam(12);
+  startSimulation(page);
+  stacksOn(page)[0].listeners.click();
+  assert.ok(page.timer());
+  let shown = 0;
+  while (page.timer() && page.day() < 10) {
+    page.tick();
+    const actedOn = page.cards().filter(({ classList }) => classList.contains('card-acted-on'));
+    if (/ (?:spent|took) .*(?:Card \d|urgent card)/.test(page.message())) {
+      assert.equal(actedOn.length, 1, page.message());
+      shown += 1;
+    }
+  }
+  assert.ok(shown > 100, `${shown} steps`);
+});
+
+test('FR37.4 coins fall from a stack too, at most 3 for each', () => {
+  const page = openRound2({ wantsLessMotion: false });
+  page.byId('board').place = { top: 200, bottom: 700 };
+  const original = StandInElement.prototype.getBoundingClientRect;
+  StandInElement.prototype.getBoundingClientRect = function () { return this.place || { left: 0, right: 50, top: 400, bottom: 413 }; };
+  try {
+    page.byId('falling-coins').replaceChildren();
+    page.act('pass');
+    page.byId('end-day').listeners.click({ detail: 1 });
+    if (page.day() === 1) page.act('end-day');
+    const [stacks, coins] = [stacksOn(page).length, page.byId('falling-coins').children.length];
+    assert.ok(stacks >= 3);
+    assert.ok(coins >= 3 * 3, `${coins} coins`);
+    assert.ok(coins <= 3 * stacks + page.cards().length, `${coins} coins`);
+  } finally {
+    StandInElement.prototype.getBoundingClientRect = original;
+  }
+});
+
+test('FR38.2 the questions of a review come with a note about the closed figures', () => {
+  const page = openReview();
+  page.act('show-results');
+  assert.equal(page.byId('questions-note').textContent, 'Under "More details": Work wasted on unwanted cards.');
+});
+
+test('FR38.2 the details are closed every time that results are shown', () => {
+  const page = openReview();
+  page.act('show-results');
+  assert.equal(page.byId('review-more').open, false);
+  assert.match(page.byId('review-body').textContent, /Value delivered/);
+  assert.doesNotMatch(page.byId('review-body').textContent, /Stressed days/);
+  assert.match(page.byId('review-more-body').textContent, /Stressed days/);
+  page.byId('review-more').open = true;
+  page.act('leave-review');
+  openReview(page);
+  page.act('show-results');
+  assert.equal(page.byId('review-more').open, false);
+  page.act('leave-review');
+  openReview(page);
+  page.act('show-results');
+  page.byId('results-more').open = true;
+  page.act('leave-review');
+  assert.equal(page.byId('results-more').open, false);
+  assert.match(page.byId('results-more-body').textContent, /Mistakes made under stress/);
+});
+
+test('FR33.7 going back shows the same part of a big board, although a browser forgets it for a screen that is hidden', () => {
+  const page = openTeam(12);
+  startRound(page);
+  page.byId('board').scrollTop = 150;
+  page.act('new-game');
+  page.byId('board').scrollTop = 0; // What a browser does.
+  page.act('back-to-game');
+  assert.equal(page.byId('board').scrollTop, 150);
 });

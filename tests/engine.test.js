@@ -44,7 +44,7 @@ function place(round, id, column, part, fields = {}) {
 // ---- Cards, people and seeded numbers ----
 
 test('FR1.1 the team is one analyst, two developers and one tester', () => {
-  assert.deepEqual(engine.TEAM.map((person) => person.specialty), ['analysis', 'dev', 'dev', 'test']);
+  assert.deepEqual(engine.TEAM.map((person) => person.specialties), [['analysis'], ['dev'], ['dev'], ['test']]);
   assert.deepEqual(engine.TEAM.map((person) => person.name), ['Amir', 'Priya', 'Sam', 'Tess']);
   const round = makeRound(PULL, [[2, 4, 2]]);
   assert.deepEqual(Object.keys(round.personDays), engine.TEAM.map((person) => person.id));

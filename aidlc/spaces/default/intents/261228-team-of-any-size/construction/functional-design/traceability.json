@@ -1,0 +1,235 @@
+{
+  "stage": "functional-design",
+  "upstream_ids": [
+    "FR33.1",
+    "FR33.2",
+    "FR33.3",
+    "FR33.4",
+    "FR33.5",
+    "FR33.6",
+    "FR33.7",
+    "FR33.8",
+    "FR34.1",
+    "FR34.2",
+    "FR34.3",
+    "FR34.4",
+    "FR34.5",
+    "FR34.6",
+    "FR34.7",
+    "FR34.8",
+    "FR34.9",
+    "FR35.1",
+    "FR35.2",
+    "FR35.3",
+    "FR35.4",
+    "FR35.5",
+    "FR36.1",
+    "FR36.2",
+    "FR36.3",
+    "FR36.4",
+    "FR36.5",
+    "FR37.1",
+    "FR37.2",
+    "FR37.3",
+    "FR37.4",
+    "FR37.5",
+    "FR37.6",
+    "FR38.1",
+    "FR38.2",
+    "FR38.3"
+  ],
+  "coverage": [
+    {
+      "id": "FR33.1",
+      "status": "OK",
+      "target": "BR25.1"
+    },
+    {
+      "id": "FR33.2",
+      "status": "OK",
+      "target": "BR25.2"
+    },
+    {
+      "id": "FR33.3",
+      "status": "OK",
+      "target": "BR25.1, BR25.4"
+    },
+    {
+      "id": "FR33.4",
+      "status": "OK",
+      "target": "BR25.4, BR25.5"
+    },
+    {
+      "id": "FR33.5",
+      "status": "OK",
+      "target": "BR25.3"
+    },
+    {
+      "id": "FR33.6",
+      "status": "OK",
+      "target": "BR25.1"
+    },
+    {
+      "id": "FR33.7",
+      "status": "OK",
+      "target": "BR25.5, BR25.6, BR25.7, BR28.4"
+    },
+    {
+      "id": "FR33.8",
+      "status": "OK",
+      "target": "BR25.7"
+    },
+    {
+      "id": "FR34.1",
+      "status": "OK",
+      "target": "BR26.1"
+    },
+    {
+      "id": "FR34.2",
+      "status": "OK",
+      "target": "BR26.1, BR26.2"
+    },
+    {
+      "id": "FR34.3",
+      "status": "OK",
+      "target": "BR26.3"
+    },
+    {
+      "id": "FR34.4",
+      "status": "OK",
+      "target": "BR26.4, BR26.10"
+    },
+    {
+      "id": "FR34.5",
+      "status": "OK",
+      "target": "BR26.5"
+    },
+    {
+      "id": "FR34.6",
+      "status": "OK",
+      "target": "BR26.6"
+    },
+    {
+      "id": "FR34.7",
+      "status": "OK",
+      "target": "BR26.7"
+    },
+    {
+      "id": "FR34.8",
+      "status": "OK",
+      "target": "BR26.8"
+    },
+    {
+      "id": "FR34.9",
+      "status": "OK",
+      "target": "BR26.9"
+    },
+    {
+      "id": "FR35.1",
+      "status": "OK",
+      "target": "BR27.1"
+    },
+    {
+      "id": "FR35.2",
+      "status": "OK",
+      "target": "BR27.1"
+    },
+    {
+      "id": "FR35.3",
+      "status": "OK",
+      "target": "BR27.2"
+    },
+    {
+      "id": "FR35.4",
+      "status": "OK",
+      "target": "BR27.3"
+    },
+    {
+      "id": "FR35.5",
+      "status": "OK",
+      "target": "BR27.4"
+    },
+    {
+      "id": "FR36.1",
+      "status": "OK",
+      "target": "BR28.1, BR28.2"
+    },
+    {
+      "id": "FR36.2",
+      "status": "OK",
+      "target": "BR28.2"
+    },
+    {
+      "id": "FR36.3",
+      "status": "OK",
+      "target": "BR28.3"
+    },
+    {
+      "id": "FR36.4",
+      "status": "OK",
+      "target": "BR28.4"
+    },
+    {
+      "id": "FR36.5",
+      "status": "OK",
+      "target": "BR28.5"
+    },
+    {
+      "id": "FR37.1",
+      "status": "OK",
+      "target": "BR30.1"
+    },
+    {
+      "id": "FR37.2",
+      "status": "OK",
+      "target": "BR30.1"
+    },
+    {
+      "id": "FR37.3",
+      "status": "OK",
+      "target": "BR30.2"
+    },
+    {
+      "id": "FR37.4",
+      "status": "OK",
+      "target": "BR30.3"
+    },
+    {
+      "id": "FR37.5",
+      "status": "OK",
+      "target": "BR30.4"
+    },
+    {
+      "id": "FR37.6",
+      "status": "OK",
+      "target": "BR30.1"
+    },
+    {
+      "id": "FR38.1",
+      "status": "OK",
+      "target": "BR31.1"
+    },
+    {
+      "id": "FR38.2",
+      "status": "OK",
+      "target": "BR31.1"
+    },
+    {
+      "id": "FR38.3",
+      "status": "OK",
+      "target": "BR31.1"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "BR25.8",
+      "status": "N/A",
+      "target": "from NFR63, NFR64"
+    },
+    {
+      "id": "BR29.1",
+      "status": "N/A",
+      "target": "from NFR70"
+    }
+  ]
+}

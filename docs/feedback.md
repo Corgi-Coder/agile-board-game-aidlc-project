@@ -47,3 +47,8 @@ Add notes while playing. Sort them afterwards: fix now, next increment, later, n
 | 2026-12-26 | 6 | Did it feel like real work? "Mostly, yes." | It feels real | No change for now. |
 | 2026-12-27 | 7 | Could you find out for yourself which limits work? "At the end yes, being able to pick other limits and immediately see the results was great." | The increment's question is answered | Yes. |
 | 2026-12-27 | 7 | "I expect to be able to 'rerun' the same limits multiple times, but at least it highlighted the one it had again." | The same limits can be run again | Fix now: done. They are played with new cards, in a row of their own. |
+| 2026-12-28 | 8 | Could you set up and lead a game for a class? "Yes, although with everyone sharing one device I'm likely to not have everyone play a character as people would disengage as they wait for others turns to finish." | Everyone plays at the same time | Yes. Playing at the same time is the point of Increment 9. |
+| 2026-12-28 | 8 | Did a big team feel right? "Felt okay, yeah." Stacks easy to read and use? "Yeah." 12 people, long names, new animals and "Time is up" easy to see? "Yes." | The increment's question is answered | Yes. |
+| 2026-12-28 | 8 | The final comparison: "Much better." | Not overwhelming | Yes. |
+| 2026-12-28 | 8 | With the browser on half the screen, "the cards are breaking past their columns". | Cards stay in their column | Fix now: done, although it could wait. It also happened in wider windows. |
+| 2026-12-28 | 8 | When the timer is up, it "should auto show the results or maybe play a small chime". | Something happens when time is up | Later. |

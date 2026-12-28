@@ -1,4 +1,4 @@
-// The drawings of the eight animals and their three moods, as shapes in a square of 64 by 64. It never
+// The drawings of the twelve animals and their three moods, as shapes in a square of 64 by 64. It never
 // touches the page and knows nothing about the game. The colours of the animals, their mug and their
 // sweat belong to the drawings, so they are here and not in styles.css. (FR23.2, FR24.1)
 (function () {
@@ -145,6 +145,63 @@
         oval(32, 40, 9, 4.5, '#f08a1c'),
         line('M23.5 40 H40.5', 1.5, '#9a4a00'),
         path('M16 64 Q32 50 48 64Z', WHITE),
+      ],
+    },
+    // The four that came with bigger teams differ most in their ears and nose. (FR34.9)
+    dog: { // Long ears that hang down, and a patch around one eye.
+      back: '#cfe6ff',
+      eyes: [23, 41, 31],
+      mouth: 51,
+      head: [
+        path('M18 11 Q32 4 46 11 Q54 22 51 42 Q47 60 32 60 Q17 60 13 42 Q10 22 18 11Z', '#f3dcb6'),
+        path('M35 8 Q50 8 51 27 Q50 41 41 40 Q33 38 34 26Z', '#b9793f'),
+        path('M19 9 Q6 8 3 26 Q1 45 8 50 Q15 50 16 36 Q17 22 21 14Z', '#7a4a26'),
+        path('M45 9 Q58 8 61 26 Q63 45 56 50 Q49 50 48 36 Q47 22 43 14Z', '#7a4a26'),
+        oval(32, 49, 11, 8.5, WHITE),
+        path('M25 41 Q32 37 39 41 Q38 48 32 49 Q26 48 25 41Z', INK),
+      ],
+    },
+    pig: { // Ears that fold over, and a big snout.
+      back: '#d6f0c4',
+      eyes: [19, 45, 31],
+      mouth: 54,
+      head: [
+        oval(32, 36, 25, 23, '#f5a3b7'),
+        path('M8 7 Q22 6 28 16 L12 29 Q8 18 8 7Z', '#e27d97'),
+        path('M56 7 Q42 6 36 16 L52 29 Q56 18 56 7Z', '#e27d97'),
+        oval(32, 43, 13, 9.5, '#ffc6d3', { stroke: '#d9708b', 'stroke-width': 1.8 }),
+        oval(27, 43, 2.6, 4.2, '#a13d59'),
+        oval(37, 43, 2.6, 4.2, '#a13d59'),
+      ],
+    },
+    koala: { // Very big ears at the sides, and a long nose.
+      back: '#ffdcb8',
+      eyes: [20, 44, 34],
+      mouth: 53,
+      head: [
+        circle(11, 22, 14, '#8996a8'),
+        circle(53, 22, 14, '#8996a8'),
+        circle(11, 23, 8.5, '#f1e4ea'),
+        circle(53, 23, 8.5, '#f1e4ea'),
+        oval(32, 38, 21, 22, '#a7b3c3'),
+        oval(32, 40, 5.5, 10, INK),
+      ],
+    },
+    tiger: { // Small round ears, stripes and white cheeks.
+      back: '#c9ecf2',
+      eyes: [22, 42, 33],
+      mouth: 49,
+      head: [
+        circle(15, 14, 7.5, '#f39a2d'),
+        circle(49, 14, 7.5, '#f39a2d'),
+        circle(15, 14, 3.5, INK),
+        circle(49, 14, 3.5, INK),
+        path('M32 11 Q56 11 57 36 Q56 60 32 60 Q8 60 7 36 Q8 11 32 11Z', '#f39a2d'),
+        path('M28 11 H36 L32 25Z M19 13 L25 12 L25 22Z M45 13 L39 12 L39 22Z', INK),
+        path('M7 31 L16 35 L7 38Z M9 44 L17 45 L12 50Z M57 31 L48 35 L57 38Z M55 44 L47 45 L52 50Z', INK),
+        oval(25.5, 49, 8.5, 7.5, WHITE),
+        oval(38.5, 49, 8.5, 7.5, WHITE),
+        path('M27 41 H37 L32 47Z', '#d0506b'),
       ],
     },
   };

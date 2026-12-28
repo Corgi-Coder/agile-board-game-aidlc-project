@@ -353,7 +353,7 @@ test('FR28.1 FR30.1 only a round with limits asks for them, and only a round aft
 });
 
 test('FR28.1 each list starts with "Choose", and has 1 to 6', () => {
-  assert.deepEqual(view.describeLimitLists(), {
+  assert.deepEqual(view.describeLimitLists(engine.newGame(1).round), {
     empty: 'Choose',
     numbers: [1, 2, 3, 4, 5, 6],
     columns: [{ id: 'analysis', name: 'Analysis' }, { id: 'dev', name: 'Dev' }, { id: 'test', name: 'Test' }],
@@ -496,7 +496,7 @@ test('FR31.3 the table has two groups of the same three figures, with the names 
   const { groups, order, columns } = view.describeTries(TRIES, { latest: null, limitHistory: CHANGED.slice(0, 1) });
   assert.deepEqual(groups, ['Limits', 'One game', 'Typical of 200 games']);
   assert.equal(order, 'Analysis / Dev / Test'); // Which number of "2 / 3 / 2" is which.
-  const above = new Map(view.describeResults([]).rows.map(({ label, explanation }) => [label, explanation]));
+  const above = new Map(view.describeResults([], engine.newGame(1).round).rows.map(({ label, explanation }) => [label, explanation]));
   assert.deepEqual(columns.map(({ label }) => label), ['Value delivered', 'Cards delivered', 'Average cycle time']);
   for (const { label, explanation } of columns) assert.equal(explanation, above.get(label));
 });

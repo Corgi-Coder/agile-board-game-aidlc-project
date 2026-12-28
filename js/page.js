@@ -1,23 +1,37 @@
 // Draws the page and handles drags and clicks. The rules live in engine.js, the
-// words in view.js and the drawings of the animals in faces.js. All text goes in
-// through textContent, never as HTML.
+// words in view.js, the timer in timer.js and the drawings of the animals in faces.js.
+// All text goes in through textContent, never as HTML.
 (function () {
   'use strict';
 
   const engine = window.BoardGameEngine;
   const view = window.BoardGameView;
+  const timers = window.BoardGameTimer;
   const faces = window.BoardGameFaces;
-  const SCREENS = ['intro-screen', 'board-screen', 'review-screen', 'results-screen'];
+  const SCREENS = ['setup-screen', 'intro-screen', 'board-screen', 'review-screen', 'results-screen'];
   const CHART = { height: 230, left: 24, right: 10, top: 24, bottom: 34 }; // The space around the bands.
 
-  let game = null;
-  let playingAs = engine.TEAM[0].id;
+  const STICKY_HEIGHT = 48; // The titles of the columns that stay on top of the board of a big team. (NFR65)
+  const SMALL_COINS_PER_STACK = 3; // A stack loses more, but a shower of coins says no more. (FR37.4)
+  const CLOCK_STEP = 250; // How often the timer is drawn, in milliseconds. It counts by the clock. (FR36.1)
+
+  let game = null; // Null until the first team is set up. (FR33.1)
+  let playingAs = null;
   let message = { text: '', options: [], cardIds: [] };
   let simulationTimer = null; // Set only while the simulation is on. (FR3.11)
   let action = null; // What the simulation just did, while it is on. (FR3.12)
   let isNewsBreak = false; // While the simulation waits so that the news can be read. (FR22.3, FR22.4)
   let tries = []; // The rows of "What if?", in the order in which they were tried. (FR31.6)
-  const typicalPlayed = []; // The typical figures of every set of limits played so far. They hold for any game. (FR31.3)
+  // The typical figures of every set of limits played so far. They hold for any game with as many people. (FR31.3, FR34.8)
+  const typicalPlayed = [];
+  let limitLists = {}; // The lists of the introduction, the window and "What if?", made for each game. (FR34.5)
+  // Where "Back to the game" goes, the button that was pressed there, and how far the board was scrolled. (FR33.7)
+  let screenBeforeSetup = null;
+  let timer = timers.createTimer(); // For the discussion in a review. (FR36)
+  let secondsShown = 0; // What it showed last.
+  let clockTimer = null; // Set only while it runs.
+  const openStacks = new Set(); // Those that the player opened in this round. (FR37.5)
+  let stackOfCard = new Map(); // The closed stack on the board that holds a card, for each card in one.
 
   function byId(id) {
     return document.getElementById(id);
@@ -36,12 +50,15 @@
 
   function showScreen(shownId) {
     for (const id of SCREENS) byId(id).hidden = id !== shownId;
-    const progress = view.describeProgress(game);
+    const isSetup = shownId === 'setup-screen'; // Which shows nothing of a game that is waiting.
+    byId('new-game').hidden = isSetup;
+    const progress = isSetup ? {} : view.describeProgress(game);
     const days = { 'board-screen': progress.day, 'review-screen': 'Round over' };
-    byId('round-name').textContent = shownId === 'results-screen' ? '' : progress.round;
+    byId('round-name').textContent = isSetup || shownId === 'results-screen' ? '' : progress.round;
     byId('day').textContent = days[shownId] || '';
     setOptionalText('day-loss', shownId === 'board-screen' && view.describeLosses(game.round).total); // (FR22.13)
     drawLimitsButton(shownId === 'board-screen');
+    if (shownId !== 'board-screen') byId('falling-coins').replaceChildren(); // (FR22.13)
   }
 
   // Only while a round with limits is being played, and off after the change. (FR29.1, FR29.2)
@@ -63,9 +80,108 @@
     byId(id).hidden = !text;
   }
 
+  // ---- Setting up the team (FR33) ----
+
+  function createTeamSizes() {
+    byId('team-size').append(...engine.TEAM_SIZES.map((size) => createOption(String(size), String(size))));
+  }
+
+  // A labelled box for each of the 12 places, filled in with the ready-made name. They are made once, so that
+  // every name stays when the number changes. (FR33.3, FR33.5)
+  function createNameBoxes() {
+    const boxes = engine.READY_MADE_NAMES.map((name, place) => {
+      const box = createElement('input', { testId: `person-name-${place + 1}` });
+      Object.assign(box, { type: 'text', id: `person-name-${place + 1}`, value: name, maxLength: engine.LONGEST_NAME });
+      box.setAttribute('autocomplete', 'off');
+      box.setAttribute('spellcheck', 'false');
+      box.addEventListener('blur', () => { box.value = engine.tidyName(box.value, place); });
+      box.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault(); // Otherwise it also presses the button that gets the focus.
+        if (game) goBackToGame(); // The safe thing: a slip never ends a game. (FR33.7)
+        else startNewGame();
+      });
+      const label = createElement('label');
+      label.htmlFor = box.id;
+      return { box, label, field: createElement('div', { className: 'team-name' }, [label, box]) };
+    });
+    byId('team-names').append(...boxes.map(({ field }) => field));
+    return boxes;
+  }
+
+  // The names that are filled in, tidied, for all 12 places.
+  function readNames() {
+    return nameBoxes.map(({ box }, place) => engine.tidyName(box.value, place));
+  }
+
+  function fillNames(names) {
+    names.forEach((name, place) => { nameBoxes[place].box.value = name; });
+  }
+
+  function chosenSize() {
+    return Number(byId('team-size').value);
+  }
+
+  // As many boxes as there are people, each with its role. (FR33.2, FR33.5)
+  function drawSetup(size) {
+    const { labels, startText, backNote } = view.describeSetup(size, game);
+    byId('team-size').value = String(size);
+    nameBoxes.forEach(({ field, label }, place) => {
+      field.hidden = place >= size;
+      if (place < size) label.textContent = labels[place];
+    });
+    byId('back-to-game').hidden = !game;
+    byId('start-game').textContent = startText;
+    byId('start-game').classList.toggle('button-main', !game); // During a game, going back stands out.
+    setOptionalText('setup-note', backNote);
+    byId('setup-message').textContent = '';
+  }
+
+  // With the last team, or at first with four people. (FR33.1, FR33.3, FR33.6)
+  function showSetup() {
+    drawSetup(game ? game.team.length : engine.TEAM.length);
+    if (game) fillNames(game.team.map(({ name }) => name));
+    showScreen('setup-screen');
+    focusTitle('setup-title');
+  }
+
+  // The game waits, just as it is, but for the simulation. (FR33.7)
+  function openSetup(openedBy) {
+    stopSimulation();
+    screenBeforeSetup = { id: SCREENS.find((id) => !byId(id).hidden), openedBy, scrollTop: byId('board').scrollTop };
+    showSetup();
+  }
+
+  // Says which name is there twice, and goes to the second one. (FR33.4)
+  function showDoubleName(refusal) {
+    byId('setup-message').textContent = view.describeDoubleName(refusal);
+    nameBoxes[refusal.place].box.focus();
+  }
+
+  // Only the names of the people in the game count, and another number is ignored. Nothing else changes, but for
+  // the message on the board, which may still have an old name. (FR33.7)
+  function goBackToGame() {
+    const names = readNames();
+    fillNames(names);
+    const result = engine.correctNames(game.team, names);
+    drawSetup(game.team.length); // So that the box of a double name is there.
+    if (!result.ok) {
+      showDoubleName(result);
+      return;
+    }
+    const { id, openedBy, scrollTop } = screenBeforeSetup;
+    if (id !== 'board-screen') showScreen(id);
+    else if (result.isChanged) say(view.NAMES_CORRECTED);
+    else showBoard();
+    byId('board').scrollTop = scrollTop; // A browser forgets it for a screen that is hidden.
+    byId(openedBy).focus();
+  }
+
+  // ---- The introduction ----
+
   // The guess is empty every time, so that an old one never counts twice. (FR1.5, FR28.1, FR30.1, FR30.2)
   function showIntroduction() {
-    const { title, text, news, plans, hint, asksForGuess } = view.describeIntroduction(game);
+    const { title, text, news, plans, hint, asksForGuess, guessNote } = view.describeIntroduction(game);
     byId('intro-title').textContent = title;
     byId('intro-text').textContent = text;
     byId('intro-text').append(createElement('span', { className: 'intro-news', text: news })); // (FR18.9)
@@ -73,6 +189,7 @@
     byId('intro-hint').textContent = hint || '';
     byId('choose-limits').hidden = !hint;
     byId('make-guess').hidden = !asksForGuess;
+    byId('guess-note').textContent = guessNote; // (FR34.7)
     for (const guess of engine.GUESSES) byId(`guess-${guess}`).checked = false;
     byId('intro-message').textContent = '';
     showScreen('intro-screen');
@@ -96,38 +213,122 @@
     if (element && element !== document.activeElement) element.focus();
   }
 
-  // The round just played, before going on. (FR9.1, FR9.2, FR9.3)
+  // What only the results fill in.
+  const RESULT_PARTS = [
+    'review-results-title', 'review-head', 'review-body', 'review-more-head', 'review-more-body', 'review-pile-up', 'review-legend', 'review-chart', 'questions-list', 'questions-note', 'leave-review',
+  ];
+
+  // The round just played, before going on. At first nothing of its results is on the page, also not hidden. (FR9.1,
+  // FR35.1, FR35.2)
   function showReview() {
-    const { title, guess, limits, figures, pileUp, chart, questions, leaveText } = view.describeReview(game);
+    const { title, question, guess, limits, showText } = view.describeReviewStart(game);
     byId('review-title').textContent = title;
+    byId('review-question').textContent = question;
     setOptionalText('review-guess', guess); // (FR30.4)
     setOptionalText('review-limits', limits); // (FR28.5)
-    drawFigures('review', figures, 'review-explanation', game.roundIndex);
-    byId('review-pile-up').replaceChildren(...createPileSummary(pileUp), ...createPileCards(pileUp));
-    byId('review-legend').replaceChildren(...createLegend(chart));
-    byId('review-chart').replaceChildren(...createChart(chart, 410, 'review-numbers'));
-    byId('questions-list').replaceChildren(...questions.map((question) => createElement('li', { text: question })));
-    byId('leave-review').textContent = leaveText;
-    showQuestions(false);
+    byId('show-results').textContent = showText;
+    byId('show-results').hidden = false;
+    byId('review-results').hidden = true;
+    for (const id of RESULT_PARTS) byId(id).replaceChildren();
     showScreen('review-screen');
     focusTitle('review-title');
   }
 
-  // Hidden every time a review opens. (FR9.4)
+  // There is no way back to before. The focus goes to what is new. (FR9.2, FR9.3, FR35.3)
+  function showReviewResults() {
+    const { resultsTitle, guess, figures, moreFigures, pileUp, chart, questions, questionsNote, leaveText } = view.describeReview(game);
+    byId('review-results-title').textContent = resultsTitle;
+    setOptionalText('review-guess', guess); // Now with what happened. (FR30.4)
+    drawFigures('review', figures, 'review-explanation', game.roundIndex);
+    drawFigures('review-more', moreFigures, 'review-more-explanation', game.roundIndex);
+    byId('review-more').open = false; // (FR38.2)
+    byId('review-pile-up').replaceChildren(...createPileSummary(pileUp), ...createPileCards(pileUp));
+    byId('review-legend').replaceChildren(...createLegend(chart));
+    byId('review-chart').replaceChildren(...createChart(chart, 410, 'review-numbers'));
+    byId('questions-list').replaceChildren(...questions.map((question) => createElement('li', { text: question })));
+    byId('questions-note').textContent = questionsNote;
+    byId('leave-review').textContent = leaveText;
+    showQuestions(false);
+    byId('show-results').hidden = true;
+    byId('review-results').hidden = false;
+    byId('review-results-title').focus();
+  }
+
+  // Hidden every time the results are shown. (FR9.4)
   function showQuestions(areShown) {
     byId('questions').hidden = !areShown;
     byId('toggle-questions').setAttribute('aria-expanded', String(areShown));
     byId('toggle-questions').textContent = areShown ? 'Hide the questions' : 'Show questions for the group';
   }
 
+  // ---- The timer for the discussion (FR36) ----
+
+  function createTimerMinutes() {
+    byId('timer-minutes').append(...timers.MINUTES.map((minutes) => createOption(String(minutes), view.describeMinutes(minutes))));
+  }
+
+  // Every change goes through here, and so does every moment that it runs. (FR36.1, FR36.3, FR36.5)
+  function setTimer(next) {
+    const now = Date.now();
+    const secondsBefore = secondsShown;
+    timer = timers.check(next, now);
+    secondsShown = timers.secondsLeft(timer, now);
+    drawTimer();
+    const news = timers.findNews(secondsBefore, secondsShown);
+    if (news) announceTimer(news);
+    if (timer.state === 'running' && clockTimer === null) clockTimer = setInterval(() => setTimer(timer), CLOCK_STEP);
+    if (timer.state !== 'running' && clockTimer !== null) {
+      clearInterval(clockTimer);
+      clockTimer = null;
+    }
+  }
+
+  function drawTimer() {
+    const { time, mainText, canReset, canChoose, isUp } = view.describeTimer(timer, secondsShown);
+    const focused = document.activeElement;
+    byId('timer-minutes').value = String(timer.minutes);
+    byId('timer-minutes').disabled = !canChoose;
+    byId('timer-time').textContent = time;
+    byId('timer-time').classList.toggle('time-is-up', isUp);
+    setOptionalText('timer-main', mainText);
+    byId('timer-reset').hidden = !canReset;
+    // The focus never stays on a button that is gone.
+    if (focused === byId('timer-main') && !mainText) byId('timer-reset').focus();
+    if (focused === byId('timer-reset') && !canReset) byId('timer-main').focus();
+  }
+
+  function announceTimer(news) {
+    byId('timer-news').textContent = view.describeTimerNews(news, timer.minutes);
+  }
+
+  // "Start", "Pause" or "Continue". Only a start from ready is announced. (FR36.1, FR36.5)
+  function pressTimer() {
+    if (timer.state === 'running') {
+      setTimer(timers.pause(timer, Date.now()));
+      return;
+    }
+    if (timer.state === 'ready') announceTimer('started');
+    setTimer(timers.start(timer, Date.now()));
+  }
+
+  // Ready again with the same minutes, also when the review is left or a new game starts. (FR36.1, FR36.4)
+  function resetTimer() {
+    byId('timer-news').textContent = ''; // So that the next start is announced again.
+    setTimer(timers.reset(timer));
+  }
+
+  // ---- The results of the game ----
+
   // The headline, the reason, and then what shows it. (FR7.1, FR12.4)
   function showResults() {
-    const { headline, reason, note, loss, figures, limits, rounds } = view.describeComparison(game);
+    const { headline, reason, note, loss, figures, moreFigures, limits, rounds } = view.describeComparison(game);
     byId('results-headline').textContent = headline;
     setOptionalText('results-reason', reason);
     setOptionalText('results-note', note);
     setOptionalText('results-loss', loss); // (FR32.1)
     drawFigures('results', figures, 'explanation');
+    drawFigures('results-more', moreFigures, 'more-explanation');
+    byId('results-more').open = false; // (FR38.2)
     setOptionalText('results-limits', limits); // (FR28.5)
     startTries();
     byId('results-pile-ups').replaceChildren(...rounds.map(({ name, pileUp, showCards }, index) => (
@@ -199,12 +400,12 @@
 
   // ---- The three lists of limits: in the introduction, the window and "What if?" (FR28.1, FR29.1, FR31.1) ----
 
-  // Puts a labelled list for each column into this place, and gives them back by column.
+  // Puts a labelled list for each column into this place, and gives them back by column. (FR34.5)
   function createLimitLists(placeId) {
-    const { empty, numbers, columns } = view.describeLimitLists();
+    const { empty, numbers, columns } = view.describeLimitLists(game.round);
     const lists = {};
-    byId(placeId).append(...columns.map(({ id, name }) => {
-      const list = createElement('select', { testId: `${placeId}-${id}` }, [
+    byId(placeId).replaceChildren(...columns.map(({ id, name }) => {
+      const list = createElement('select', { className: 'list', testId: `${placeId}-${id}` }, [
         createOption('', empty), ...numbers.map((number) => createOption(String(number), String(number))),
       ]);
       list.id = `${placeId}-${id}`;
@@ -224,15 +425,17 @@
     return option;
   }
 
-  const limitLists = {
-    intro: createLimitLists('intro-limits'),
-    window: createLimitLists('window-limits'),
-    tries: createLimitLists('try-limits'),
-  };
+  // New ones for each game, because the highest limit depends on the team. All are empty. (FR28.1, FR31.6, FR34.5)
+  function createAllLimitLists() {
+    limitLists = {
+      intro: createLimitLists('intro-limits'),
+      window: createLimitLists('window-limits'),
+      tries: createLimitLists('try-limits'),
+    };
+  }
 
-  // With null, all three are empty.
   function fillLimitLists(lists, limits) {
-    for (const [column, list] of Object.entries(lists)) list.value = limits ? String(limits[column]) : '';
+    for (const [column, list] of Object.entries(lists)) list.value = String(limits[column]);
   }
 
   function readLimits(lists) {
@@ -265,19 +468,20 @@
     return added;
   }
 
-  // The 200 other games are played once for each set of limits. (NFR52)
+  // The 200 other games are played once for each set of limits and each number of people. (NFR52, FR34.8)
   function findTypical(limits) {
-    const known = typicalPlayed.find((each) => engine.areSameLimits(each.limits, limits));
+    const size = game.team.length;
+    const known = typicalPlayed.find((each) => each.size === size && engine.areSameLimits(each.limits, limits));
     if (known) return known.typical;
-    const typical = engine.playTypicalGames(limits);
-    typicalPlayed.push({ limits, typical });
+    const typical = engine.playTypicalGames(limits, game.team);
+    typicalPlayed.push({ size, limits, typical });
     return typical;
   }
 
   // (FR31.1, FR31.3, FR31.6, FR31.7)
   function tryLimits() {
     const limits = readLimits(limitLists.tries);
-    const refusal = engine.whyNotLimits(limits);
+    const refusal = engine.whyNotLimits(limits, game.round.numbers);
     if (refusal) {
       showMissing('try-message', refusal, limitLists.tries);
       return;
@@ -461,15 +665,29 @@
     return face;
   }
 
+  // The look depends on the number of people, and stays for the whole game. (NFR65)
+  function drawTeamLook() {
+    const { isCompact, perRow, perRowWhenNarrow } = view.describeTeamLook(game.team);
+    byId('board-screen').classList.toggle('big-team', isCompact);
+    byId('people').className = `people per-row-${perRow} narrow-per-row-${perRowWhenNarrow}`;
+  }
+
+  // Someone's name. A big team has no room to say who is played or acts, which their box shows too. (NFR65)
+  function createPersonName(id, name, doing) {
+    const inFull = view.describePersonName(game.round, id, doing);
+    const words = view.describeTeamLook(game.team).isCompact ? name : inFull;
+    return createShortened(createElement('span', { className: 'person-name', text: words }), words, inFull);
+  }
+
   // (FR3.1, FR25.4)
   function drawPeople() {
-    byId('people').replaceChildren(...engine.TEAM.map(({ id }) => {
+    byId('people').replaceChildren(...game.team.map(({ id }) => {
       const { name, role, capacity, mood, moodWords, turn } = view.describePerson(game.round, id);
       const isActing = Boolean(action) && action.personId === id;
       const isPlaying = !isSimulating() && id === playingAs;
       const button = createElement('button', { className: `person${isActing ? ' person-acting' : ''}`, testId: `person-${id}` }, [
         createFace(id, mood, 'face-large'),
-        createElement('span', { className: 'person-name', text: view.describePersonName(id, { isActing, isPlaying }) }),
+        ...createPersonName(id, name, { isActing, isPlaying }),
         createElement('span', { className: 'person-role', text: role }),
         createElement('span', { className: 'person-capacity', text: capacity }),
         createElement('span', { className: 'person-turn', text: turn }),
@@ -487,7 +705,7 @@
   }
 
   function drawMessage() {
-    const { name } = engine.findPerson(playingAs);
+    const { name } = engine.findPerson(game.round, playingAs);
     byId('message').classList.toggle('message-refused', Boolean(message.isRefusal));
     byId('message').classList.toggle('message-waiting', isNewsBreak);
     byId('message-text').textContent = message.text;
@@ -500,7 +718,7 @@
 
   function drawActions() {
     const isOver = engine.isRoundOver(game.round);
-    const { name } = engine.findPerson(playingAs);
+    const { name } = engine.findPerson(game.round, playingAs);
     byId('pass').textContent = `Pass for ${name}`;
     byId('pass').disabled = !engine.canPass(game.round, playingAs);
     byId('pass').hidden = isOver;
@@ -536,6 +754,7 @@
 
   // (FR2.1, FR4.5)
   function drawBoard() {
+    stackOfCard = new Map();
     byId('board').replaceChildren(...view.describeColumns(game.round).map((column) => {
       const limit = column.limit && createElement('span', {
         className: 'limit',
@@ -557,15 +776,60 @@
     }));
   }
 
+  // The card that the simulation just acted on, or one that the message names. (FR37.3)
+  function findShownCardIds() {
+    return [...(action ? [action.cardId] : []), ...(message.shownCardIds || [])];
+  }
+
   function createPart(column, part) {
-    const cards = part.cards.map(createCard);
+    const cards = view.describePiles(game.round, column.id, part.id, findShownCardIds())
+      .flatMap(({ card, stack }) => (card ? [createCard(card)] : createStack(stack)));
     return createElement('div', { className: `part part-${part.id || column.id}` }, [
-      part.name && createElement('h4', { text: `${part.name}: ${cards.length}` }),
+      part.name && createElement('h4', { text: `${part.name}: ${part.cards.length}` }),
       createElement('ul', {
         className: 'cards',
         testId: part.id ? `cards-${column.id}-${part.id}` : `cards-${column.id}`,
       }, cards),
     ]);
+  }
+
+  // A closed stack, or an open one with its cards after it. A click anywhere on it opens or closes it, and so does
+  // its button. (FR37.4, FR37.5)
+  function createStack(stack) {
+    const { id, cards: [first] } = stack;
+    const isOpen = openStacks.has(id);
+    const { title, name, common, coins, coinsInFull, top } = view.describeStack(game.round, stack);
+    const button = createElement('button', { className: 'stack-button', text: title, testId: `stack-${id}` });
+    button.type = 'button';
+    button.setAttribute('aria-label', name);
+    button.setAttribute('aria-expanded', String(isOpen));
+    const close = isOpen && createElement('span', { className: 'stack-close', text: 'Close' });
+    if (close) close.setAttribute('aria-hidden', 'true'); // The button says that it is open.
+    const element = createElement('li', {
+      className: `stack stack-${first.part || first.column}${first.batch !== null && !top && first.column !== 'done' ? ' stack-batch' : ''}${isOpen ? ' stack-open' : ''}`,
+    }, [
+      button,
+      common && createElement('span', { className: 'stack-common', text: common }),
+      createElement('span', { className: 'stack-coins' }, [
+        createElement('span', { className: 'coin' }),
+        ...createShortened(createElement('span', { text: coins }), coins, coinsInFull),
+      ]),
+      top && !isOpen && createElement('span', { className: 'stack-top', text: top }),
+      close,
+    ]);
+    element.addEventListener('click', () => toggleStack(id));
+    element.draggable = false;
+    if (isOpen) return [element, ...stack.cards.map(createCard)];
+    if (first.column !== 'done') makeDraggable(element, first);
+    for (const card of stack.cards) stackOfCard.set(card.id, { id, element });
+    return [element];
+  }
+
+  // This is no move, so the message stays, and so does the simulation. (FR37.5)
+  function toggleStack(id) {
+    if (!openStacks.delete(id)) openStacks.add(id);
+    drawBoard();
+    restoreFocus(`stack-${id}`);
   }
 
   // One coin for each coin that a card started with, or an amount and one coin. The part that is lost is
@@ -580,7 +844,7 @@
       }),
     ]);
     coins.setAttribute('aria-hidden', 'true');
-    return [coins, createElement('span', { className: 'visually-hidden', text: words })];
+    return [coins, createHeardOnly(words)];
   }
 
   // The names on a card, each with a small face. (FR24.5, FR25.5)
@@ -598,7 +862,11 @@
   function createShortened(element, words, wordsInFull) {
     if (words === wordsInFull) return [element];
     element.setAttribute('aria-hidden', 'true');
-    return [element, createElement('span', { className: 'visually-hidden', text: wordsInFull })];
+    return [element, createHeardOnly(wordsInFull)];
+  }
+
+  function createHeardOnly(text) {
+    return createElement('span', { className: 'visually-hidden', text });
   }
 
   // What is left to do on a card, and who is on it. (FR2.2, FR24.7)
@@ -610,17 +878,19 @@
     ]);
   }
 
-  // (FR2.2, FR4.6, FR18.1, FR22.1, FR22.2)
+  // (FR2.2, FR4.6, FR18.1, FR22.1, FR22.2, NFR65)
   function createCard(card) {
     const description = view.describeCard(game.round, card, playingAs);
-    const { title, isUrgent, coins, batch, state, tag, trouble, action: buttonText } = description;
+    const {
+      isSmall, title, titleInFull, isUrgent, coins, batch, state, work, workInFull, tag, tagInFull, trouble, action: buttonText,
+    } = description;
     const isHighlighted = message.cardIds.includes(card.id);
     const button = buttonText && createElement('button', {
       className: 'card-action', text: buttonText, testId: `card-${card.id}-action`,
     });
     if (button) {
       button.type = 'button';
-      button.setAttribute('aria-label', `${buttonText}: ${title}`);
+      button.setAttribute('aria-label', `${buttonText}: ${titleInFull}`);
     }
     const isActedOn = Boolean(action) && action.cardId === card.id;
     const hit = isActedOn && createElement('span', { className: 'hit', text: view.describeHit(action) });
@@ -628,21 +898,28 @@
     const element = createElement('li', {
       className: `card card-${state}${button ? ' card-workable' : ''}${isHighlighted ? ' card-highlighted' : ''}`
         + `${trouble ? ` card-${trouble}` : ''}${tag ? ' card-tagged' : ''}${isUrgent ? ' card-urgent' : ''}`
-        + `${isActedOn ? ` card-acted-on card-${action.type}` : ''}`,
+        + `${isActedOn ? ` card-acted-on card-${action.type}` : ''}${isSmall ? ' card-small' : ''}`,
       testId: `card-${card.id}`,
     }, [
       createElement('div', { className: 'card-line' }, [
-        createElement('span', { className: 'card-title', text: title }),
+        ...createShortened(createElement('span', { className: 'card-title', text: title }), title, titleInFull),
         batch && createElement('span', { className: 'card-batch', text: batch }),
         button,
       ]),
       ...createCoins(coins), // Placed on the edge by the style sheet, and read out after the title.
-      description.work && createSecondLine(description),
-      tag && createElement('span', { className: 'card-tag', text: tag }),
+      work && createSecondLine(description),
+      !work && workInFull && createHeardOnly(workInFull), // A small card shows no second line.
+      ...(tag ? createShortened(createElement('span', { className: 'card-tag', text: tag }), tag, tagInFull) : []),
       hit,
     ]);
     // A click on the button inside also arrives here, so this works with mouse and keyboard.
     element.addEventListener('click', () => workOnCard(card.id));
+    makeDraggable(element, card);
+    return element;
+  }
+
+  // A card, or a closed stack with this card on top. (FR2.5, FR37.5)
+  function makeDraggable(element, card) {
     element.draggable = !engine.isRoundOver(game.round);
     element.addEventListener('dragstart', (event) => {
       stopSimulation(); // A new day would redraw the board and drop the card.
@@ -651,7 +928,6 @@
       if (engine.canTake(game.round, playingAs, card.id)) showWhereToDrop(engine.nextColumn(card.column));
     });
     element.addEventListener('dragend', () => showWhereToDrop(null));
-    return element;
   }
 
   // Lights up the column where the dragged card can go. (FR2.5)
@@ -701,13 +977,13 @@
 
   function dropCard(cardId, columnId) {
     const result = engine.takeCard(game.round, playingAs, cardId, columnId);
-    showMove(cardId, result, () => view.describeTake(playingAs, cardId, columnId, result));
+    showMove(cardId, result, () => view.describeTake(game.round, playingAs, cardId, columnId, result));
   }
 
   function passTurn() {
     stopSimulation();
     const result = engine.pass(game.round, playingAs);
-    showMove(null, result, () => view.describePass(playingAs));
+    showMove(null, result, () => view.describePass(game.round, playingAs));
   }
 
   // Starts nothing while a limit or the guess is missing. (FR28.3, FR30.2)
@@ -718,7 +994,9 @@
       showMissing('intro-message', result, limitLists.intro);
       return;
     }
+    openStacks.clear();
     say(view.describeDay(game));
+    byId('board').scrollTop = 0; // A big board may still stand where the last round ended. (NFR65)
     byId('end-day').focus();
   }
 
@@ -789,7 +1067,7 @@
 
   // Draws each action after the timer is set, so that the page already knows it is on.
   function simulateNextAction() {
-    const milliseconds = chosenSpeed().secondsPerAction * 1000;
+    const milliseconds = 1000 * view.secondsPerStep(chosenSpeed().secondsPerAction, game.team); // (NFR70)
     simulationTimer = setTimeout(simulateNextAction, milliseconds);
     byId('board').style.setProperty('--action-time', `${milliseconds}ms`);
     isNewsBreak = false;
@@ -830,11 +1108,16 @@
     return [...byId('board').querySelectorAll('.card')];
   }
 
+  // Of every card, also of those in a closed stack, which are where their stack is. (FR37)
   function findCardPlaces() {
-    return new Map(findCardsOnBoard().map((card) => {
-      const { left, top } = card.getBoundingClientRect();
-      return [card.dataset.testid, { left, top, list: card.parentElement.dataset.testid }];
-    }));
+    const placeOf = (element) => {
+      const { left, top } = element.getBoundingClientRect();
+      return { left, top, list: element.parentElement.dataset.testid };
+    };
+    return new Map([
+      ...findCardsOnBoard().map((card) => [card.dataset.testid, placeOf(card)]),
+      ...[...stackOfCard].map(([cardId, { element }]) => [`card-${cardId}`, placeOf(element)]),
+    ]);
   }
 
   // The board is already drawn, so each card that changed lists starts from where it was before.
@@ -861,11 +1144,18 @@
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  // Only of cards and stacks that are in view: a big board scrolls below the titles of its columns. (NFR65)
   function findCoinPlaces() {
     if (wantsLessMotion()) return new Map();
-    return new Map(findCardsOnBoard().map((card) => [
-      card.dataset.testid, card.querySelector('.card-coins').getBoundingClientRect(),
-    ]));
+    const board = byId('board').getBoundingClientRect();
+    const highest = board.top + (view.describeTeamLook(game.team).isCompact ? STICKY_HEIGHT : 0);
+    const lowest = Math.min(board.bottom, window.innerHeight);
+    return new Map([
+      ...findCardsOnBoard().map((card) => [card.dataset.testid, { place: card.querySelector('.card-coins').getBoundingClientRect() }]),
+      ...[...stackOfCard].map(([cardId, { id, element }]) => (
+        [`card-${cardId}`, { place: element.querySelector('.stack-coins').getBoundingClientRect(), stackId: id }]
+      )),
+    ].filter(([, { place }]) => place.top >= highest && place.bottom <= lowest));
   }
 
   // Coins fall from where a card is now, or was before it left the board. They lie above the page, so that
@@ -873,9 +1163,17 @@
   function dropCoins(before) {
     if (wantsLessMotion()) return;
     const after = findCoinPlaces();
+    const smallFrom = {}; // How many small coins have fallen from each stack.
     for (const { cardId, count, isBig } of view.describeLosses(game.round).falling) {
-      const place = after.get(`card-${cardId}`) || before.get(`card-${cardId}`);
-      if (place) for (let index = 0; index < count; index += 1) dropCoin(place, index, isBig);
+      const found = after.get(`card-${cardId}`) || before.get(`card-${cardId}`);
+      if (!found) continue;
+      const { place, stackId } = found;
+      if (stackId && !isBig) {
+        smallFrom[stackId] = (smallFrom[stackId] || 0) + 1;
+        if (smallFrom[stackId] <= SMALL_COINS_PER_STACK) dropCoin(place, smallFrom[stackId] - 1, false);
+      } else {
+        for (let index = 0; index < count; index += 1) dropCoin(place, index, isBig);
+      }
     }
   }
 
@@ -894,23 +1192,40 @@
     fall.onfinish = () => coin.remove();
   }
 
-  // On to the next round, or after the last one to the results. (FR9.1)
+  // On to the next round, or after the last one to the results. (FR9.1, FR36.4)
   function leaveReview() {
+    resetTimer();
     if (engine.startNextRound(game).ok) showIntroduction();
     else showResults();
   }
 
-  // Randomness enters here and nowhere else. (FR1.4, FR3.3)
+  // With the team on the setup screen, unless a name is there twice. The game that was there ends. Randomness
+  // enters here and nowhere else. (FR1.4, FR3.3, FR33.4, FR33.6)
   function startNewGame() {
-    stopSimulation();
-    game = engine.newGame(Math.floor(Math.random() * engine.SEED_COUNT));
-    [{ id: playingAs }] = engine.TEAM;
-    for (const lists of Object.values(limitLists)) fillLimitLists(lists, null); // (FR28.1, FR31.6)
+    const names = readNames();
+    fillNames(names);
+    const team = engine.createTeam(chosenSize(), names);
+    const refusal = engine.whyNotTeam(team);
+    if (refusal) {
+      showDoubleName(refusal);
+      return;
+    }
+    resetTimer();
+    game = engine.newGame(Math.floor(Math.random() * engine.SEED_COUNT), { team });
+    [{ id: playingAs }] = game.team;
+    drawTeamLook();
+    createAllLimitLists();
     showIntroduction();
   }
 
-  byId('new-game').addEventListener('click', startNewGame);
-  byId('play-again').addEventListener('click', startNewGame);
+  const nameBoxes = createNameBoxes();
+  createTeamSizes();
+  createTimerMinutes();
+  byId('team-size').addEventListener('change', () => drawSetup(chosenSize()));
+  byId('start-game').addEventListener('click', startNewGame);
+  byId('back-to-game').addEventListener('click', goBackToGame);
+  byId('new-game').addEventListener('click', () => openSetup('new-game'));
+  byId('play-again').addEventListener('click', () => openSetup('play-again'));
   byId('start-round').addEventListener('click', startRound);
   byId('change-limits').addEventListener('click', openLimitsWindow);
   byId('confirm-limits').addEventListener('click', confirmLimits);
@@ -922,7 +1237,12 @@
   byId('simulation').addEventListener('input', changeSimulationSpeed);
   byId('simulation').addEventListener('change', startSimulation);
   byId('leave-board').addEventListener('click', showReview);
+  byId('timer-minutes').addEventListener('change', () => setTimer(timers.chooseMinutes(timer, Number(byId('timer-minutes').value))));
+  byId('timer-main').addEventListener('click', pressTimer);
+  byId('timer-reset').addEventListener('click', resetTimer);
+  byId('show-results').addEventListener('click', showReviewResults);
   byId('toggle-questions').addEventListener('click', () => showQuestions(byId('questions').hidden));
   byId('leave-review').addEventListener('click', leaveReview);
-  startNewGame();
+  setTimer(timer);
+  showSetup();
 })();

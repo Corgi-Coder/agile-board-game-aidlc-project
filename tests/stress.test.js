@@ -480,7 +480,7 @@ test('FR27.2 the new row comes just below the stressed days, with its own words 
   const results = [[3, 1], [1, 1], [2, 0], [0, 0]].map(([stressDefectsMade, stressDefectsFound]) => (
     { ...engine.summariseRound(makeRound(PULL, [])), stressDefectsMade, stressDefectsFound }
   ));
-  const { rows } = view.describeResults(results);
+  const { rows } = view.describeResults(results, engine.newGame(1).round);
   const index = rows.findIndex(({ label }) => label === 'Mistakes made under stress');
   assert.deepEqual([rows.length, rows[index - 1] && rows[index - 1].label], [11, 'Stressed days']);
   assert.deepEqual(rows[index], {

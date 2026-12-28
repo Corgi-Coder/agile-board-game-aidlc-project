@@ -75,6 +75,7 @@ h1, h2, h3, h4, p, ul {
   display: flex;
   align-items: center;
   gap: 16px;
+  min-height: 45px; /* Also without its button. */
   padding: 6px 16px;
   background: var(--dark);
   color: #ffffff;
@@ -154,6 +155,54 @@ h1, h2, h3, h4, p, ul {
 
 .top-bar :focus-visible {
   outline-color: #ffffff;
+}
+
+/* ---- Setting up the team (FR33) ---- */
+
+.panel-setup {
+  max-width: 780px;
+}
+
+.setup-size {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 16px;
+}
+
+.setup-size label, .team-name label {
+  font-weight: 600;
+}
+
+/* Read row by row, like the order in which people act. */
+.team-names {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 20px;
+}
+
+.team-name label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.team-name input {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--main);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.setup-note {
+  margin-top: 20px;
+}
+
+.setup-buttons {
+  display: flex;
+  gap: 12px;
 }
 
 /* ---- Introduction and end screen ---- */
@@ -288,7 +337,7 @@ h1, h2, h3, h4, p, ul {
   font-weight: 600;
 }
 
-.limit-list select {
+.list {
   min-width: 96px;
   padding: 6px 8px;
   border: 1px solid var(--main);
@@ -398,16 +447,89 @@ h1, h2, h3, h4, p, ul {
   vertical-align: bottom;
 }
 
-.review-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 28px;
-  align-items: start;
+/* A long pile takes several columns, so that it does not push the rest away. (FR38.3) */
+.review-pile-up .pile-cards {
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 7px 10px;
+}
+
+.review-chart {
+  max-width: 620px;
+}
+
+/* What is closed at first. (FR38.2) */
+.more {
+  margin-top: 26px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.more > summary {
+  color: var(--main-dark);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .review-buttons {
   display: flex;
   gap: 12px;
+}
+
+/* The timer for the discussion stays in view while the page scrolls. (FR36) */
+.timer {
+  position: sticky;
+  z-index: 2; /* Above the explanations in the tables. */
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.timer label {
+  font-weight: 600;
+}
+
+.panel .timer .button {
+  margin-top: 0;
+  padding: 6px 16px;
+}
+
+.timer-time {
+  min-width: 118px;
+  padding: 1px 10px;
+  border-radius: 6px;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Hard to miss, without a sound. (FR36.3) */
+.time-is-up {
+  background: var(--refused);
+  color: #ffffff;
+}
+
+.review-question {
+  margin: 18px 0 10px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.panel .results-title {
+  scroll-margin-top: 64px; /* Below the timer. */
+  font-size: 22px;
+}
+
+.results-title:focus {
+  outline: none;
 }
 
 .questions {
@@ -420,6 +542,11 @@ h1, h2, h3, h4, p, ul {
 
 .panel .questions li {
   margin: 8px 0 8px 22px;
+}
+
+.panel .questions-note {
+  margin: 10px 0 0;
+  font-size: 15px;
 }
 
 .headline {
@@ -967,6 +1094,7 @@ h1, h2, h3, h4, p, ul {
 
 .cards {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* Never wider than the column. (NFR65) */
   gap: 12px; /* A coin or a tag on a card stays clear of the card above, and of the heading. */
   padding-top: 7px;
   align-items: end; /* A card beside one with a tag keeps its own height. */
@@ -974,7 +1102,7 @@ h1, h2, h3, h4, p, ul {
 }
 
 .part-backlog .cards, .part-done .cards {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 4px;
 }
 
@@ -1272,6 +1400,332 @@ h1, h2, h3, h4, p, ul {
 
   .card-urgent .card-action {
     padding: 0 5px;
+  }
+}
+
+/* ---- As many people beside each other as fill their rows (NFR65) ---- */
+
+.per-row-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.per-row-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.per-row-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.per-row-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  .narrow-per-row-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .narrow-per-row-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---- A long name goes on a second line and is never cut off (NFR65) ---- */
+
+.person-name {
+  overflow-wrap: anywhere;
+}
+
+.card-line > span {
+  min-width: 0;
+}
+
+.card-person {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* The longest names take two lines rather than leave the card. */
+@media (max-width: 1100px) {
+  .card-person {
+    white-space: normal;
+  }
+}
+
+/* ---- The compact board of a team of 5 or more (NFR65) ---- */
+
+/* The people and the messages stay in view, and the board scrolls below them. In a very low window it keeps a
+   height that can be used, and the page scrolls as well. The top bar is as high as its button. */
+.big-team {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 47px);
+  min-height: min-content;
+}
+
+.big-team .people {
+  gap: 5px;
+}
+
+.big-team .message-bar {
+  margin: 6px 0;
+}
+
+/* The space at the top keeps a card that gets the focus clear of the titles. */
+.big-team .board {
+  flex: 1 1 0;
+  grid-template-columns: 168px minmax(0, 240fr) minmax(0, 450fr) minmax(0, 172fr) 168px;
+  gap: 6px;
+  min-height: 260px;
+  overflow-y: auto;
+  scroll-padding-top: 62px;
+  scrollbar-gutter: stable;
+}
+
+.big-team .column {
+  padding-top: 0;
+}
+
+.big-team .column-header {
+  position: sticky;
+  z-index: 5; /* Above the cards, their coins and the number that pops off. */
+  top: 0;
+  height: 28px;
+  padding-top: 4px;
+  background: var(--column);
+}
+
+.big-team .part h4 {
+  position: sticky;
+  z-index: 5;
+  top: 28px;
+  margin: 0;
+  padding-bottom: 3px;
+  background: var(--column);
+}
+
+.big-team .column-can-drop .column-header, .big-team .column-can-drop h4 {
+  background: var(--allowed-pale);
+}
+
+.big-team .person {
+  position: relative; /* Holds the words that only screen readers hear. */
+  padding-block: 1px;
+}
+
+.big-team .card-tag, .big-team .coin-amount {
+  font-size: 12px;
+}
+
+.big-team .card-doing {
+  padding: 3px 5px;
+  font-size: 12px;
+}
+
+.big-team .card-doing.card-problem {
+  padding: 1px 3px;
+}
+
+.big-team .card-doing.card-rework {
+  padding: 0 2px;
+}
+
+.big-team .card-person {
+  white-space: normal;
+}
+
+/* Two across in Dev, and one where there is less room. */
+.big-team .part-doing .cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr));
+  gap: 12px 5px;
+}
+
+.big-team .part-ready .cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 70px), 1fr));
+  gap: 11px 4px;
+}
+
+.big-team .column-analysis .part-doing {
+  flex: 0 0 62%;
+}
+
+.big-team .column-dev .part-doing {
+  flex: 0 0 64%;
+}
+
+.card-small {
+  padding: 3px 4px;
+  font-size: 12px;
+}
+
+/* What the card needs stands on a line of its own, so that it never covers the coins. */
+.card-small .card-tag {
+  position: static;
+  display: inline-block;
+  line-height: 15px;
+}
+
+/* ---- Stacks (FR37) ---- */
+
+/* The edges of two more cards behind it. */
+.stack {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 6px;
+  margin: 0 6px 5px 0;
+  padding: 3px 6px;
+  border: 1px solid var(--card-line);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 2px 2px 0 var(--surface), 3px 3px 0 var(--card-line), 5px 5px 0 var(--surface), 6px 6px 0 var(--card-line);
+  font-size: 12px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.stack-batch {
+  grid-column: auto;
+  padding: 2px 5px;
+}
+
+.stack-batch .stack-button {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.stack-batch .stack-coins {
+  gap: 3px;
+  white-space: nowrap;
+}
+
+/* "8.8 of 11" and its coin only just fit in the narrowest list. */
+.stack-batch {
+  margin-right: 5px;
+  padding: 1px 3px;
+}
+
+.stack-ready.stack-batch {
+  padding: 1px 2px;
+}
+
+.stack-batch .stack-coins {
+  gap: 2px;
+  letter-spacing: -0.4px;
+}
+
+.stack-batch .coin {
+  width: 11px;
+  height: 11px;
+}
+
+/* Waiting cards keep their look in a stack. */
+.stack-ready {
+  border: 2px dashed var(--waiting-line);
+  background: repeating-linear-gradient(135deg, var(--waiting) 0 8px, var(--waiting-stripe) 8px 16px);
+  box-shadow: 2px 2px 0 var(--waiting), 3px 3px 0 var(--waiting-line), 5px 5px 0 var(--waiting), 6px 6px 0 var(--waiting-line);
+}
+
+.stack-open {
+  grid-column: 1 / -1;
+  margin: 0;
+  box-shadow: none;
+}
+
+.stack-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--main-dark);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stack:hover .stack-button, .stack:hover .stack-close {
+  text-decoration: underline;
+}
+
+.stack-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.stack-coins .coin {
+  flex: none;
+}
+
+.stack-close {
+  color: var(--main-dark);
+  font-weight: 600;
+}
+
+@media (min-width: 1101px) {
+  /* The mood takes the whole width below the face. */
+  .big-team .person {
+    grid-template-areas: "face name name" "face role turn" "face capacity capacity" "mood mood mood";
+    padding: 1px 5px;
+    font-size: 13px;
+    line-height: 15px;
+    column-gap: 5px;
+  }
+
+  .big-team .person-role, .big-team .person-turn {
+    font-size: 12px;
+  }
+
+  .big-team .face-large {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .big-team .board {
+    grid-template-columns: 124px minmax(0, 226fr) minmax(0, 276fr) minmax(0, 146fr) 124px;
+    gap: 3px;
+  }
+
+  .big-team .column-analysis .part-doing, .big-team .column-dev .part-doing {
+    flex: 1 1 0;
+  }
+
+  .big-team .part-ready {
+    flex: 0 0 84px;
+  }
+
+  /* Too narrow for two batches beside each other. */
+  .big-team .stack-backlog.stack-batch {
+    grid-column: 1 / -1;
+  }
+
+  .big-team .card-backlog {
+    padding: 2px 4px;
+  }
+
+  /* So that the longest tag and three coins still fit beside each other. */
+  .big-team .card-tag {
+    left: 1px;
+    padding: 0 2px;
+    letter-spacing: -0.4px;
+  }
+
+  .big-team .card-tagged .card-coins {
+    right: 1px;
+  }
+
+  /* Room for the amount above the title. */
+  .big-team .card-done {
+    padding: 7px 4px 2px;
   }
 }
 
