@@ -1,20 +1,20 @@
 /* The look of the board game. Fonts come from the computer itself, never from the internet. (NFR6) */
 
-/* Every colour but white has its name here, and only here. The colours of the drawn animals are in
-   faces.js. (FR23.2) */
+/* Every colour but white has its name here, and only here. The colours of the drawn characters are in
+   faces.js. These are the ones of Professional, in which the page opens. (FR23.2, FR39.2) */
 :root {
-  --ink: #261c4d;
-  --ink-soft: #574d7d;
-  --page: #f4f1ff;
+  --ink: #12283f;
+  --ink-soft: #45596e;
+  --page: #f7fbff;
   --surface: #ffffff;
-  --line: #cfc4f3;
-  --main: #5a3cc4;
-  --main-dark: #43299f;
-  --main-pale: #e9e2ff;
-  --dark: #3f2b8c;
-  --label: #261c4d;
-  --column: #e2daf9;
-  --card-line: #8573bd;
+  --line: #c3def3;
+  --main: #1a6fb5;
+  --main-dark: #135a96;
+  --main-pale: #e6f3fd;
+  --dark: #1f74ba;
+  --label: #12283f;
+  --column: #e1f0fb;
+  --card-line: #5f8db3;
   --waiting: #fff3d6;
   --waiting-stripe: #ffe5b0;
   --waiting-line: #955500;
@@ -27,13 +27,49 @@
   --coin: #f7b718;
   --coin-light: #ffd964;
   --coin-dark: #8a5200;
-  --coin-lost: #d8d4e4;
+  --coin-lost: #d3dbe2;
 
   /* Only for the flow chart. */
-  --band-done: #4226a4;
-  --band-doing: #9b7fe6;
+  --band-done: #123f73;
+  --band-doing: #5b96cc;
   --band-waiting: #b87a00;
   --band-waiting-pale: #ffdf9a;
+}
+
+/* The colours that follow the theme. The others mean something, such as amber for waiting, and are the same
+   everywhere. (FR41.4, FR41.5) */
+:root[data-theme="nature"] {
+  --ink: #25301a;
+  --ink-soft: #505d40;
+  --page: #f6f8ec;
+  --line: #ccd9ac;
+  --main: #36501a;
+  --main-dark: #263b10;
+  --main-pale: #e8f0d0;
+  --dark: #2f4716;
+  --label: #25301a;
+  --column: #e4ebc6;
+  --card-line: #75883f;
+  --coin-lost: #d9dccf;
+  --band-done: #2f4716;
+  --band-doing: #7f9b38;
+}
+
+:root[data-theme="adventure"] {
+  --ink: #261c4d;
+  --ink-soft: #574d7d;
+  --page: #f4f1ff;
+  --line: #cfc4f3;
+  --main: #5a3cc4;
+  --main-dark: #43299f;
+  --main-pale: #e9e2ff;
+  --dark: #3f2b8c;
+  --label: #261c4d;
+  --column: #e2daf9;
+  --card-line: #8573bd;
+  --coin-lost: #d8d4e4;
+  --band-done: #4226a4;
+  --band-doing: #9b7fe6;
 }
 
 * {
@@ -159,6 +195,24 @@ h1, h2, h3, h4, p, ul {
 
 /* ---- Setting up the team (FR33) ---- */
 
+/* Below the top bar and behind the panel. (FR41.9) */
+.outlines {
+  position: fixed;
+  z-index: -1;
+  inset: 45px 0 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#outlines {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .panel-setup {
   max-width: 780px;
 }
@@ -170,6 +224,52 @@ h1, h2, h3, h4, p, ul {
   margin: 20px 0 16px;
 }
 
+/* The three themes, above the title. The chosen one also has a thicker edge and a check mark. (FR39.1) */
+.themes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.theme {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme:hover {
+  border-color: var(--main);
+}
+
+.theme-chosen {
+  border-color: var(--main);
+  background: var(--main-pale);
+  box-shadow: 0 0 0 1px var(--main);
+}
+
+.theme-chosen::after {
+  content: "\2713";
+  margin-left: auto;
+  color: var(--main-dark);
+  font-size: 18px;
+}
+
+.face-theme {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
 .setup-size label, .team-name label {
   font-weight: 600;
 }
@@ -178,22 +278,62 @@ h1, h2, h3, h4, p, ul {
 .team-names {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 20px;
+  gap: 14px 16px;
+}
+
+/* The face, and beside it the role, the name and its full form. The boxes in a row stay in line, also when a
+   role takes two lines. (FR40.3) */
+.team-name {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-content: end;
+  gap: 0 10px;
 }
 
 .team-name label {
-  display: block;
   margin-bottom: 4px;
+}
+
+.person-face {
+  grid-row: 1 / span 3;
+  align-self: end;
+  margin-bottom: 13px;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.person-face:hover {
+  box-shadow: 0 0 0 3px var(--main);
+}
+
+.face-setup {
+  display: block;
+  width: 52px;
+  height: 52px;
+}
+
+/* It keeps its height when it is empty, so that nothing moves. */
+.full-form {
+  grid-column: 2;
+  min-height: 17px;
+  color: var(--ink-soft);
+  font-size: 12px;
 }
 
 .team-name input {
   width: 100%;
-  padding: 7px 9px;
+  padding: 7px;
   border: 1px solid var(--main);
   border-radius: 6px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
+  font-size: 14px; /* So that a long name fits beside the face. (NFR73) */
 }
 
 .setup-note {
@@ -808,7 +948,6 @@ h1, h2, h3, h4, p, ul {
 .card-person {
   position: relative;
   padding-left: 21px;
-  white-space: nowrap;
 }
 
 .face-small {
@@ -854,6 +993,59 @@ h1, h2, h3, h4, p, ul {
   display: flex;
   gap: 12px;
   margin-top: 20px;
+}
+
+/* ---- Choosing a character (FR40.3) ---- */
+
+.window-wide {
+  width: 720px;
+}
+
+/* Two rows of six. */
+.characters {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.character {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.character:hover {
+  border-color: var(--main);
+}
+
+.character-own {
+  border-color: var(--main);
+  background: var(--main-pale);
+  box-shadow: 0 0 0 1px var(--main);
+}
+
+.character-now {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.face-choice {
+  width: 56px;
+  height: 56px;
 }
 
 /* ---- People and messages ---- */
@@ -1039,10 +1231,13 @@ h1, h2, h3, h4, p, ul {
   border-color: var(--main-dark);
 }
 
-/* Where the card being dragged can go. (FR2.5) */
+/* Where the card being dragged can go. The edge lies inside the column and over its border, so that nothing
+   moves, and stays green below the pointer. (FR2.5, FR41.6) */
 .column-can-drop {
-  border: 2px dashed var(--allowed);
+  border-color: var(--allowed);
   background: var(--allowed-pale);
+  outline: 3px solid var(--allowed);
+  outline-offset: -3px;
 }
 
 .column-header {
@@ -1441,17 +1636,11 @@ h1, h2, h3, h4, p, ul {
   min-width: 0;
 }
 
+/* The longest names take two lines rather than leave the card. (NFR73) */
 .card-person {
   display: inline-block;
   max-width: 100%;
   overflow-wrap: anywhere;
-}
-
-/* The longest names take two lines rather than leave the card. */
-@media (max-width: 1100px) {
-  .card-person {
-    white-space: normal;
-  }
 }
 
 /* ---- The compact board of a team of 5 or more (NFR65) ---- */
@@ -1508,6 +1697,11 @@ h1, h2, h3, h4, p, ul {
 
 .big-team .column-can-drop .column-header, .big-team .column-can-drop h4 {
   background: var(--allowed-pale);
+}
+
+/* The title lies over the inner part of the green edge, so it draws that part itself. (FR41.6) */
+.big-team .column-can-drop .column-header {
+  box-shadow: inset 0 1px 0 var(--allowed);
 }
 
 .big-team .person {

@@ -62,5 +62,13 @@
     "scope": "small-rules-increment",
     "status": "complete",
     "request": "5f53ea5d"
+  },
+  {
+    "uuid": "01a2bceb-b3bd-7b28-bde3-8fbba5ae4189",
+    "slug": "choose-a-theme",
+    "dirName": "261228-choose-a-theme",
+    "scope": "small-rules-increment",
+    "status": "complete",
+    "request": "edcac02c"
   }
 ]

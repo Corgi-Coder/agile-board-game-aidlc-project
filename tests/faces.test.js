@@ -1,6 +1,6 @@
 'use strict';
 
-// An animal for each person, and three moods. (FR24, FR25)
+// The drawings of the characters, and three moods. (FR24, FR25, FR41)
 // Most tests of the moods use a small board made by hand.
 
 const test = require('node:test');
@@ -9,45 +9,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const engine = require('../js/engine.js');
 const faces = require('../js/faces.js');
+const themes = require('../js/themes.js');
 const view = require('../js/view.js');
 
 const [PUSH, PULL, PULL_WITH_LIMITS] = engine.ROUND_POLICIES;
 const SEEDS = Array.from({ length: 200 }, (_, index) => index + 1);
 const PEOPLE = engine.TEAM.map(({ id }) => id);
-
-// ---- Four animals for each game ----
-
-test('FR24.2 in 200 games no two people share an animal, and every person gets each of the twelve', () => {
-  assert.equal(new Set(engine.ANIMAL_NAMES).size, 12);
-  const seen = Object.fromEntries(PEOPLE.map((id) => [id, new Set()]));
-  for (const seed of SEEDS) {
-    const { animals } = engine.newGame(seed);
-    assert.deepEqual(Object.keys(animals), PEOPLE);
-    assert.equal(new Set(Object.values(animals)).size, 4, `seed ${seed}`);
-    for (const id of PEOPLE) seen[id].add(animals[id]);
-  }
-  for (const id of PEOPLE) assert.deepEqual([...seen[id]].sort(), [...engine.ANIMAL_NAMES].sort(), id);
-});
-
-test('FR24.2 the same seed gives the same animals, and other seeds give others', () => {
-  for (const seed of [0, 7, 4294967295]) assert.deepEqual(engine.newGame(seed).animals, engine.newGame(seed).animals);
-  const drawn = new Set(SEEDS.map((seed) => Object.values(engine.newGame(seed).animals).join()));
-  assert.ok(drawn.size > 150, `${drawn.size} different sets`); // Of 1680 that are possible.
-});
-
-test('FR24.3 people keep their animal for all three rounds', () => {
-  const game = engine.newGame(3);
-  const atStart = { ...game.animals };
-  assert.equal(Object.keys(atStart).length, 4);
-  for (let roundIndex = 0; roundIndex < 3; roundIndex += 1) {
-    engine.startDay(game.round);
-    while (!engine.isRoundOver(game.round)) engine.endDayOfGame(game);
-    assert.deepEqual(game.animals, atStart);
-    engine.startNextRound(game);
-  }
-  assert.equal(game.roundIndex, 2);
-  assert.deepEqual(game.animals, atStart);
-});
 
 // ---- Time to spare, and yesterday ----
 
@@ -285,11 +252,14 @@ function outlineOf(name, mood) {
   )));
 }
 
-test('FR24.1 there is a drawing for exactly the eight animals that the game draws from', () => {
-  assert.deepEqual([...faces.NAMES].sort(), [...engine.ANIMAL_NAMES].sort());
+const drawingsOf = ({ characters }) => characters.map(({ drawing }) => drawing);
+
+test('FR24.1 FR40.1 there is a drawing for exactly the 36 characters of the three themes', () => {
+  assert.equal(faces.NAMES.length, 36);
+  assert.deepEqual([...faces.NAMES].sort(), themes.THEMES.flatMap(drawingsOf).sort());
 });
 
-test('FR24.1 FR25.1 every animal can be drawn in all three moods, from complete shapes', () => {
+test('FR24.1 FR25.1 FR40.1 every character can be drawn in all three moods, from complete shapes', () => {
   assert.deepEqual([...faces.MOODS].sort(), ['happy', 'relaxed', 'stressed']);
   for (const name of faces.NAMES) {
     for (const mood of faces.MOODS) {
@@ -304,8 +274,16 @@ test('FR24.1 FR25.1 every animal can be drawn in all three moods, from complete 
   }
 });
 
-test('FR24.6 no two animals have the same shapes, whatever their colours', () => {
-  for (const mood of faces.MOODS) assert.equal(new Set(faces.NAMES.map((name) => outlineOf(name, mood))).size, 12, mood);
+test('FR24.6 FR41.2 no two characters have the same shapes, whatever their colours, in a theme or in all three', () => {
+  for (const mood of faces.MOODS) assert.equal(new Set(faces.NAMES.map((name) => outlineOf(name, mood))).size, 36, mood);
+});
+
+test('FR41.3 the ring, the sweat and the mug are the same drawing for all 36 characters', () => {
+  for (const mood of faces.MOODS) {
+    const marks = new Set(faces.NAMES.map((name) => JSON.stringify(faces.describeFace(name, mood).marks)));
+    assert.equal(marks.size, 1, mood);
+  }
+  assert.deepEqual(faces.MOODS.map((mood) => faces.describeFace('bob', mood).marks.length > 0), faces.MOODS.map((mood) => mood !== 'happy'));
 });
 
 test('FR34.9 the dog, the pig, the koala and the tiger share no part of their head with another animal but in colour', () => {
@@ -329,8 +307,8 @@ test('FR25.1 NFR37 only a stressed face has a ring, in the named red of the game
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'css', 'styles.css'), 'utf8'), /^  --refused: #[0-9a-f]{6};$/m);
 });
 
-test('FR24.1 an unknown animal or mood is an error, never an empty face', () => {
-  assert.throws(() => faces.describeFace('dragon', 'happy'), /Unknown animal: dragon/);
+test('FR24.1 an unknown character or mood is an error, never an empty face', () => {
+  assert.throws(() => faces.describeFace('dragon', 'happy'), /Unknown character: dragon/);
   assert.throws(() => faces.describeFace('fox', 'bored'), /Unknown mood: bored/);
 });
 

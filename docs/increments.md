@@ -333,7 +333,35 @@ In:
 Out: joining from different computers, a new way of taking turns, choosing each
 person's role, a game of two rounds, and playing the manager in Round 1.
 
-## Increment 9: join from different computers
+## Increment 9: choose a theme
+
+**Question: can the look of the game be chosen to suit the group, without changing the lesson?**
+
+Agreed with the owner on 2026-12-28.
+
+In:
+- **Three themes**, chosen on the start screen. Changing it during a game is welcome if it is easy.
+  - Professional: light blue, and people with different skin tones and genders. The game opens in it,
+    as the safest choice for a facilitator.
+  - Nature: green, and the twelve animals.
+  - Adventure: purple, and characters from role playing games, such as a mage, a knight, an elf and a pirate.
+  - On the screen they are called "At the Office", "In the Wild" and "On a Quest".
+- **Ready-made names that fit the theme.** Penny the Pig, Oscar the Owl, Mike the Mage, Bob the Barbarian.
+  The name is "Bob" and the drawing is a barbarian. The full form is at the top of the board, and cards
+  and messages say "Bob". Professional has ordinary names.
+- **A ready-made name keeps its own character.** Typed names stay when the theme changes.
+- **Choosing a face.** A click on a face on the start screen shows all 12. Several people can have the
+  same face and the same name. (owner, 2026-12-28)
+- **Outlines behind the start screen** that fit the theme, such as briefcases, leaves and dragons.
+  (owner, after playing, 2026-12-28)
+
+The same in every theme: the rules, the words, the coffee mug, and the colours that carry meaning.
+The owner sees the drawings and colours before they go into the game.
+
+Out: remembering the theme between visits, other words for each theme,
+and sounds.
+
+## Increment 10: join from different computers
 
 **Question: can a whole class play at the same time, each on their own computer?**
 
@@ -356,11 +384,11 @@ Notes from the owner (2026-12-27):
 
 | # | Increment | Question it answers |
 |---|---|---|
-| 9 | Join from different computers (see above) | Can a whole class play at the same time? |
-| 10 | Practice round, follow one card | Can someone new understand it without help? |
-| 11 | Trial with a real group | Does it teach? |
+| 10 | Join from different computers (see above) | Can a whole class play at the same time? |
+| 11 | Practice round, follow one card | Can someone new understand it without help? |
+| 12 | Trial with a real group | Does it teach? |
 
-Without a place yet: stacks that turn into messy stacks as they grow (owner, 2026-12-27; it might get too chaotic), showing the results or playing a small chime when the discussion timer is up (owner, 2026-12-28), screens narrower than 940 pixels, a game of two rounds, playing the manager in Round 1, sick days, a Code Review column, due dates and the RPG theme.
+Without a place yet: stacks that turn into messy stacks as they grow (owner, 2026-12-27; it might get too chaotic), showing the results or playing a small chime when the discussion timer is up (owner, 2026-12-28), screens narrower than 940 pixels, a game of two rounds, playing the manager in Round 1, sick days, a Code Review column and due dates.
 
 ## How AI-DLC is used
 

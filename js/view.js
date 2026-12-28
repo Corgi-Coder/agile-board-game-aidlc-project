@@ -89,13 +89,44 @@
     };
   }
 
-  // (FR33.4)
-  function describeDoubleName({ name }) {
-    return `Two people are called ${name}. Change one of them.`;
+  // ---- Themes and characters ----
+
+  // For screen readers. (FR39.1, NFR74)
+  function describeTheme({ label }, isChosen) {
+    return isChosen ? `${label}, chosen` : label;
   }
+
+  // "Jack, barbarian", or "Leo: bald, brown beard, glasses" in a theme without kinds. (NFR74)
+  function describeCharacter(name, { kind, look }) {
+    return kind ? `${name}, ${kind.toLowerCase()}` : `${name}: ${look}`;
+  }
+
+  function describeFaceButton(name, character) {
+    return `${describeCharacter(name, character)}. Change character`;
+  }
+
+  // What screen readers hear after a choice. The place counts from 0, and a typed name has no full form. (FR40.3)
+  function describeNewCharacter(place, name, character, fullForm) {
+    return `${place + 1} is now ${fullForm || describeCharacter(name, character)}.`;
+  }
+
+  // (FR40.3)
+  function describeCharacterWindow(name) {
+    return `Choose a character for ${name}`;
+  }
+
+  // A character in that window, with the name of the person if it is their own. (FR40.3, FR40.7)
+  function describeChoice(nameInFull, character, ownerName) {
+    const now = ownerName === null ? null : `${ownerName} now`;
+    const words = character.kind ? nameInFull : describeCharacter(nameInFull, character);
+    return { inFull: [words, now].filter(Boolean).join(', '), now };
+  }
+
+  // ---- The board of a team ----
 
   // In place of the message on the board, which may still have the old name. (FR33.7)
   const NAMES_CORRECTED = 'Names corrected. The game goes on where it was.';
+  const THEME_CHANGED = 'The theme changed. The game goes on where it was.'; // It gave people other names. (FR39.4)
 
   // From this many people on, the board has small waiting cards and shorter words. (NFR65)
   const COMPACT_FROM = 5;
@@ -520,10 +551,13 @@
 
   // ---- People ----
 
-  function describeTurn({ passed, played, capacityLeft }) {
+  // Who is played or acts counts as well, unless the other words say more. (FR40.7)
+  function describeTurn({ passed, played, capacityLeft }, { isActing, isPlaying }) {
     if (passed) return 'Day ended';
-    if (!played) return 'Not played yet';
-    return capacityLeft > 0 ? 'Can still work' : 'Turn used';
+    if (played && capacityLeft <= 0) return 'Turn used';
+    if (isActing) return 'Their turn';
+    if (isPlaying) return 'Playing';
+    return played ? 'Can still work' : 'Not played yet';
   }
 
   // How someone is doing, with the words that say the same, or null when there is nothing to say. The first
@@ -539,8 +573,9 @@
     return { mood: 'happy', words: null };
   }
 
-  // Specialty, capacity left, mood and turn. (FR3.1, FR3.5, FR25.4)
-  function describePerson(round, personId) {
+  // Specialty, capacity left, mood and turn. In a big team only the box shows who is played or acts.
+  // (FR3.1, FR3.5, FR25.4, FR40.7, NFR65)
+  function describePerson(round, personId, doing = {}) {
     const person = engine.findPerson(round, personId);
     const personDay = round.personDays[personId];
     const day = Math.min(round.day, round.dayCount);
@@ -552,7 +587,7 @@
       capacity: `${personDay.capacityLeft} of ${formatCount(capacity, 'point')} left`,
       mood,
       moodWords: words,
-      turn: describeTurn(personDay),
+      turn: describeTurn(personDay, describeTeamLook(round.team).isCompact ? {} : doing),
     };
   }
 
@@ -804,10 +839,11 @@
   const NEWS_SECONDS = 4;
   const NEWS_BREAK = 'News break'; // In place of the speed, so that the wait does not look like a fault.
 
-  // A big team shows only the name, and screen readers hear this. (FR3.12, NFR65)
-  function describePersonName(round, personId, { isActing, isPlaying }) {
-    if (isActing) return `${nameOf(round, personId)}'s turn`;
-    return isPlaying ? `Playing as ${nameOf(round, personId)}` : nameOf(round, personId);
+  // The page shows only the name, in its full form if it has one, and screen readers hear this. (FR3.12, FR40.7, NFR65)
+  function describePersonName(round, personId, { isActing, isPlaying }, fullForm) {
+    const name = fullForm || nameOf(round, personId);
+    if (isActing) return `${name}'s turn`;
+    return isPlaying ? `Playing as ${name}` : name;
   }
 
   // What the automatic player just did. (FR3.12)
@@ -1246,9 +1282,14 @@
     NEWS_SECONDS,
     NEWS_BREAK,
     NAMES_CORRECTED,
+    THEME_CHANGED,
     secondsPerStep,
     describeSetup,
-    describeDoubleName,
+    describeTheme,
+    describeFaceButton,
+    describeNewCharacter,
+    describeCharacterWindow,
+    describeChoice,
     describeTeamLook,
     describeLosses,
     describeIntroduction,

@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const SCRIPTS = ['js/engine.js', 'js/view.js', 'js/timer.js', 'js/faces.js', 'js/page.js'];
+const SCRIPTS = ['js/engine.js', 'js/view.js', 'js/timer.js', 'js/faces.js', 'js/outlines.js', 'js/themes.js', 'js/page.js'];
 
 test('NFR6 the page loads only local classic scripts, in the order they need each other', () => {
   const tags = read('index.html').match(/<script\b[^>]*>/g);
@@ -219,20 +219,40 @@ test('FR22.1 the coins and tags on the first card of a list stay clear of the he
 
 // ---- The colours ----
 
-const [ROOT_RULE] = read('css/styles.css').replaceAll('\r\n', '\n').match(/^:root \{[^}]*\}/m);
-const COLOURS = Object.fromEntries([...ROOT_RULE.matchAll(/--([a-z-]+): (#[0-9a-f]{6});/g)].map(([, name, value]) => [name, value]));
+// The rules at the top of the style sheet: every colour, with the values of Professional, and then for each other
+// theme those that it changes. (FR41.4)
+const [ROOT_RULE, NATURE_RULE, ADVENTURE_RULE] = [':root', ':root[data-theme="nature"]', ':root[data-theme="adventure"]']
+  .map((selector) => `${readRule(selector).text.slice(1)}}`);
+const coloursOf = (rule) => Object.fromEntries([...rule.matchAll(/--([a-z-]+): (#[0-9a-f]{6});/g)].map(([, name, value]) => [name, value]));
+const COLOURS = coloursOf(ROOT_RULE);
 const WHITE = '#ffffff';
 
-// The approved colours, from design-system-mapping.md.
-const APPROVED = {
-  ink: '#261c4d', 'ink-soft': '#574d7d', page: '#f4f1ff', surface: WHITE, line: '#cfc4f3',
-  main: '#5a3cc4', 'main-dark': '#43299f', 'main-pale': '#e9e2ff', dark: '#3f2b8c', label: '#261c4d',
-  column: '#e2daf9', 'card-line': '#8573bd',
-  waiting: '#fff3d6', 'waiting-stripe': '#ffe5b0', 'waiting-line': '#955500',
+// The approved colours. Those that mean something are the same in every theme, from design-system-mapping.md.
+const FIXED = {
+  surface: WHITE, waiting: '#fff3d6', 'waiting-stripe': '#ffe5b0', 'waiting-line': '#955500',
   allowed: '#1b7a3d', 'allowed-pale': '#d9f2e0', refused: '#b3203f', 'refused-pale': '#ffe9ee',
   rework: '#0b6e68', hit: '#ffcfd8',
-  coin: '#f7b718', 'coin-light': '#ffd964', 'coin-dark': '#8a5200', 'coin-lost': '#d8d4e4',
-  'band-done': '#4226a4', 'band-doing': '#9b7fe6', 'band-waiting': '#b87a00', 'band-waiting-pale': '#ffdf9a',
+  coin: '#f7b718', 'coin-light': '#ffd964', 'coin-dark': '#8a5200',
+  'band-waiting': '#b87a00', 'band-waiting-pale': '#ffdf9a',
+};
+
+// The 14 that follow the theme, from entities.md of Increment 9. Those of Adventure are the ones from before.
+const BY_THEME = {
+  professional: {
+    ink: '#12283f', 'ink-soft': '#45596e', page: '#f7fbff', line: '#c3def3',
+    main: '#1a6fb5', 'main-dark': '#135a96', 'main-pale': '#e6f3fd', dark: '#1f74ba', label: '#12283f',
+    column: '#e1f0fb', 'card-line': '#5f8db3', 'coin-lost': '#d3dbe2', 'band-done': '#123f73', 'band-doing': '#5b96cc',
+  },
+  nature: {
+    ink: '#25301a', 'ink-soft': '#505d40', page: '#f6f8ec', line: '#ccd9ac',
+    main: '#36501a', 'main-dark': '#263b10', 'main-pale': '#e8f0d0', dark: '#2f4716', label: '#25301a',
+    column: '#e4ebc6', 'card-line': '#75883f', 'coin-lost': '#d9dccf', 'band-done': '#2f4716', 'band-doing': '#7f9b38',
+  },
+  adventure: {
+    ink: '#261c4d', 'ink-soft': '#574d7d', page: '#f4f1ff', line: '#cfc4f3',
+    main: '#5a3cc4', 'main-dark': '#43299f', 'main-pale': '#e9e2ff', dark: '#3f2b8c', label: '#261c4d',
+    column: '#e2daf9', 'card-line': '#8573bd', 'coin-lost': '#d8d4e4', 'band-done': '#4226a4', 'band-doing': '#9b7fe6',
+  },
 };
 
 // Those of Increment 4 that were replaced, with a name or without one.
@@ -241,13 +261,23 @@ const REPLACED = [
   '#fdecea', '#6b3a99', '#d3d8de', '#1762a5', '#3f97dd', '#f3d08a', '#dde3e9', '#dcefe2', '#9aa7b3', '#8795a3', '#ffd9d4',
 ];
 
-test('FR23.1 FR23.4 the game has exactly the approved colours, and the coins keep their gold', () => {
-  assert.deepEqual(COLOURS, APPROVED);
+test('FR23.1 FR23.4 FR39.2 the game has exactly the approved colours, at first those of Professional, and the coins keep their gold', () => {
+  assert.deepEqual(COLOURS, { ...FIXED, ...BY_THEME.professional });
+});
+
+test('FR41.4 FR41.5 another theme changes exactly the 14 colours that follow it, and none that mean something', () => {
+  for (const [id, rule] of [['nature', NATURE_RULE], ['adventure', ADVENTURE_RULE]]) {
+    assert.deepEqual(coloursOf(rule), BY_THEME[id], id);
+    assert.equal(rule.match(/[\w-]+:(?= )/g).length, 14, id); // No size, font or anything else.
+  }
+  for (const colours of Object.values(BY_THEME)) assert.deepEqual(Object.keys(colours).sort(), Object.keys(BY_THEME.adventure).sort());
+  assert.deepEqual(require('../js/themes.js').THEMES.map(({ id }) => id), Object.keys(BY_THEME));
+  assert.equal(read('css/styles.css').match(/data-theme/g).length, 2); // Nothing but these colours depends on the theme.
 });
 
 test('FR23.2 every colour but white is named in one place, and every name is used', () => {
   const css = read('css/styles.css').replaceAll('\r\n', '\n');
-  const rules = css.replace(ROOT_RULE, '');
+  const rules = [ROOT_RULE, NATURE_RULE, ADVENTURE_RULE].reduce((left, rule) => left.replace(rule, ''), css);
   const elsewhere = [rules, read('index.html'), ...SCRIPTS.filter((file) => file !== 'js/faces.js').map(read)].join('\n');
   assert.deepEqual([...new Set(elsewhere.match(/(?<!&)#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b(?!-)/gi))], [WHITE]); // #face-circle is no colour.
   assert.doesNotMatch(elsewhere, /\b(?:rgb|hsl|hwb|lab|lch|color)a?\(/);
@@ -263,7 +293,7 @@ test('FR23.2 none of the replaced colours is left', () => {
   for (const colour of REPLACED) assert.ok(!everything.includes(colour), colour);
 });
 
-test('FR23.3 tags and the urgent card have almost black labels, and the top bar is purple', () => {
+test('FR23.3 tags and the urgent card have almost black labels, and the top bar has the dark colour of the theme', () => {
   assert.match(readRule('.card-tag').text, /background: var\(--label\);/);
   assert.match(readRule('.card-urgent .card-title').text, /background: var\(--label\);/);
   assert.match(readRule('.top-bar').text, /background: var\(--dark\);/);
@@ -296,17 +326,20 @@ function contrastOf(first, second) {
   return (light + 0.05) / (dark + 0.05);
 }
 
-// Each colour with everything it is seen on.
+// Each colour with everything it is seen on, in every theme. (NFR72)
 function assertContrast(pairs, atLeast) {
-  for (const [name, backgrounds] of Object.entries(pairs)) {
-    for (const background of backgrounds) {
-      const contrast = contrastOf(COLOURS[name], COLOURS[background]);
-      assert.ok(contrast >= atLeast, `${name} on ${background}: ${contrast.toFixed(2)}`);
+  for (const [theme, rule] of [['professional', ''], ['nature', NATURE_RULE], ['adventure', ADVENTURE_RULE]]) {
+    const colours = { ...COLOURS, ...coloursOf(rule) };
+    for (const [name, backgrounds] of Object.entries(pairs)) {
+      for (const background of backgrounds) {
+        const contrast = contrastOf(colours[name], colours[background]);
+        assert.ok(contrast >= atLeast, `${theme}, ${name} on ${background}: ${contrast.toFixed(2)}`);
+      }
     }
   }
 }
 
-test('NFR37 text has a contrast of at least 4.5 to 1 on everything it is written on', () => {
+test('NFR37 NFR72 text has a contrast of at least 4.5 to 1 on everything it is written on', () => {
   assertContrast({
     ink: ['page', 'surface', 'main-pale', 'column', 'allowed-pale', 'waiting', 'waiting-stripe', 'refused-pale', 'hit'],
     'ink-soft': ['page', 'surface', 'main-pale', 'column', 'allowed-pale', 'waiting', 'waiting-stripe', 'refused-pale', 'hit'],
@@ -317,7 +350,7 @@ test('NFR37 text has a contrast of at least 4.5 to 1 on everything it is written
   }, 4.5);
 });
 
-test('NFR37 edges and marks that mean something have a contrast of at least 3 to 1', () => {
+test('NFR37 NFR72 edges and marks that mean something have a contrast of at least 3 to 1', () => {
   assertContrast({
     'card-line': ['column', 'surface'],
     'waiting-line': ['column', 'waiting', 'waiting-stripe', 'surface'],
@@ -368,9 +401,9 @@ test('NFR36 a small face is held by its name and adds no height to the card', ()
 
 // ---- A team of any size ----
 
-test('FR33.1 FR33.6 the setup has its number, the boxes, the message and the buttons in this order, and only it is open at first', () => {
+test('FR33.1 FR33.6 FR39.1 the setup has the themes, its number, the boxes and the buttons in this order, and only it is open at first', () => {
   const screen = readScreen('setup-screen');
-  assertInOrder(screen, ['setup-title', 'team-size', 'team-names', 'setup-message', 'setup-note', 'back-to-game', 'start-game']);
+  assertInOrder(screen, ['themes', 'setup-title', 'team-size', 'team-names', 'character-news', 'setup-note', 'back-to-game', 'start-game']);
   assert.match(screen, />Who is playing\?</);
   assert.ok(screen.includes('Pick the number of people and give them names. The game picks the roles.'));
   assert.doesNotMatch(screen.match(/<section [^>]*>/)[0], / hidden/);
@@ -389,7 +422,61 @@ test('NFR67 every new list, box and button has a label and a data-testid', () =>
     assert.match(html, new RegExp(`<button type="button" id="${id}"[^>]* data-testid="${id}"`), id);
   }
   assert.match(html, /<div id="team-names"[^>]* role="group" aria-labelledby="setup-title"/);
-  assert.match(html, /<p id="setup-message"[^>]* aria-live="polite"/);
+});
+
+test('FR40.9 nothing is left of the check and the message for a double name', () => {
+  assert.doesNotMatch(['index.html', 'css/styles.css', ...SCRIPTS].map(read).join('\n'), /setup-message|same-name|whyNotTeam|DoubleName|are called/);
+});
+
+test('FR39.1 FR40.3 NFR74 the themes are a named group, and what changed is said in a hidden line', () => {
+  const screen = readScreen('setup-screen');
+  assert.match(screen, /<div id="themes"[^>]* role="group" aria-label="Theme" data-testid="themes">/);
+  assert.match(screen, /<p id="character-news" class="visually-hidden" aria-live="polite" data-testid="character-news">/);
+});
+
+test('FR41.9 the outlines are only on the start screen, behind it, in the colour of lines, and not read aloud', () => {
+  const html = read('index.html');
+  const [svg] = html.match(/<svg class="outlines"[\s\S]*?<\/svg>/);
+  assert.equal(html.split('class="outlines"').length, 2);
+  const start = html.indexOf('id="setup-screen"');
+  assert.ok(html.indexOf(svg) > start && html.indexOf(svg) < html.indexOf('</section>', start));
+  assert.match(svg, /^<svg class="outlines" aria-hidden="true"/);
+  assert.match(svg, /<g id="outlines">/);
+  const css = read('css/styles.css');
+  const [, layer] = css.match(/^\.outlines \{([^}]*)\}/m);
+  for (const line of ['position: fixed;', 'z-index: -1;', 'pointer-events: none;']) assert.ok(layer.includes(line), line);
+  const [, lines] = css.match(/^#outlines \{([^}]*)\}/m);
+  for (const line of ['fill: none;', 'stroke: var(--line);']) assert.ok(lines.includes(line), line);
+});
+
+test('FR40.3 NFR74 the window with characters is a dialog with a title, a line, the characters and "Close"', () => {
+  const [dialog] = read('index.html').match(/<dialog id="character-window"[\s\S]*?<\/dialog>/) || [''];
+  assert.match(dialog, /^<dialog [^>]*aria-labelledby="character-window-title" data-testid="character-window">/);
+  assertInOrder(dialog, ['character-window-title', 'character-choices', 'close-characters']);
+  assert.ok(dialog.includes('More than one person can have the same one.'));
+  assert.match(dialog, /<div id="character-choices"[^>]* role="group" aria-labelledby="character-window-title"/);
+  assert.match(dialog, /<button type="button" id="close-characters"[^>]* data-testid="close-characters">Close</);
+});
+
+test('FR41.6 a column where a card can go has a solid green edge inside it, which takes no room and stays below the pointer', () => {
+  const { text, start } = readRule('.column-can-drop');
+  assert.match(text, /outline: 3px solid var\(--allowed\);/);
+  assert.match(text, /outline-offset: -3px;/);
+  assert.match(text, /border-color: var\(--allowed\);/);
+  assert.match(text, /background: var\(--allowed-pale\);/);
+  assert.doesNotMatch(text, /dashed|border(?:-width)?: \d/);
+  assert.ok(start > readRule('.column-drop-target').start); // Later rules win, also below the pointer.
+});
+
+test('NFR73 a long name takes two lines rather than leave its card, in a window of any width', () => {
+  const rules = [...read('css/styles.css').matchAll(/\n *\.card-person \{([^}]*)\}/g)].map(([, rule]) => rule);
+  assert.ok(rules.some((rule) => /overflow-wrap: anywhere;/.test(rule)));
+  for (const rule of rules) assert.doesNotMatch(rule, /nowrap/);
+});
+
+test('NFR77 nothing of a theme or a character needs anything but the page itself', () => {
+  assert.doesNotMatch(read('js/themes.js'), /document|require\(|BoardGame(?!Themes)/);
+  assert.doesNotMatch(read('index.html'), /<img\b|<iframe\b/);
 });
 
 test('FR36.5 what the timer announces is in a place of its own outside the screens, and the counting itself is not read aloud', () => {

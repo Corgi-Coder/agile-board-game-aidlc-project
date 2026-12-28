@@ -4,7 +4,7 @@ A small browser game that shows why limiting work in progress helps a team deliv
 
 **[Play it in your browser](https://corgi-coder.github.io/agile-board-game-aidlc-project/)**
 
-You run a team of 2 to 12 people: analysts, developers and testers. Type in everyone's name, or use the ready-made ones. You play three rounds with the same people and the same cards. Only the way of working changes:
+You run a team of 2 to 12 people: analysts, developers and testers. Type in everyone's name, or use the ready-made ones. Pick a theme that suits your group: **At the Office**, **In the Wild** with animals, or **On a Quest** with fantasy characters. You play three rounds with the same people and the same cards. Only the way of working changes:
 
 1. **Push in batches:** work is handed out, and cards move on in groups of four.
 2. **Pull:** people choose their own work and can start as much as they like.
@@ -14,7 +14,7 @@ Work also goes wrong, in the same way in every round. Problems block cards, some
 
 Plans change too. Cards are worth coins that fade every day, an urgent request comes in halfway, and the customer stops wanting some of the cards.
 
-Each person is a drawn animal. Its face shows how the day is going: happy with one card, stressed when juggling several, and relaxed with a coffee when nothing useful is left to do. Stressed people make more mistakes, and the results show how many.
+Each person has a drawn character, which you can change with a click on the start screen. The face shows how the day is going: happy with one card, stressed when juggling several, and relaxed with a coffee when nothing useful is left to do. Stressed people make more mistakes, and the results show how many.
 
 Before the second and third rounds, you guess whether the team will deliver more or less than last time. After each round, a short review first asks the group what they think happened. One click then shows four key figures and the worst pile-up. The other figures and a chart of where the cards were each day are under "More details". The review also has a discussion timer and questions for the group.
 
@@ -82,16 +82,17 @@ node --test "tests/*.test.js"
 
 ## Status
 
-Eight increments are finished:
+Nine increments are finished:
 
 1. A whole game for one person.
 2. Reviews, pile-ups and charts that explain the result.
 3. Problems, dependencies and defects, to see how each way of working recovers.
 4. Value that fades, an urgent request and a change of plan, to see how each way of working reacts.
-5. A brighter look, and animals whose moods show who is overloaded.
+5. A brighter look, and characters whose moods show who is overloaded.
 6. Mistakes that people make under stress, to see what overload costs.
 7. Limits that the players choose, a guess before each round and "What if?", to find out which limits work.
 8. Teams of 2 to 12 people with their own names, reviews that ask before they tell, and a discussion timer, so that someone can lead a game for a group.
+9. Three themes with their own colours, characters and names, so that the look suits the group. The rules and results are the same in each.
 
 Everyone shares one computer. Playing together on several computers is not built yet.
 

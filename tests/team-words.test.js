@@ -116,9 +116,67 @@ test('FR33.2 FR33.6 each box is labelled with the place and the role, and the bu
     'Your game is still there. A new game ends it. Going back keeps its 4 people, with the names above.');
 });
 
-test('FR33.4 the message about a double name says who, and what to do', () => {
-  const refusal = engine.whyNotTeam(engine.createTeam(3, ['Al', 'Sam', 'sam']));
-  assert.equal(view.describeDoubleName(refusal), 'Two people are called Sam. Change one of them.');
+// ---- Themes and characters ----
+
+const BOB = { name: 'Bob', kind: 'Barbarian' };
+const PRIYA = { name: 'Priya', look: 'long black hair, earrings' };
+
+test('FR39.1 NFR74 the button of a theme says whether it is the chosen one', () => {
+  assert.equal(view.describeTheme({ label: 'In the Wild' }, true), 'In the Wild, chosen');
+  assert.equal(view.describeTheme({ label: 'In the Wild' }, false), 'In the Wild');
+});
+
+test('FR40.3 NFR74 a face says who it is, what they look like, and that it can be changed', () => {
+  assert.equal(view.describeFaceButton('Bob', BOB), 'Bob, barbarian. Change character');
+  assert.equal(view.describeFaceButton('Jack', BOB), 'Jack, barbarian. Change character');
+  assert.equal(view.describeFaceButton('Priya', PRIYA), 'Priya: long black hair, earrings. Change character');
+  assert.equal(view.describeFaceButton('<b>Al</b>', BOB), '<b>Al</b>, barbarian. Change character');
+});
+
+test('FR40.3 NFR74 after a choice it says who has which character now, with the new name', () => {
+  assert.equal(view.describeNewCharacter(0, 'Bob', BOB, 'Bob the Barbarian'), '1 is now Bob the Barbarian.');
+  assert.equal(view.describeNewCharacter(0, 'Jack', BOB, null), '1 is now Jack, barbarian.');
+  assert.equal(view.describeNewCharacter(11, 'Priya', PRIYA, null), '12 is now Priya: long black hair, earrings.');
+  assert.equal(view.describeNewCharacter(1, '<b>Al</b>', PRIYA, null), '2 is now <b>Al</b>: long black hair, earrings.');
+});
+
+test('FR40.3 FR40.7 the window names the person, and marks their own character', () => {
+  assert.equal(view.describeCharacterWindow('<b>Al</b>'), 'Choose a character for <b>Al</b>');
+  assert.deepEqual(view.describeChoice('Bob the Barbarian', BOB, null), { inFull: 'Bob the Barbarian', now: null });
+  assert.deepEqual(view.describeChoice('Bob the Barbarian', BOB, 'Jack'), { inFull: 'Bob the Barbarian, Jack now', now: 'Jack now' });
+  assert.deepEqual(view.describeChoice('Priya', PRIYA, null), { inFull: 'Priya: long black hair, earrings', now: null });
+  assert.deepEqual(view.describeChoice('Priya', PRIYA, '<b>Al</b>'),
+    { inFull: 'Priya: long black hair, earrings, <b>Al</b> now', now: '<b>Al</b> now' });
+});
+
+test('FR40.7 with up to 4 people "Playing" and "Their turn" stand beside the role, and with more they do not', () => {
+  for (const [size, turns] of [[2, ['Playing', 'Their turn']], [4, ['Playing', 'Their turn']], [5, ['Not played yet', 'Not played yet']]]) {
+    const { round } = engine.newGame(1, { team: engine.createTeam(size) });
+    assert.equal(view.describePerson(round, 'priya').turn, 'Not played yet');
+    assert.deepEqual([
+      view.describePerson(round, 'priya', { isPlaying: true }).turn, view.describePerson(round, 'priya', { isActing: true }).turn,
+    ], turns, `${size} people`);
+  }
+});
+
+test('FR40.7 "Playing" replaces "Can still work", while "Turn used" and "Day ended" stay because they say more', () => {
+  const { round } = engine.newGame(1);
+  const doing = [{}, { isPlaying: true }, { isActing: true }];
+  const turns = () => doing.map((each) => view.describePerson(round, 'amir', each).turn);
+  Object.assign(round.personDays.amir, { played: true });
+  assert.deepEqual(turns(), ['Can still work', 'Playing', 'Their turn']);
+  round.personDays.amir.capacityLeft = 0;
+  assert.deepEqual(turns(), ['Turn used', 'Turn used', 'Turn used']);
+  round.personDays.amir.passed = true;
+  assert.deepEqual(turns(), ['Day ended', 'Day ended', 'Day ended']);
+});
+
+test('FR40.7 NFR74 screen readers hear the full form with who is played or acts, and a typed name as it is', () => {
+  const { round } = engine.newGame(1, { team: engine.createTeam(4, ['Bob', '<b>Al</b>']) });
+  const heard = (id, doing) => view.describePersonName(round, id, doing, id === 'amir' ? 'Bob the Barbarian' : null);
+  assert.deepEqual([heard('amir', {}), heard('amir', { isPlaying: true }), heard('amir', { isActing: true })],
+    ['Bob the Barbarian', 'Playing as Bob the Barbarian', 'Bob the Barbarian\'s turn']);
+  assert.equal(heard('priya', { isPlaying: true }), 'Playing as <b>Al</b>');
 });
 
 test('FR34.3 someone with two specialties is shown as both', () => {

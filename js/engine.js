@@ -21,13 +21,8 @@
   const READY_MADE_NAMES = ['Amir', 'Priya', 'Sam', 'Tess', 'Noor', 'Leo', 'Mei', 'Ravi', 'Zoe', 'Omar', 'Ines', 'Kofi'];
   const LONGEST_NAME = 14; // In characters. (FR33.4)
 
-  // Each person is one of these. The drawings are in faces.js. (FR24.1, FR34.9)
-  const ANIMAL_NAMES = ['fox', 'cat', 'bear', 'owl', 'rabbit', 'panda', 'frog', 'penguin', 'dog', 'pig', 'koala', 'tiger'];
-
-  // Changes the seed for the animals, so that drawing them leaves every other number as it was. (NFR34)
-  const ANIMAL_SEED_CHANGE = 0x9e3779b9;
-
-  // And for the cards that stress can spoil, for the same reason. (NFR43)
+  // Changes the seed for the cards that stress can spoil, so that drawing them leaves every other number as it
+  // was. (NFR43)
   const STRESS_SEED_CHANGE = 0x5bd1e995;
 
   // The one set of numbers that every round shares. The counts are those for 24 cards, which is the deck of
@@ -99,10 +94,10 @@
   // ---- The team ----
 
   // Typed names are tidied: no spaces at the ends, single ones inside, and not too long. An empty one becomes
-  // the ready-made name of its place, which counts from 0. (FR33.3, FR33.4)
-  function tidyName(name, place) {
+  // the ready-made name of its place, which counts from 0, or the one that is given. (FR33.3, FR33.4, FR40.8)
+  function tidyName(name, place, readyMadeName = READY_MADE_NAMES[place]) {
     const tidied = String(name === undefined ? '' : name).replace(/\s+/g, ' ').trim().slice(0, LONGEST_NAME).trim();
-    return tidied || READY_MADE_NAMES[place];
+    return tidied || readyMadeName;
   }
 
   function specialtiesFor(size) {
@@ -121,20 +116,12 @@
   // The four people of a game for which no team is given. Only what is called without a team uses them. (NFR58)
   const TEAM = createTeam(DEFAULT_SIZE);
 
-  // The first two people with the same name, whatever the capitals, or null. Accents do count. (FR33.4)
-  function whyNotTeam(team) {
-    const names = team.map(({ name }) => name.normalize().toLowerCase());
-    const place = names.findIndex((name, index) => names.indexOf(name) < index);
-    return place < 0 ? null : refuse('same-name', { name: team[names.indexOf(names[place])].name, place });
-  }
-
-  // Only names can change during a game. Every round refers to this same list, so they count at once. (FR33.7)
+  // Only names can change during a game, and several people can have the same one. Every round refers to this same
+  // list, so they count at once. (FR33.7, FR40.9)
   function correctNames(team, names) {
-    const corrected = team.map((person, place) => ({ ...person, name: tidyName(names[place], place) }));
-    const refusal = whyNotTeam(corrected);
-    if (refusal) return refusal;
-    const isChanged = corrected.some(({ name }, place) => name !== team[place].name);
-    corrected.forEach(({ name }, place) => { team[place].name = name; });
+    const corrected = team.map((_, place) => tidyName(names[place], place));
+    const isChanged = corrected.some((name, place) => name !== team[place].name);
+    corrected.forEach((name, place) => { team[place].name = name; });
     return { ok: true, isChanged };
   }
 
@@ -219,13 +206,6 @@
       [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
     }
     return shuffled;
-  }
-
-  // A different animal for each person, from random numbers of their own. (FR24.2, NFR34)
-  function drawAnimals(seed, team) {
-    const random = createRandom(seed ^ ANIMAL_SEED_CHANGE);
-    const namesLeft = [...ANIMAL_NAMES];
-    return Object.fromEntries(team.map(({ id }) => [id, takeAny(random, namesLeft)]));
   }
 
   // The cards that get a defect if someone stressed works on them in Dev, from random numbers of their own. Each
@@ -1299,7 +1279,6 @@
       stressIsOn,
       plansChange,
       dayCount,
-      animals: drawAnimals(seed, team), // By person, for all three rounds. (FR24.2, FR24.3)
       roundIndex: 0,
       results: [],
       reviews: [],
@@ -1439,7 +1418,6 @@
     TEAM_SIZES,
     READY_MADE_NAMES,
     LONGEST_NAME,
-    ANIMAL_NAMES,
     NUMBERS,
     URGENT_CARD_ID,
     ROUND_POLICIES,
@@ -1448,7 +1426,6 @@
     TYPICAL_GAME_COUNT,
     tidyName,
     createTeam,
-    whyNotTeam,
     correctNames,
     numbersFor,
     drawSetup,

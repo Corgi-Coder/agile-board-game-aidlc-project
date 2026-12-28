@@ -52,3 +52,6 @@ Add notes while playing. Sort them afterwards: fix now, next increment, later, n
 | 2026-12-28 | 8 | The final comparison: "Much better." | Not overwhelming | Yes. |
 | 2026-12-28 | 8 | With the browser on half the screen, "the cards are breaking past their columns". | Cards stay in their column | Fix now: done, although it could wait. It also happened in wider windows. |
 | 2026-12-28 | 8 | When the timer is up, it "should auto show the results or maybe play a small chime". | Something happens when time is up | Later. |
+| 2026-12-28 | 9 | Would you open it in front of any class? "Yes. Although I'm not sure I like the theme titles as they are." | Titles with more character | Fix now: done. At the Office, In the Wild and On a Quest. |
+| 2026-12-28 | 9 | Leo and Noor "appear odd at first", Tess could use another hairstyle, and "not a fan of the gnome or dwarf". | Characters that look right at first sight | Fix now: done. Three are drawn again, and a valkyrie and a pirate replace the other two. |
+| 2026-12-28 | 9 | "We could probably add a bit of whimsy to the starting page." | Outlines over the background that fit the theme | Fix now: done. |

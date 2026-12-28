@@ -1,0 +1,301 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR39.1",
+    "FR39.2",
+    "FR39.3",
+    "FR39.4",
+    "FR39.5",
+    "FR40.1",
+    "FR40.2",
+    "FR40.3",
+    "FR40.4",
+    "FR40.5",
+    "FR40.6",
+    "FR40.7",
+    "FR40.8",
+    "FR40.9",
+    "FR40.10",
+    "FR40.11",
+    "FR41.1",
+    "FR41.2",
+    "FR41.3",
+    "FR41.4",
+    "FR41.5",
+    "FR41.6",
+    "FR41.7",
+    "FR41.8",
+    "NFR71",
+    "NFR72",
+    "NFR73",
+    "NFR74",
+    "NFR75",
+    "NFR76",
+    "NFR77",
+    "NFR78",
+    "BR32.1",
+    "BR32.2",
+    "BR32.3",
+    "BR32.4",
+    "BR33.1",
+    "BR33.2",
+    "BR33.3",
+    "BR33.4",
+    "BR33.5",
+    "BR33.7",
+    "BR33.6",
+    "BR34.1",
+    "BR34.2",
+    "BR34.3",
+    "BR34.4",
+    "BR34.5",
+    "BR34.6"
+  ],
+  "coverage": [
+    {
+      "id": "FR39.1",
+      "status": "OK",
+      "target": "js/themes.js"
+    },
+    {
+      "id": "FR39.2",
+      "status": "OK",
+      "target": "js/themes.js"
+    },
+    {
+      "id": "FR39.3",
+      "status": "OK",
+      "target": "js/page.js"
+    },
+    {
+      "id": "FR39.4",
+      "status": "OK",
+      "target": "js/page.js"
+    },
+    {
+      "id": "FR39.5",
+      "status": "OK",
+      "target": "js/page.js"
+    },
+    {
+      "id": "FR40.1",
+      "status": "OK",
+      "target": "js/faces.js"
+    },
+    {
+      "id": "FR40.2",
+      "status": "OK",
+      "target": "js/themes.js"
+    },
+    {
+      "id": "FR40.3",
+      "status": "OK",
+      "target": "js/page.js"
+    },
+    {
+      "id": "FR40.4",
+      "status": "OK",
+      "target": "js/themes.js"
+    },
+    {
+      "id": "FR40.5",
+      "status": "OK",
+      "target": "js/themes.js"
+    },
+    {
+      "id": "FR40.6",
+      "status": "OK",
+      "target": "js/themes.js"
+    },
+    {
+      "id": "FR40.7",
+      "status": "OK",
+      "target": "js/page.js"
+    },
+    {
+      "id": "FR40.8",
+      "status": "OK",
+      "target": "js/page.js"
+    },
+    {
+      "id": "FR40.9",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "FR40.10",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "FR40.11",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "FR41.1",
+      "status": "OK",
+      "target": "js/faces.js"
+    },
+    {
+      "id": "FR41.2",
+      "status": "OK",
+      "target": "tests/faces.test.js"
+    },
+    {
+      "id": "FR41.3",
+      "status": "OK",
+      "target": "js/faces.js"
+    },
+    {
+      "id": "FR41.4",
+      "status": "OK",
+      "target": "css/styles.css"
+    },
+    {
+      "id": "FR41.5",
+      "status": "OK",
+      "target": "css/styles.css"
+    },
+    {
+      "id": "FR41.6",
+      "status": "OK",
+      "target": "css/styles.css"
+    },
+    {
+      "id": "FR41.7",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "FR41.8",
+      "status": "OK",
+      "target": "js/faces.js"
+    },
+    {
+      "id": "NFR71",
+      "status": "OK",
+      "target": "tests/unchanged-rules.test.js"
+    },
+    {
+      "id": "NFR72",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "NFR73",
+      "status": "OK",
+      "target": "css/styles.css"
+    },
+    {
+      "id": "NFR74",
+      "status": "OK",
+      "target": "js/page.js"
+    },
+    {
+      "id": "NFR75",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "NFR76",
+      "status": "OK",
+      "target": "tests/page.test.js"
+    },
+    {
+      "id": "NFR77",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "NFR78",
+      "status": "N/A",
+      "target": "Only the owner can answer this, by playing the finished increment."
+    },
+    {
+      "id": "BR32.1",
+      "status": "OK",
+      "target": "js/themes.js"
+    },
+    {
+      "id": "BR32.2",
+      "status": "OK",
+      "target": "js/page.js"
+    },
+    {
+      "id": "BR32.3",
+      "status": "OK",
+      "target": "js/page.js"
+    },
+    {
+      "id": "BR32.4",
+      "status": "OK",
+      "target": "js/page.js"
+    },
+    {
+      "id": "BR33.1",
+      "status": "OK",
+      "target": "js/themes.js"
+    },
+    {
+      "id": "BR33.2",
+      "status": "OK",
+      "target": "js/themes.js"
+    },
+    {
+      "id": "BR33.3",
+      "status": "OK",
+      "target": "js/page.js"
+    },
+    {
+      "id": "BR33.4",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "BR33.5",
+      "status": "OK",
+      "target": "js/themes.js"
+    },
+    {
+      "id": "BR33.7",
+      "status": "OK",
+      "target": "js/view.js"
+    },
+    {
+      "id": "BR33.6",
+      "status": "OK",
+      "target": "js/engine.js"
+    },
+    {
+      "id": "BR34.1",
+      "status": "OK",
+      "target": "js/faces.js"
+    },
+    {
+      "id": "BR34.2",
+      "status": "OK",
+      "target": "js/faces.js"
+    },
+    {
+      "id": "BR34.3",
+      "status": "OK",
+      "target": "css/styles.css"
+    },
+    {
+      "id": "BR34.4",
+      "status": "OK",
+      "target": "css/styles.css"
+    },
+    {
+      "id": "BR34.5",
+      "status": "OK",
+      "target": "tests/page-files.test.js"
+    },
+    {
+      "id": "BR34.6",
+      "status": "OK",
+      "target": "js/faces.js"
+    }
+  ]
+}

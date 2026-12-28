@@ -19,8 +19,15 @@
   </header>
 
   <main>
-    <!-- Shown first, and again for every new game. The numbers and the boxes are made in page.js. (FR33) -->
+    <!-- Shown first, and again for every new game. The themes, the numbers, the faces and the boxes are made in
+         page.js. (FR33, FR39, FR40) -->
     <section id="setup-screen" class="panel panel-setup" data-testid="setup-screen">
+      <!-- Behind the whole screen, and only for looks. The outlines are made in page.js. (FR41.9) -->
+      <svg class="outlines" aria-hidden="true">
+        <pattern id="outline-tile" width="400" height="340" patternUnits="userSpaceOnUse"><g id="outlines"></g></pattern>
+        <rect width="100%" height="100%" fill="url(#outline-tile)"></rect>
+      </svg>
+      <div id="themes" class="themes" role="group" aria-label="Theme" data-testid="themes"></div>
       <h2 id="setup-title" tabindex="-1">Who is playing?</h2>
       <p>Pick the number of people and give them names. The game picks the roles.</p>
       <p class="setup-size">
@@ -28,8 +35,8 @@
         <select id="team-size" class="list" data-testid="team-size"></select>
       </p>
       <div id="team-names" class="team-names" role="group" aria-labelledby="setup-title" data-testid="team-names"></div>
-      <!-- Two people with the same name. (FR33.4) -->
-      <p id="setup-message" class="missing" aria-live="polite" data-testid="setup-message"></p>
+      <!-- Who has which character now, for screen readers. (FR40.3, NFR74) -->
+      <p id="character-news" class="visually-hidden" aria-live="polite" data-testid="character-news"></p>
       <!-- Only while there is a game to go back to. (FR33.7) -->
       <p id="setup-note" class="setup-note" data-testid="setup-note" hidden></p>
       <div class="setup-buttons">
@@ -202,6 +209,17 @@
     </div>
   </dialog>
 
+  <!-- Over the start screen. The 12 characters of the theme are made in page.js. Escape closes it, like "Close".
+       (FR40.3) -->
+  <dialog id="character-window" class="window window-wide" aria-labelledby="character-window-title" data-testid="character-window">
+    <h2 id="character-window-title"></h2>
+    <p>More than one person can have the same one.</p>
+    <div id="character-choices" class="characters" role="group" aria-labelledby="character-window-title" data-testid="character-choices"></div>
+    <div class="window-buttons">
+      <button type="button" id="close-characters" class="button" data-testid="close-characters">Close</button>
+    </div>
+  </dialog>
+
   <!-- The stripes of the Waiting band, shared by every chart, and the circle that every face is cut to.
        In a drawing with "display: none" they would not work. (FR11.5, FR24.4) -->
   <svg id="chart-patterns" class="visually-hidden" aria-hidden="true">
@@ -226,6 +244,8 @@
   <script src="js/view.js"></script>
   <script src="js/timer.js"></script>
   <script src="js/faces.js"></script>
+  <script src="js/outlines.js"></script>
+  <script src="js/themes.js"></script>
   <script src="js/page.js"></script>
 </body>
 </html>
