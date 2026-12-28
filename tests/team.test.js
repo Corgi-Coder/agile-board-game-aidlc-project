@@ -4,6 +4,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const engine = require('../js/engine.js');
 
 const [PUSH, PULL, PULL_WITH_LIMITS] = engine.ROUND_POLICIES;
@@ -84,14 +86,19 @@ test('FR33.3 FR33.4 names are tidied: no spaces at the ends, single ones inside,
   assert.deepEqual(engine.createTeam(3, [' Bo ', '', 'Cy']).map(({ name }) => name), ['Bo', 'Priya', 'Cy']);
 });
 
-test('FR33.4 two people with the same name are refused, whatever the capitals: the first pair, and the place of the second', () => {
-  const refusalFor = (...names) => engine.whyNotTeam(engine.createTeam(names.length, names));
-  assert.equal(refusalFor('Al', 'Bo', 'Cy'), null);
-  assert.deepEqual(refusalFor('Al', 'Sam', 'sAM'), { ok: false, reason: 'same-name', name: 'Sam', place: 2 });
-  assert.deepEqual(refusalFor('Bo', 'Al', 'Al', 'Bo'), { ok: false, reason: 'same-name', name: 'Al', place: 2 });
-  assert.deepEqual(refusalFor('Priya', ''), { ok: false, reason: 'same-name', name: 'Priya', place: 1 }); // Also a ready-made one.
-  assert.equal(refusalFor('Zoe', 'Zo\u00eb'), null);
-  assert.equal(refusalFor('Zo\u00eb', 'Zoe\u0308').reason, 'same-name'); // The same letter, written in two ways.
+test('FR40.9 FR33.4 a team with double names starts, and the people are told apart by their place', () => {
+  for (const names of [['Bob', 'Bob'], ['Al', 'Sam', 'sAM'], Array(12).fill('Bob')]) {
+    const game = engine.newGame(1, { team: engine.createTeam(names.length, names) });
+    assert.equal(engine.startRound(game).ok, true);
+    assert.deepEqual(game.team.map(({ name }) => name), names);
+    assert.equal(new Set(game.team.map(({ id }) => id)).size, names.length);
+  }
+  assert.equal(engine.whyNotTeam, undefined); // The check is gone, not only unused.
+});
+
+test('FR40.8 an empty name can get another ready-made name than that of its place', () => {
+  assert.equal(engine.tidyName('  ', 0, 'Bob'), 'Bob');
+  assert.equal(engine.tidyName(' Al ', 0, 'Bob'), 'Al');
 });
 
 test('FR33.7 correcting names changes them everywhere at once, and nothing else', () => {
@@ -107,10 +114,10 @@ test('FR33.7 correcting names changes them everywhere at once, and nothing else'
   assert.deepEqual(game, before);
 });
 
-test('FR33.7 a double name is refused when correcting, and no name changes', () => {
+test('FR40.9 FR33.7 a double name is fine when correcting too', () => {
   const team = engine.createTeam(3);
-  assert.deepEqual(engine.correctNames(team, ['Al', 'Bo', 'al']), { ok: false, reason: 'same-name', name: 'Al', place: 2 });
-  assert.deepEqual(team, engine.createTeam(3));
+  assert.deepEqual(engine.correctNames(team, ['Al', 'Bo', 'Al']), { ok: true, isChanged: true });
+  assert.deepEqual(team.map(({ id, name }) => [id, name]), [['amir', 'Al'], ['priya', 'Bo'], ['sam', 'Al']]);
 });
 
 // ---- The deck ----
@@ -184,19 +191,32 @@ test('NFR58 without a team, a setup, a round, a game and a try are those of the 
   assert.equal(engine.newGame(5).team[0].name, 'Amir'); // One game never renames the people of another.
 });
 
-test('FR34.9 no two people in a game share an animal, for every size, and everyone can get each of the 12', () => {
-  assert.equal(new Set(engine.ANIMAL_NAMES).size, 12);
-  for (const size of SIZES) {
-    const team = engine.createTeam(size);
-    const seenByFirst = new Set();
-    for (let seed = 1; seed <= 200; seed += 1) {
-      const { animals } = engine.newGame(seed, { team });
-      assert.deepEqual(Object.keys(animals), team.map(({ id }) => id));
-      assert.equal(new Set(Object.values(animals)).size, size, `${size} people, seed ${seed}`);
-      seenByFirst.add(animals.amir);
+test('FR40.9 NFR71 a whole game in which all are called Bob plays exactly like one in which all names differ', () => {
+  const play = (names) => {
+    const game = engine.newGame(7, { team: engine.createTeam(12, names) });
+    let movesByHand = 0;
+    for (let roundIndex = 0; roundIndex < 3; roundIndex += 1) {
+      assert.equal(engine.startRound(game, { limits: limitsOf(3, 6, 3), guess: 'same' }).ok, true);
+      for (const [index, id] of ['priya', 'sam'].entries()) {
+        if (engine.takeCard(game.round, id, index + 1, 'analysis').ok) movesByHand += 1;
+      }
+      while (!engine.isRoundOver(game.round)) engine.endDayOfGame(game);
+      engine.startNextRound(game);
     }
-    assert.equal(seenByFirst.size, 12, `${size} people`);
-  }
+    assert.ok(movesByHand > 0);
+    assert.deepEqual(game.team.map(({ name }) => name), names);
+    engine.correctNames(game.team, READY_MADE); // So that only the names could differ.
+    return game;
+  };
+  assert.deepEqual(play(Array(12).fill('Bob')), play(READY_MADE));
+});
+
+test('FR40.10 FR40.11 the game knows no character and no theme', () => {
+  const game = engine.newGame(1);
+  assert.deepEqual(Object.keys(game.team[0]).sort(), ['id', 'name', 'specialties']);
+  for (const field of ['animals', 'characters', 'theme']) assert.ok(!(field in game), field);
+  const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'engine.js'), 'utf8');
+  assert.doesNotMatch(source, /animal|\btheme|barbarian|\bfaces?\.js/i);
 });
 
 // ---- Playing ----

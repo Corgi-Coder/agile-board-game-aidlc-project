@@ -1,5 +1,6 @@
 // Draws the page and handles drags and clicks. The rules live in engine.js, the
-// words in view.js, the timer in timer.js and the drawings of the animals in faces.js.
+// words in view.js, the timer in timer.js, the characters in themes.js and their drawings in faces.js.
+// The outlines behind the start screen are in outlines.js.
 // All text goes in through textContent, never as HTML.
 (function () {
   'use strict';
@@ -8,6 +9,8 @@
   const view = window.BoardGameView;
   const timers = window.BoardGameTimer;
   const faces = window.BoardGameFaces;
+  const outlines = window.BoardGameOutlines;
+  const themes = window.BoardGameThemes;
   const SCREENS = ['setup-screen', 'intro-screen', 'board-screen', 'review-screen', 'results-screen'];
   const CHART = { height: 230, left: 24, right: 10, top: 24, bottom: 34 }; // The space around the bands.
 
@@ -15,6 +18,8 @@
   const SMALL_COINS_PER_STACK = 3; // A stack loses more, but a shower of coins says no more. (FR37.4)
   const CLOCK_STEP = 250; // How often the timer is drawn, in milliseconds. It counts by the clock. (FR36.1)
 
+  let cast = themes.createCast(); // The theme, and who has which character and name. It stays for the next game. (FR39.5)
+  let placeOfWindow = null; // Whose character the window changes, counted from 0. (FR40.3)
   let game = null; // Null until the first team is set up. (FR33.1)
   let playingAs = null;
   let message = { text: '', options: [], cardIds: [] };
@@ -86,15 +91,41 @@
     byId('team-size').append(...engine.TEAM_SIZES.map((size) => createOption(String(size), String(size))));
   }
 
-  // A labelled box for each of the 12 places, filled in with the ready-made name. They are made once, so that
-  // every name stays when the number changes. (FR33.3, FR33.5)
-  function createNameBoxes() {
-    const boxes = engine.READY_MADE_NAMES.map((name, place) => {
+  // One for each theme. They are made once, so that the focus stays on the one that was clicked. (FR39.1)
+  function createThemeButtons() {
+    const buttons = themes.THEMES.map((theme) => {
+      const button = createElement('button', { className: 'theme', testId: `theme-${theme.id}` }, [
+        createDrawing(theme.characters[theme.face - 1].drawing, 'happy', 'face-theme'),
+        createElement('span', { text: theme.label }),
+      ]);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        cast = themes.chooseTheme(cast, theme.id);
+        drawCast();
+      });
+      return { theme, button };
+    });
+    byId('themes').append(...buttons.map(({ button }) => button));
+    return buttons;
+  }
+
+  // For each of the 12 places a face, a labelled box and the full form of the name. They are made once, so that
+  // every name stays when the number changes. (FR33.3, FR33.5, FR40.3, FR40.7)
+  function createPlaces() {
+    const made = cast.names.map((_, place) => {
+      const face = createElement('button', { className: 'person-face', testId: `person-face-${place + 1}` });
+      face.type = 'button';
+      face.addEventListener('click', () => openCharacterWindow(place));
       const box = createElement('input', { testId: `person-name-${place + 1}` });
-      Object.assign(box, { type: 'text', id: `person-name-${place + 1}`, value: name, maxLength: engine.LONGEST_NAME });
+      Object.assign(box, { type: 'text', id: `person-name-${place + 1}`, maxLength: engine.LONGEST_NAME });
       box.setAttribute('autocomplete', 'off');
       box.setAttribute('spellcheck', 'false');
-      box.addEventListener('blur', () => { box.value = engine.tidyName(box.value, place); });
+      // Only here it is decided whether the name was typed. The box is tidied when it is left. (FR40.5, FR40.8)
+      box.addEventListener('input', () => {
+        cast = themes.typeName(cast, place, engine.tidyName(box.value, place, themes.characterAt(cast, place).name));
+        drawCharacter(place);
+      });
+      box.addEventListener('blur', () => { box.value = cast.names[place]; });
       box.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter' || event.isComposing) return;
         event.preventDefault(); // Otherwise it also presses the button that gets the focus.
@@ -103,30 +134,87 @@
       });
       const label = createElement('label');
       label.htmlFor = box.id;
-      return { box, label, field: createElement('div', { className: 'team-name' }, [label, box]) };
+      const fullForm = createElement('span', { className: 'full-form' });
+      return { face, box, label, fullForm, field: createElement('div', { className: 'team-name' }, [face, label, box, fullForm]) };
     });
-    byId('team-names').append(...boxes.map(({ field }) => field));
-    return boxes;
+    byId('team-names').append(...made.map(({ field }) => field));
+    return made;
   }
 
-  // The names that are filled in, tidied, for all 12 places.
-  function readNames() {
-    return nameBoxes.map(({ box }, place) => engine.tidyName(box.value, place));
+  // The theme with its outlines, and the characters and names of all 12 places. (FR39.3, FR41.9)
+  function drawCast() {
+    document.documentElement.dataset.theme = cast.theme;
+    byId('outlines').replaceChildren(...outlines.describeOutlines(cast.theme).map((outline) => createSvg('path', outline)));
+    for (const { theme, button } of themeButtons) {
+      const isChosen = theme.id === cast.theme;
+      button.classList.toggle('theme-chosen', isChosen);
+      button.setAttribute('aria-label', view.describeTheme(theme, isChosen));
+    }
+    places.forEach(({ box }, place) => {
+      box.value = cast.names[place];
+      drawCharacter(place);
+    });
+    byId('character-news').textContent = ''; // It may no longer be true.
   }
 
-  function fillNames(names) {
-    names.forEach((name, place) => { nameBoxes[place].box.value = name; });
+  // Someone's face and full form. The box is left alone, because they may be typing in it. (FR40.3, FR40.7)
+  function drawCharacter(place) {
+    const { face, fullForm } = places[place];
+    const character = themes.characterAt(cast, place);
+    face.replaceChildren(createDrawing(character.drawing, 'happy', 'face-setup'));
+    face.setAttribute('aria-label', view.describeFaceButton(cast.names[place], character));
+    fullForm.textContent = themes.fullFormAt(cast, place) || '';
+  }
+
+  // The focus starts on the character that they have. (FR40.3)
+  function openCharacterWindow(place) {
+    placeOfWindow = place;
+    const { characters } = themes.findTheme(cast.theme);
+    const own = cast.characters[place] - 1;
+    const choices = characters.map((character, index) => createChoice(character, index + 1, index === own));
+    byId('character-window-title').textContent = view.describeCharacterWindow(cast.names[place]);
+    byId('character-choices').replaceChildren(...choices);
+    byId('character-window').showModal();
+    choices[own].focus();
+  }
+
+  // A character in the window. (FR40.3, FR40.7)
+  function createChoice(character, number, isOwn) {
+    const name = themes.nameInFull(character);
+    const { inFull, now } = view.describeChoice(name, character, isOwn ? cast.names[placeOfWindow] : null);
+    const button = createElement('button', { className: `character${isOwn ? ' character-own' : ''}`, testId: `character-${number}` }, [
+      createDrawing(character.drawing, 'happy', 'face-choice'),
+      createElement('span', { text: name }),
+      now && createElement('span', { className: 'character-now', text: now }),
+    ]);
+    button.type = 'button';
+    button.setAttribute('aria-label', inFull);
+    button.addEventListener('click', () => giveCharacter(number));
+    return button;
+  }
+
+  // The window closes first: below it, screen readers would not hear the news. (FR40.3, NFR74)
+  function giveCharacter(number) {
+    const place = placeOfWindow;
+    const before = cast;
+    cast = themes.chooseCharacter(cast, place, number);
+    byId('character-window').close();
+    if (cast === before) return;
+    drawCast();
+    byId('character-news').textContent = view.describeNewCharacter(
+      place, cast.names[place], themes.characterAt(cast, place), themes.fullFormAt(cast, place),
+    );
   }
 
   function chosenSize() {
     return Number(byId('team-size').value);
   }
 
-  // As many boxes as there are people, each with its role. (FR33.2, FR33.5)
+  // As many places as there are people, each with its role. (FR33.2, FR33.5)
   function drawSetup(size) {
     const { labels, startText, backNote } = view.describeSetup(size, game);
     byId('team-size').value = String(size);
-    nameBoxes.forEach(({ field, label }, place) => {
+    places.forEach(({ field, label }, place) => {
       field.hidden = place >= size;
       if (place < size) label.textContent = labels[place];
     });
@@ -134,13 +222,12 @@
     byId('start-game').textContent = startText;
     byId('start-game').classList.toggle('button-main', !game); // During a game, going back stands out.
     setOptionalText('setup-note', backNote);
-    byId('setup-message').textContent = '';
   }
 
-  // With the last team, or at first with four people. (FR33.1, FR33.3, FR33.6)
+  // With the last team, or at first with four people. (FR33.1, FR33.3, FR33.6, FR39.5)
   function showSetup() {
     drawSetup(game ? game.team.length : engine.TEAM.length);
-    if (game) fillNames(game.team.map(({ name }) => name));
+    drawCast();
     showScreen('setup-screen');
     focusTitle('setup-title');
   }
@@ -148,30 +235,19 @@
   // The game waits, just as it is, but for the simulation. (FR33.7)
   function openSetup(openedBy) {
     stopSimulation();
-    screenBeforeSetup = { id: SCREENS.find((id) => !byId(id).hidden), openedBy, scrollTop: byId('board').scrollTop };
+    screenBeforeSetup = { id: SCREENS.find((id) => !byId(id).hidden), openedBy, scrollTop: byId('board').scrollTop, theme: cast.theme };
     showSetup();
   }
 
-  // Says which name is there twice, and goes to the second one. (FR33.4)
-  function showDoubleName(refusal) {
-    byId('setup-message').textContent = view.describeDoubleName(refusal);
-    nameBoxes[refusal.place].box.focus();
-  }
-
   // Only the names of the people in the game count, and another number is ignored. Nothing else changes, but for
-  // the message on the board, which may still have an old name. (FR33.7)
+  // the message on the board, which may still have an old name. Only the board has faces and names, so no other
+  // screen is drawn again, and what was opened or tried there stays. (FR33.7, FR39.4)
   function goBackToGame() {
-    const names = readNames();
-    fillNames(names);
-    const result = engine.correctNames(game.team, names);
-    drawSetup(game.team.length); // So that the box of a double name is there.
-    if (!result.ok) {
-      showDoubleName(result);
-      return;
-    }
-    const { id, openedBy, scrollTop } = screenBeforeSetup;
+    const isCorrected = game.team.some(({ name }, place) => cast.typed[place] && cast.names[place] !== name);
+    const { isChanged } = engine.correctNames(game.team, cast.names);
+    const { id, openedBy, scrollTop, theme } = screenBeforeSetup;
     if (id !== 'board-screen') showScreen(id);
-    else if (result.isChanged) say(view.NAMES_CORRECTED);
+    else if (isChanged) say(cast.theme !== theme && !isCorrected ? view.THEME_CHANGED : view.NAMES_CORRECTED);
     else showBoard();
     byId('board').scrollTop = scrollTop; // A browser forgets it for a screen that is hidden.
     byId(openedBy).focus();
@@ -652,13 +728,22 @@
 
   // ---- The board screen ----
 
-  // Someone's animal in their mood. Screen readers skip it, because the words say the same. (FR24.4, FR24.5, FR25.4)
+  // Where someone is in the team, which is also their place in the cast.
+  function placeOf(personId) {
+    return game.team.findIndex(({ id }) => id === personId);
+  }
+
+  // Someone's character in their mood. (FR24.4, FR24.5)
   function createFace(personId, mood, className) {
-    const animal = game.animals[personId];
-    const { head, marks } = faces.describeFace(animal, mood);
+    return createDrawing(themes.characterAt(cast, placeOf(personId)).drawing, mood, className);
+  }
+
+  // Screen readers skip a face, because the words say the same. (FR25.4)
+  function createDrawing(character, mood, className) {
+    const { head, marks } = faces.describeFace(character, mood);
     const drawShape = ([tag, attributes]) => createSvg(tag, attributes);
     const face = createSvg('svg', {
-      class: `face ${className}`, viewBox: '0 0 64 64', 'aria-hidden': 'true', 'data-animal': animal, 'data-mood': mood,
+      class: `face ${className}`, viewBox: '0 0 64 64', 'aria-hidden': 'true', 'data-character': character, 'data-mood': mood,
     });
     const roundHead = createSvg('g', { 'clip-path': 'url(#face-circle)' });
     roundHead.append(...head.map(drawShape));
@@ -673,19 +758,20 @@
     byId('people').className = `people per-row-${perRow} narrow-per-row-${perRowWhenNarrow}`;
   }
 
-  // Someone's name. A big team has no room to say who is played or acts, which their box shows too. (NFR65)
+  // Someone's name, in its full form if it has one. (FR40.7)
   function createPersonName(id, name, doing) {
-    const inFull = view.describePersonName(game.round, id, doing);
-    const words = view.describeTeamLook(game.team).isCompact ? name : inFull;
+    const fullForm = themes.fullFormAt(cast, placeOf(id));
+    const inFull = view.describePersonName(game.round, id, doing, fullForm);
+    const words = fullForm || name;
     return createShortened(createElement('span', { className: 'person-name', text: words }), words, inFull);
   }
 
   // (FR3.1, FR25.4)
   function drawPeople() {
     byId('people').replaceChildren(...game.team.map(({ id }) => {
-      const { name, role, capacity, mood, moodWords, turn } = view.describePerson(game.round, id);
       const isActing = Boolean(action) && action.personId === id;
       const isPlaying = !isSimulating() && id === playingAs;
+      const { name, role, capacity, mood, moodWords, turn } = view.describePerson(game.round, id, { isActing, isPlaying });
       const button = createElement('button', { className: `person${isActing ? ' person-acting' : ''}`, testId: `person-${id}` }, [
         createFace(id, mood, 'face-large'),
         ...createPersonName(id, name, { isActing, isPlaying }),
@@ -1200,18 +1286,11 @@
     else showResults();
   }
 
-  // With the team on the setup screen, unless a name is there twice. The game that was there ends. Randomness
-  // enters here and nowhere else. (FR1.4, FR3.3, FR33.4, FR33.6)
+  // With the team on the setup screen. The game that was there ends. Randomness enters here and nowhere else.
+  // (FR1.4, FR3.3, FR33.6)
   function startNewGame() {
-    const names = readNames();
-    fillNames(names);
-    const team = engine.createTeam(chosenSize(), names);
-    const refusal = engine.whyNotTeam(team);
-    if (refusal) {
-      showDoubleName(refusal);
-      return;
-    }
     resetTimer();
+    const team = engine.createTeam(chosenSize(), cast.names);
     game = engine.newGame(Math.floor(Math.random() * engine.SEED_COUNT), { team });
     [{ id: playingAs }] = game.team;
     drawTeamLook();
@@ -1219,10 +1298,13 @@
     showIntroduction();
   }
 
-  const nameBoxes = createNameBoxes();
+  const themeButtons = createThemeButtons();
+  const places = createPlaces();
   createTeamSizes();
   createTimerMinutes();
   byId('team-size').addEventListener('change', () => drawSetup(chosenSize()));
+  byId('close-characters').addEventListener('click', () => byId('character-window').close());
+  byId('character-window').addEventListener('close', () => places[placeOfWindow].face.focus()); // Also after Escape. (NFR74)
   byId('start-game').addEventListener('click', startNewGame);
   byId('back-to-game').addEventListener('click', goBackToGame);
   byId('new-game').addEventListener('click', () => openSetup('new-game'));

@@ -9,6 +9,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const engine = require('../js/engine.js');
 const faces = require('../js/faces.js');
+const outlines = require('../js/outlines.js');
+const themes = require('../js/themes.js');
 const timers = require('../js/timer.js');
 const view = require('../js/view.js');
 
@@ -88,7 +90,9 @@ function openSetup({ wantsLessMotion = true } = {}) {
   let timer = null;
   const clock = { now: 1700000000000, everySoOften: null };
   StandInElement.focused = new StandInElement();
+  const documentElement = new StandInElement('html');
   const document = {
+    documentElement,
     get activeElement() { return StandInElement.focused; },
     getElementById: byId,
     createElement: (tag) => new StandInElement(tag),
@@ -99,7 +103,7 @@ function openSetup({ wantsLessMotion = true } = {}) {
   vm.runInNewContext(PAGE_SCRIPT, {
     document,
     window: {
-      BoardGameEngine: engine, BoardGameView: view, BoardGameFaces: faces, BoardGameTimer: timers,
+      BoardGameEngine: engine, BoardGameView: view, BoardGameFaces: faces, BoardGameTimer: timers, BoardGameThemes: themes, BoardGameOutlines: outlines,
       matchMedia: () => ({ matches: wantsLessMotion }), scrollTo() {}, innerHeight: 720,
     },
     Date: { now: () => clock.now },
@@ -118,6 +122,7 @@ function openSetup({ wantsLessMotion = true } = {}) {
   });
   return {
     byId,
+    theme: () => documentElement.dataset.theme,
     act: (id, type = 'click') => byId(id).listeners[type]({ detail: 1 }),
     timer: () => timer,
     isClockUsed: () => clock.everySoOften !== null,
@@ -337,11 +342,12 @@ test('FR22.3 while the simulation waits for the news, the slider and the message
   assert.ok(!page.byId('message').classList.contains('message-waiting'));
 });
 
-// ---- An animal for each person, and three moods ----
+// ---- A face for each person, and three moods ----
 
-const ANIMALS = engine.newGame(0.5 * 4294967296).animals; // The game that openPage always starts.
+// The first four of Professional, in which the page opens.
+const DRAWINGS = { amir: 'amir', priya: 'priya', sam: 'sam', tess: 'tess' };
 const PEOPLE = engine.TEAM.map(({ id }) => id);
-const faceOf = (face) => [face.attributes['data-animal'], face.attributes['data-mood']];
+const faceOf = (face) => [face.attributes['data-character'], face.attributes['data-mood']];
 
 // The large face of each person, by name of the person.
 function findLargeFaces(page) {
@@ -378,13 +384,13 @@ const textHeard = (element) => textWithout(element, ({ attributes }) => attribut
 // The second line of a card, or undefined.
 const secondLineOf = (card) => card.querySelectorAll('.card-line')[1];
 
-test('FR24.3 FR24.4 every person has a large face with their own animal, in every round', () => {
+test('FR24.3 FR24.4 FR40.2 every person has a large face with their own character, in every round', () => {
   const page = openPage();
   page.act('start-round');
   for (let round = 1; round <= 3; round += 1) {
     const large = findLargeFaces(page);
     assert.deepEqual(Object.keys(large), PEOPLE);
-    for (const id of PEOPLE) assert.deepEqual(faceOf(large[id]), [ANIMALS[id], 'happy'], `Round ${round}, ${id}`);
+    for (const id of PEOPLE) assert.deepEqual(faceOf(large[id]), [DRAWINGS[id], 'happy'], `Round ${round}, ${id}`);
     if (round < 3) goToNextRound(page);
   }
 });
@@ -392,7 +398,7 @@ test('FR24.3 FR24.4 every person has a large face with their own animal, in ever
 test('FR24.4 the shapes on the page are those of the drawing, with only the head cut to a circle', () => {
   const page = openPage();
   page.act('start-round');
-  const { head, marks } = faces.describeFace(ANIMALS.sam, 'happy');
+  const { head, marks } = faces.describeFace(DRAWINGS.sam, 'happy');
   const face = findLargeFaces(page).sam;
   assert.equal(face.attributes.viewBox, '0 0 64 64');
   const [group, ...others] = face.children;
@@ -401,7 +407,7 @@ test('FR24.4 the shapes on the page are those of the drawing, with only the head
   assert.deepEqual(others.map(({ tag, attributes }) => [tag, attributes]), marks);
 });
 
-test('FR24.5 FR25.2 FR25.5 at every step of a whole game, each name on a card has the animal and the mood of the large face', () => {
+test('FR24.5 FR25.2 FR25.5 at every step of a whole game, each name on a card has the character and the mood of the large face', () => {
   const page = openPage();
   const moodsSeen = new Set();
   let namesSeen = 0;
@@ -445,7 +451,7 @@ test('FR25.2 FR25.4 a face changes as soon as someone takes a second card, and t
   assert.equal(findLargeFaces(page).amir.attributes['data-mood'], 'stressed');
   assert.equal(amir().querySelectorAll('.person-mood')[0].textContent, 'Switching between 2 cards');
   const small = page.cards().flatMap((card) => card.querySelectorAll('.face-small'));
-  assert.deepEqual(small.map(faceOf), [[ANIMALS.amir, 'stressed'], [ANIMALS.amir, 'stressed']]);
+  assert.deepEqual(small.map(faceOf), [[DRAWINGS.amir, 'stressed'], [DRAWINGS.amir, 'stressed']]);
 });
 
 test('FR25.4 NFR37 screen readers skip every face', () => {
@@ -828,9 +834,15 @@ function pickSize(page, size) {
 }
 
 function typeName(page, place, name) {
+  fillBox(page, place, name);
+  boxesIn(page)[place - 1].listeners.blur();
+}
+
+// The same without leaving the box.
+function fillBox(page, place, name) {
   const box = boxesIn(page)[place - 1];
   box.value = name;
-  box.listeners.blur();
+  box.listeners.input();
 }
 
 // Starts a game with this many people.
@@ -879,10 +891,10 @@ test('FR33.4 leaving a box tidies the name, and an empty box gets its ready-made
   typeName(page, 1, '  Anna   Maria ');
   typeName(page, 2, '   ');
   assert.deepEqual(namesIn(page), ['Anna Maria', 'Priya', 'Sam', 'Tess']);
-  boxesIn(page)[2].value = ' Bo  '; // Starting tidies a box that nobody left.
+  fillBox(page, 3, ' Bo  '); // Starting tidies a box that nobody left.
   page.act('start-game');
   startRound(page);
-  assert.deepEqual(peopleOn(page), ['Playing as Anna Maria', 'Priya', 'Bo', 'Tess']);
+  assert.deepEqual(peopleOn(page), ['Anna Maria', 'Priya', 'Bo', 'Tess']);
 });
 
 test('FR33.5 the names stay when the number changes, also those of people who do not play for a moment', () => {
@@ -896,17 +908,15 @@ test('FR33.5 the names stay when the number changes, also those of people who do
   assert.deepEqual(namesIn(page), ['Al', 'Priya', 'Sam', 'Tess', 'Noor', 'Zed', 'Mei']);
 });
 
-test('FR33.4 with a double name nothing starts, the message says who, and the focus goes to the second one', () => {
+test('FR40.9 FR33.4 a team with double names just starts', () => {
   const page = openSetup();
   pickSize(page, 6);
-  typeName(page, 3, 'LEO'); // Leo is the ready-made name of the sixth person.
-  page.act('start-game');
-  assert.deepEqual(screenOf(page), ['setup-screen']);
-  assert.equal(page.byId('setup-message').textContent, 'Two people are called LEO. Change one of them.');
-  assert.equal(StandInElement.focused, boxesIn(page)[5]);
-  pickSize(page, 5); // Without Leo there is no double name.
+  typeName(page, 3, 'Leo'); // The ready-made name of the sixth person.
+  typeName(page, 1, 'LEO');
   page.act('start-game');
   assert.deepEqual(screenOf(page), ['intro-screen']);
+  startRound(page);
+  assert.deepEqual(peopleOn(page), ['LEO', 'Priya', 'Leo', 'Tess', 'Noor', 'Leo']);
 });
 
 test('FR33.6 "New game" opens the setup with the last team, and one click starts again with it', () => {
@@ -926,7 +936,7 @@ test('FR33.6 "New game" opens the setup with the last team, and one click starts
   page.act('start-game');
   assert.deepEqual(screenOf(page), ['intro-screen']);
   startRound(page);
-  assert.deepEqual([page.day(), peopleOn(page)], [1, ['Playing as Amir', 'Bo', 'Sam']]);
+  assert.deepEqual([page.day(), peopleOn(page)], [1, ['Amir', 'Bo', 'Sam']]);
 });
 
 test('FR33.7 going back to the introduction to Round 3 keeps the limits and the guess that were filled in', () => {
@@ -960,27 +970,25 @@ test('FR33.7 a corrected name shows on the board at once, and takes the place of
   page.act('new-game');
   typeName(page, 1, 'Al');
   page.act('back-to-game');
-  assert.deepEqual(peopleOn(page), ['Playing as Al', 'Priya', 'Sam', 'Tess']);
+  assert.deepEqual(peopleOn(page), ['Al', 'Priya', 'Sam', 'Tess']);
   assert.equal(page.message(), 'Names corrected. The game goes on where it was.');
   assert.equal(page.byId('pass').textContent, 'Pass for Al');
   assert.ok(page.cards().some((card) => card.querySelectorAll('.card-person').map(textSeen).includes('Al')));
   assert.equal(page.day(), 1);
 });
 
-test('FR33.7 a double name also keeps the player from going back, and no name changes', () => {
+test('FR40.9 FR33.7 a double name does not keep the player from going back either', () => {
   const page = openPage();
   startRound(page);
   page.act('new-game');
   typeName(page, 1, 'Sam');
-  pickSize(page, 2); // Sam's own box is not there now.
   page.act('back-to-game');
-  assert.deepEqual(screenOf(page), ['setup-screen']);
-  assert.equal(page.byId('setup-message').textContent, 'Two people are called Sam. Change one of them.');
-  assert.equal(StandInElement.focused, boxesIn(page)[2]);
-  assert.ok(isSeen(boxesIn(page)[2]));
-  typeName(page, 1, 'Amir');
-  page.act('back-to-game');
-  assert.deepEqual(peopleOn(page), ['Playing as Amir', 'Priya', 'Sam', 'Tess']);
+  assert.deepEqual(screenOf(page), ['board-screen']);
+  assert.deepEqual(peopleOn(page), ['Sam', 'Priya', 'Sam', 'Tess']);
+  const played = () => page.byId('people').children.map((person) => person.attributes['aria-pressed']);
+  assert.deepEqual(played(), ['true', 'false', 'false', 'false']);
+  page.byId('people').children[2].listeners.click(); // The other Sam.
+  assert.deepEqual(played(), ['false', 'false', 'true', 'false']);
 });
 
 test('FR33.7 another number is ignored on going back, and the list shows that of the game the next time', () => {
@@ -1051,7 +1059,7 @@ test('NFR63 names with signs of page code show exactly as typed, and break nothi
   page.act('start-game');
   startSimulation(page);
   while (page.timer()) page.tick();
-  assert.deepEqual(peopleOn(page).slice(0, 2), ['Playing as <b>Al</b>', '"]']);
+  assert.deepEqual(peopleOn(page).slice(0, 2), ['<b>Al</b>', '"]']);
   assert.equal(page.message(), 'Round 1 is over.');
 });
 
@@ -1243,6 +1251,314 @@ test('NFR65 from 5 people on the board is compact, and the people fill their row
     assert.deepEqual([classList.contains(`per-row-${rows[0]}`), classList.contains(`narrow-per-row-${rows[1]}`)], [true, true], `${size} people`);
     assert.equal(page.byId('people').className.split(' ').length, 3); // Nothing is left of the team before.
   }
+});
+
+// ---- Themes and characters ----
+
+const ADVENTURE = themes.findTheme('adventure').characters;
+const pickTheme = (page, id) => page.byId('themes').children.find(({ dataset }) => dataset.testid === `theme-${id}`).listeners.click();
+const faceButton = (page, place) => page.byId('team-names').querySelectorAll('.person-face')[place - 1];
+const choicesIn = (page) => page.byId('character-choices').children;
+const fullFormsIn = (page) => page.byId('team-names').querySelectorAll('.full-form').filter(isSeen).map(({ textContent }) => textContent);
+const facesIn = (page) => page.byId('team-names').querySelectorAll('.face').filter(isSeen).map((face) => faceOf(face)[0]);
+const turnsOn = (page) => page.byId('people').children.map((person) => person.querySelectorAll('.person-turn')[0].textContent);
+
+function pickCharacter(page, place, number) {
+  faceButton(page, place).listeners.click();
+  choicesIn(page)[number - 1].listeners.click();
+}
+
+// The page with a game of four people in Adventure, on the board.
+function openAdventure() {
+  const page = openSetup();
+  pickTheme(page, 'adventure');
+  page.act('start-game');
+  startRound(page);
+  return page;
+}
+
+test('FR39.1 FR39.2 the page opens in Professional, with three theme buttons that each show a face of their own', () => {
+  const page = openSetup();
+  assert.equal(page.theme(), 'professional');
+  const buttons = page.byId('themes').children;
+  assert.deepEqual(buttons.map(({ dataset }) => dataset.testid), ['theme-professional', 'theme-nature', 'theme-adventure']);
+  assert.deepEqual(buttons.map(textSeen), ['At the Office', 'In the Wild', 'On a Quest']);
+  assert.deepEqual(buttons.map(({ type, attributes }) => [type, attributes['aria-label']]),
+    [['button', 'At the Office, chosen'], ['button', 'In the Wild'], ['button', 'On a Quest']]);
+  assert.deepEqual(buttons.map((button) => faceOf(button.querySelectorAll('.face')[0])[0]), ['priya', 'fox', 'mike']);
+  assert.deepEqual(buttons.map(({ classList }) => classList.contains('theme-chosen')), [true, false, false]);
+});
+
+test('FR39.3 FR40.6 a theme changes the colours, the faces and the ready-made names at once, and back again', () => {
+  const page = openSetup();
+  const buttons = [...page.byId('themes').children];
+  typeName(page, 2, 'Jack');
+  pickTheme(page, 'adventure');
+  assert.equal(page.theme(), 'adventure');
+  assert.deepEqual(namesIn(page), ['Mike', 'Jack', 'Bob', 'Vera']);
+  assert.deepEqual(facesIn(page), ['mike', 'ellie', 'bob', 'vera']);
+  assert.deepEqual(fullFormsIn(page), ['Mike the Mage', '', 'Bob the Barbarian', 'Vera the Valkyrie']);
+  assert.deepEqual(buttons.map(({ attributes }) => attributes['aria-label']), ['At the Office', 'In the Wild', 'On a Quest, chosen']);
+  assert.deepEqual(page.byId('themes').children, buttons); // The same buttons, so that the focus stays.
+  pickTheme(page, 'professional');
+  assert.deepEqual([page.theme(), namesIn(page), fullFormsIn(page)], ['professional', ['Amir', 'Jack', 'Sam', 'Tess'], ['', '', '', '']]);
+});
+
+test('FR41.9 the outlines behind the start screen are those of the theme, and follow it', () => {
+  const page = openSetup();
+  const shown = () => page.byId('outlines').children.map(({ attributes }) => attributes.d);
+  for (const id of ['professional', 'nature', 'adventure', 'professional']) {
+    pickTheme(page, id);
+    assert.deepEqual(shown(), outlines.describeOutlines(id).map(({ d }) => d), id);
+  }
+});
+
+test('FR40.3 NFR74 a face opens the window with all 12 characters, and the focus starts on their own', () => {
+  const page = openSetup();
+  pickTheme(page, 'adventure');
+  typeName(page, 3, 'Jack');
+  const face = faceButton(page, 3);
+  assert.deepEqual([face.type, face.dataset.testid, face.attributes['aria-label']], ['button', 'person-face-3', 'Jack, barbarian. Change character']);
+  face.listeners.click();
+  assert.equal(page.byId('character-window').open, true);
+  assert.equal(page.byId('character-window-title').textContent, 'Choose a character for Jack');
+  const choices = choicesIn(page);
+  assert.deepEqual(choices.map((choice) => textSeen(choice)),
+    ADVENTURE.map((character, index) => themes.nameInFull(character) + (index === 2 ? ' Jack now' : '')));
+  assert.deepEqual(choices.map(({ dataset }) => dataset.testid), ADVENTURE.map((character, index) => `character-${index + 1}`));
+  assert.equal(choices[2].attributes['aria-label'], 'Bob the Barbarian, Jack now');
+  assert.deepEqual(choices.map(({ classList }) => classList.contains('character-own')), ADVENTURE.map((character, index) => index === 2));
+  assert.equal(StandInElement.focused, choices[2]);
+});
+
+test('NFR74 in Professional the window and the faces say in words what each person looks like', () => {
+  const page = openSetup();
+  assert.equal(faceButton(page, 2).attributes['aria-label'], 'Priya: long black hair, earrings. Change character');
+  faceButton(page, 2).listeners.click();
+  assert.equal(choicesIn(page)[5].attributes['aria-label'], 'Leo: short brown hair, glasses');
+  assert.equal(textSeen(choicesIn(page)[5]), 'Leo');
+});
+
+test('FR40.3 FR40.4 FR40.5 a click gives the character, says so, closes the window and changes nobody else', () => {
+  const page = openSetup();
+  pickTheme(page, 'adventure');
+  pickCharacter(page, 1, 3); // Which the third person has too.
+  assert.equal(page.byId('character-window').open, false);
+  assert.equal(StandInElement.focused, faceButton(page, 1));
+  assert.deepEqual([namesIn(page), facesIn(page)], [['Bob', 'Ellie', 'Bob', 'Vera'], ['bob', 'ellie', 'bob', 'vera']]);
+  assert.equal(page.byId('character-news').textContent, '1 is now Bob the Barbarian.');
+  typeName(page, 1, 'Jack');
+  pickCharacter(page, 1, 9);
+  assert.deepEqual([namesIn(page)[0], facesIn(page)[0], fullFormsIn(page)[0]], ['Jack', 'otto', '']);
+  assert.equal(page.byId('character-news').textContent, '1 is now Jack, orc.');
+  pickTheme(page, 'nature');
+  assert.equal(page.byId('character-news').textContent, ''); // It would no longer be true.
+});
+
+test('FR40.3 "Close", Escape and their own character change nothing, and the focus goes back to the face', () => {
+  const page = openSetup();
+  const before = [namesIn(page), facesIn(page)];
+  for (const leave of [
+    () => page.act('close-characters'),
+    () => page.byId('character-window').close(), // What Escape does.
+    () => choicesIn(page)[3].listeners.click(),
+  ]) {
+    faceButton(page, 4).listeners.click();
+    leave();
+    assert.equal(page.byId('character-window').open, false);
+    assert.equal(StandInElement.focused, faceButton(page, 4));
+    assert.deepEqual([namesIn(page), facesIn(page), page.byId('character-news').textContent], [...before, '']);
+  }
+});
+
+test('FR40.7 FR40.8 while typing, the full form and the words of the face follow, and an empty box gets the name of the character', () => {
+  const page = openSetup();
+  pickTheme(page, 'adventure');
+  pickCharacter(page, 1, 3);
+  fillBox(page, 1, 'Bo');
+  assert.deepEqual([fullFormsIn(page)[0], faceButton(page, 1).attributes['aria-label']], ['', 'Bo, barbarian. Change character']);
+  assert.equal(boxesIn(page)[0].value, 'Bo');
+  fillBox(page, 1, '');
+  assert.deepEqual([boxesIn(page)[0].value, fullFormsIn(page)[0]], ['', 'Bob the Barbarian']); // The box is left alone.
+  boxesIn(page)[0].listeners.blur();
+  assert.equal(boxesIn(page)[0].value, 'Bob');
+});
+
+test('FR40.5 "Mike" typed in Professional stays, also when leaving the box again in Adventure', () => {
+  const page = openSetup();
+  typeName(page, 1, 'Mike');
+  pickTheme(page, 'adventure');
+  boxesIn(page)[0].listeners.blur(); // Without typing anything.
+  assert.deepEqual([namesIn(page)[0], fullFormsIn(page)[0]], ['Mike', '']);
+  pickCharacter(page, 1, 3);
+  assert.equal(namesIn(page)[0], 'Mike');
+});
+
+test('FR40.7 FR24.5 the board has the full form at the top only, with who is played beside the role', () => {
+  const page = openAdventure();
+  assert.deepEqual(peopleOn(page), ['Mike the Mage', 'Ellie the Elf', 'Bob the Barbarian', 'Vera the Valkyrie']);
+  assert.deepEqual(turnsOn(page), ['Playing', 'Not played yet', 'Not played yet', 'Not played yet']);
+  assert.match(textHeard(page.byId('people').children[0]), /Playing as Mike the Mage/);
+  assert.equal(page.byId('pass').textContent, 'Pass for Mike');
+  for (const card of page.cards()) assert.doesNotMatch(textSeen(card), / the (?:Mage|Elf|Barbarian|Valkyrie)/);
+  const onCards = page.cards().flatMap((card) => card.querySelectorAll('.card-person')).map((person) => [textSeen(person), faceOf(person.querySelectorAll('.face-small')[0])[0]]);
+  assert.ok(onCards.length > 0);
+  for (const [name, drawing] of onCards) assert.equal(drawing, name.toLowerCase());
+  page.byId('simulation').value = STEADY;
+  page.act('simulation', 'change');
+  const acting = page.byId('people').children.findIndex(({ classList }) => classList.contains('person-acting'));
+  assert.ok(['Their turn', 'Turn used'].includes(turnsOn(page)[acting]));
+  assert.match(textHeard(page.byId('people').children[acting]), new RegExp(`${themes.nameInFull(ADVENTURE[acting])}'s turn`));
+});
+
+test('FR40.7 a big team shows the full forms, and no "Playing" beside the role', () => {
+  const page = openSetup();
+  pickTheme(page, 'nature');
+  pickSize(page, 12);
+  page.act('start-game');
+  startRound(page);
+  assert.deepEqual(peopleOn(page), themes.findTheme('nature').characters.map(themes.nameInFull));
+  assert.deepEqual([...new Set(turnsOn(page))], ['Not played yet']);
+});
+
+test('FR40.2 FR24.3 everyone keeps their character for all three rounds', () => {
+  const page = openSetup();
+  pickTheme(page, 'adventure');
+  pickCharacter(page, 1, 9);
+  page.act('start-game');
+  startRound(page);
+  const drawings = () => PEOPLE.map((id) => faceOf(findLargeFaces(page)[id])[0]);
+  for (let round = 1; round <= 3; round += 1) {
+    assert.deepEqual(drawings(), ['otto', 'ellie', 'bob', 'vera'], `Round ${round}`);
+    if (round < 3) goToNextRound(page);
+  }
+});
+
+test('FR40.10 themes and characters change nothing in how a game goes', () => {
+  const play = (prepare) => {
+    const page = openSetup();
+    prepare(page);
+    PEOPLE.forEach((id, place) => typeName(page, place + 1, `P${place + 1}`));
+    page.act('start-game');
+    startSimulation(page);
+    while (page.timer()) page.tick();
+    page.act('leave-board');
+    page.act('show-results');
+    return ['review-body', 'review-more-body', 'review-pile-up'].map((id) => page.byId(id).textContent);
+  };
+  const plain = play(() => {});
+  assert.deepEqual(play((page) => { pickTheme(page, 'nature'); pickCharacter(page, 1, 9); pickCharacter(page, 2, 9); }), plain);
+});
+
+test('FR39.5 a next game opens with the theme, the characters and the names of the last one', () => {
+  const page = openSetup();
+  pickTheme(page, 'nature');
+  pickCharacter(page, 1, 5);
+  typeName(page, 2, 'Jack');
+  page.act('start-game');
+  startRound(page);
+  page.act('new-game');
+  assert.deepEqual([page.theme(), namesIn(page), facesIn(page)], ['nature', ['Ruby', 'Jack', 'Bruno', 'Oscar'], ['rabbit', 'cat', 'bear', 'owl']]);
+  page.act('start-game');
+  startRound(page);
+  assert.deepEqual(peopleOn(page), ['Ruby the Rabbit', 'Jack', 'Bruno the Bear', 'Oscar the Owl']);
+  assert.deepEqual(namesIn(openSetup()), ['Amir', 'Priya', 'Sam', 'Tess']); // The page that is loaded again.
+});
+
+test('FR39.4 another theme during a game gives the board new faces and names, and nothing else changes', () => {
+  const page = openPage();
+  startRound(page);
+  page.act('end-day');
+  page.act('end-day');
+  const day = page.day();
+  const others = () => [page.byId('day-loss').textContent, page.cards().map(({ dataset }) => dataset.testid)];
+  const before = others();
+  page.act('new-game');
+  pickTheme(page, 'adventure');
+  page.act('back-to-game');
+  assert.deepEqual([screenOf(page), page.day(), others()], [['board-screen'], day, before]);
+  assert.deepEqual(peopleOn(page), ['Mike the Mage', 'Ellie the Elf', 'Bob the Barbarian', 'Vera the Valkyrie']);
+  assert.deepEqual(PEOPLE.map((id) => faceOf(findLargeFaces(page)[id])[0]), ['mike', 'ellie', 'bob', 'vera']);
+  assert.equal(page.message(), 'The theme changed. The game goes on where it was.');
+});
+
+test('FR39.4 FR33.7 a name corrected together with the theme is still called corrected', () => {
+  const page = openPage();
+  startRound(page);
+  page.act('new-game');
+  pickTheme(page, 'adventure');
+  typeName(page, 1, 'Al');
+  page.act('back-to-game');
+  assert.equal(page.message(), view.NAMES_CORRECTED);
+});
+
+test('FR39.4 FR33.7 a name typed before the game does not count as corrected when the theme changes', () => {
+  const page = openSetup();
+  typeName(page, 1, 'Al');
+  page.act('start-game');
+  startRound(page);
+  page.act('new-game');
+  pickTheme(page, 'nature');
+  page.act('back-to-game');
+  assert.equal(peopleOn(page)[0], 'Al');
+  assert.equal(page.message(), view.THEME_CHANGED);
+});
+
+test('FR39.4 FR33.7 a warning on the board stays when only faces and colours change', () => {
+  const page = openSetup();
+  PEOPLE.forEach((id, place) => typeName(page, place + 1, `P${place + 1}`));
+  page.act('start-game');
+  startRound(page);
+  page.act('end-day');
+  page.byId('people').children[0].listeners.click();
+  const message = page.message();
+  page.act('new-game');
+  pickTheme(page, 'nature');
+  pickCharacter(page, 2, 8);
+  page.act('back-to-game');
+  assert.equal(page.message(), message);
+  assert.deepEqual(PEOPLE.map((id) => faceOf(findLargeFaces(page)[id])[0]), ['fox', 'penguin', 'bear', 'owl']);
+  assert.deepEqual(peopleOn(page), ['P1', 'P2', 'P3', 'P4']);
+});
+
+test('FR39.4 the review keeps its shown results, what was opened and the timer after a change of theme', () => {
+  const page = openReview();
+  page.act('show-results');
+  page.act('toggle-questions');
+  page.byId('review-more').open = true;
+  page.act('timer-main');
+  page.passTime(5);
+  const parts = ['review-body', 'review-chart', 'questions-list'].map((id) => page.byId(id).children);
+  page.act('new-game');
+  pickTheme(page, 'nature');
+  page.act('back-to-game');
+  assert.deepEqual(screenOf(page), ['review-screen']);
+  ['review-body', 'review-chart', 'questions-list'].forEach((id, index) => assert.equal(page.byId(id).children, parts[index], id)); // Not drawn again.
+  assert.deepEqual([page.byId('review-results').hidden, page.byId('questions').hidden, page.byId('review-more').open], [false, false, true]);
+  assert.equal(page.isClockUsed(), true);
+  assert.equal(page.theme(), 'nature');
+});
+
+test('FR39.4 the comparison keeps its tries and what was opened after a change of theme', () => {
+  const page = openResults();
+  tryLimits(page, { analysis: 1, dev: 2, test: 1 });
+  page.byId('results-more').open = true;
+  const [rows, { children }] = [rowsOf(page), page.byId('tries-body')];
+  page.act('play-again');
+  pickTheme(page, 'adventure');
+  page.act('back-to-game');
+  assert.deepEqual([screenOf(page), rowsOf(page), page.byId('results-more').open], [['results-screen'], rows, true]);
+  assert.equal(page.byId('tries-body').children, children);
+});
+
+test('NFR76 a name with signs of page code shows as typed in the window, on the face and in what is said', () => {
+  const page = openSetup();
+  pickTheme(page, 'adventure');
+  typeName(page, 1, '<b>Al</b>');
+  pickCharacter(page, 1, 3);
+  assert.equal(page.byId('character-window-title').ownText, 'Choose a character for <b>Al</b>');
+  assert.equal(page.byId('character-news').ownText, '1 is now <b>Al</b>, barbarian.');
+  assert.equal(faceButton(page, 1).attributes['aria-label'], '<b>Al</b>, barbarian. Change character');
 });
 
 test('NFR65 a big team shows only names, and screen readers hear who is played and whose turn it is', () => {
