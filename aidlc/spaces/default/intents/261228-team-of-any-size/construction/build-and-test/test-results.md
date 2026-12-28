@@ -24,6 +24,14 @@ Measured before the fix, in whole games with 5 to 12 people: 40 to 55 pixels too
 
 Measured again with 2 to 12 people, short and long names, in all three rounds, at 940, 958, 1001, 1100, 1280 and 1366 pixels wide: no card or stack leaves its column, and no text is cut off.
 
+## Found on the live game, and fixed
+
+On 2026-12-28, just after Increment 8 was published, a check of the live game found that the three lists of limits started on 1 instead of "Choose". Someone who did not touch them played Round 3 with 1 / 1 / 1, which does badly, and the game did not ask for a choice (FR28.1, FR28.3). The lists of "What if?" had the same fault. Increment 7 did not have it.
+
+The tests had missed it, because the lists on their stand-in page started empty, and in a browser they do not. The stand-in now does as a browser does: six tests failed, and pass since the fix, one line in `js/page.js`. All 631 tests pass.
+
+Checked in the built-in browser with teams of 4 and 12: all lists start on "Choose", Round 3 does not start without limits, and "Change limits" shows the limits in use.
+
 ## Checked in a real browser
 
 **In Microsoft Edge without a window, before the fix above**, whole games with 2, 3, 4, 5, 7, 9 and 12 people and names of 14 characters, at 940 by 640 and at 1280 by 720 pixels:

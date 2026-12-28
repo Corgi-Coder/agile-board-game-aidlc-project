@@ -36,6 +36,8 @@ class StandInElement {
   append(...children) {
     this.children.push(...children);
     for (const child of children) if (typeof child !== 'string') child.parentElement = this;
+    // A browser picks the first option that can be chosen, until the page says otherwise. (FR28.1)
+    if (this.tag === 'select') this.value = this.children.find(({ disabled }) => !disabled)?.value ?? '';
   }
 
   replaceChildren(...children) {
