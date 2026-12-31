@@ -1,0 +1,401 @@
+/* Only for the facilitator guide. The colours, the top bar and the examples of cards come from styles.css. */
+
+.guide {
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.guide .top-bar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+}
+
+.guide a {
+  color: var(--main-dark);
+}
+
+.guide .guide-home {
+  margin-left: auto;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.guide-page {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 780px);
+  justify-content: center;
+  gap: 40px;
+  padding: 28px 24px 80px;
+}
+
+/* ---- The sections, always in view ---- */
+
+.guide-contents {
+  position: sticky;
+  top: 73px;
+  align-self: start;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+}
+
+.guide-contents ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-contents a {
+  display: block;
+  padding: 5px 12px;
+  border-left: 3px solid var(--line);
+  text-decoration: none;
+}
+
+.guide-contents a:hover {
+  border-color: var(--main);
+  background: var(--main-pale);
+}
+
+/* ---- Text ---- */
+
+.guide-text section {
+  margin-bottom: 28px;
+  padding: 26px 32px 30px;
+  border-radius: 10px;
+  background: var(--surface);
+  scroll-margin-top: 61px;
+}
+
+.guide-text h2 {
+  margin-bottom: 12px;
+  font-size: 26px;
+  line-height: 1.25;
+}
+
+.guide-text h3 {
+  margin: 24px 0 8px;
+  font-size: 18px;
+}
+
+.guide-text p, .guide-text dl, .guide-text ul:not(.cards), .guide-text ol {
+  margin: 0 0 12px;
+}
+
+.guide-text ul:not(.cards), .guide-text ol {
+  padding-left: 24px;
+}
+
+.guide-text li:not(.card) {
+  margin-bottom: 6px;
+}
+
+.guide-text .guide-lead {
+  font-size: 19px;
+}
+
+.guide-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.guide-box {
+  padding: 16px 18px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--main-pale);
+}
+
+.guide-box h3 {
+  margin-top: 0;
+}
+
+.guide-note {
+  padding: 12px 16px;
+  border-left: 5px solid var(--waiting-line);
+  background: var(--waiting);
+}
+
+/* What the facilitator can say aloud. */
+.guide-text .guide-say {
+  padding: 10px 16px;
+  border-left: 5px solid var(--main);
+  background: var(--main-pale);
+  font-size: 17px;
+}
+
+/* ---- Tables ---- */
+
+.guide-wide {
+  margin: 14px 0;
+  overflow-x: auto;
+}
+
+.guide-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.guide-table th, .guide-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.guide-table thead th {
+  background: var(--main-pale);
+}
+
+.guide-table tbody th {
+  font-weight: 400;
+}
+
+/* "Round 1" stays on one line. */
+.guide-table tbody th:first-child {
+  min-width: 90px;
+}
+
+.guide-numbers :is(th, td):not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ---- Lists of a name with what it means ---- */
+
+.guide-words div {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.guide-text dt {
+  font-weight: 700;
+}
+
+.guide-text dd {
+  margin: 0;
+}
+
+.guide-answers div {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.guide-text .guide-checks {
+  padding: 0;
+  list-style: none;
+}
+
+.guide-checks li {
+  position: relative;
+  padding-left: 28px;
+}
+
+.guide-checks li::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--main);
+  border-radius: 3px;
+}
+
+/* ---- Steps ---- */
+
+.guide-text .guide-steps {
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.guide-steps > li {
+  position: relative;
+  padding: 0 0 10px 50px;
+  counter-increment: step;
+}
+
+.guide-steps > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--main);
+  color: #ffffff;
+  font-weight: 700;
+  line-height: 32px;
+  text-align: center;
+}
+
+.guide-steps h3 {
+  margin-top: 0;
+  padding-top: 3px;
+}
+
+/* From left to right, as time goes by. */
+.guide-text .guide-line {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-line li {
+  padding: 10px 14px;
+  border-top: 5px solid var(--main);
+  background: var(--main-pale);
+}
+
+.guide-line strong {
+  display: block;
+}
+
+.guide-line li:last-child {
+  border-color: var(--waiting-line);
+  background: var(--waiting);
+}
+
+/* ---- The signs of the game ---- */
+
+.guide-signs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+  margin: 14px 0;
+}
+
+.guide-sign {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.guide-sign .card {
+  cursor: default;
+}
+
+.guide-sign .card-action {
+  cursor: default;
+}
+
+.guide-text .guide-example {
+  margin: 3px 0 0;
+  text-align: center;
+}
+
+.guide-example .coin {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  background:
+    linear-gradient(var(--coin-dark), var(--coin-dark)) center / 3px 10px no-repeat,
+    radial-gradient(circle, var(--coin-light) 7px, var(--coin) 8px);
+}
+
+.guide-example .coin::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--lost, 0) * 100%);
+  background: var(--coin-lost);
+}
+
+.guide-green, .guide-grey {
+  display: block;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--coin-lost);
+  font-weight: 700;
+}
+
+.guide-green {
+  outline: 3px solid var(--allowed);
+  outline-offset: -3px;
+  background: var(--allowed-pale);
+}
+
+.guide-moods {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.guide-moods .guide-sign {
+  grid-template-columns: 60px minmax(0, 1fr);
+}
+
+.face-mood {
+  width: 60px;
+  height: 60px;
+  overflow: visible;
+}
+
+/* ---- Small windows and paper ---- */
+
+@media (max-width: 900px) {
+  .guide-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 16px 12px 40px;
+  }
+
+  .guide-contents {
+    position: static;
+    max-height: none;
+  }
+
+  .guide-text section {
+    padding: 20px 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  .guide-pair, .guide-signs, .guide-text .guide-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .guide-words div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
+@media print {
+  .guide-contents, .guide-home {
+    display: none;
+  }
+
+  .guide .top-bar {
+    position: static;
+  }
+
+  .guide-page {
+    display: block;
+    padding: 0;
+  }
+
+  .guide-text section {
+    padding: 0;
+  }
+
+  .guide-box, .guide-sign, .guide-steps > li, .guide-table tr, .guide-text dl div {
+    break-inside: avoid;
+  }
+
+  .guide-text h2, .guide-text h3 {
+    break-after: avoid;
+  }
+}
