@@ -113,7 +113,7 @@ wrangler delete board-game-online-trial
 wrangler delete board-game-online
 ```
 
-Then the address no longer answers. `wrangler logout` signs out.
+Then the address no longer answers. Wrangler can end with an authentication error, because it also looks for a kind of storage that we do not use. To be sure, `wrangler deployments list --name <the service>` says that it does not exist. `wrangler logout` signs out.
 
 ## How much of the free plan is used
 

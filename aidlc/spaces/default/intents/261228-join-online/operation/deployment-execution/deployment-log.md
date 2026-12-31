@@ -1,6 +1,6 @@
 # Deployment log: Increment 10
 
-The test results that this builds on are in `test-results.md`. The steps are in `service/README.md`. There is no separate pipeline or list of environments: `service/wrangler.jsonc` has the public service, the trial and this computer.
+The test results that this builds on (build-test-results) are in `test-results.md`. The steps are in `service/README.md`. There is no separate pipeline or list of environments: `service/wrangler.jsonc` has the public service, the trial and this computer.
 
 ## What was done
 
@@ -14,7 +14,9 @@ The test results that this builds on are in `test-results.md`. The steps are in 
 | 2026-12-30 | Trial, release 2026-12-30.3: a pause before the review (BR41.6) | Online, and tried with three pretend players |
 | 2026-12-30 | The owner saw the pause, and said to publish | "It feels better now" |
 | 2026-12-30 | Public service `board-game-online`, release 2026-12-30.1 | Online. A short game passed |
-| Open | The page with the address of the service, on `master` | After the owner has read the README |
+| 2026-12-30 | The owner read the README, and agreed to the new note about the server in `project.md` | "Yes, publish it" |
+| 2026-12-30 | `master` pushed, merge `1a1f40a` | The page was live within a minute or two |
+| 2026-12-30 | Trial deleted, and signed out of Cloudflare | Done. Wrangler ended the deletion with an error, because it also looked for a kind of storage that we do not use. Cloudflare says that the trial does not exist any more |
 
 ## Going back
 
@@ -27,4 +29,5 @@ There is nothing to change: the service is new.
 ## Security
 
 - The key of the sign-in is not in the project, and is removed with `wrangler logout` when publishing is finished.
-- The trial accepts only its own page. Anyone with its address can start a game there, so it is removed after publishing.
+- Anyone with its address could start a game on the trial, so it was deleted after publishing.
+- Nothing in git holds a key, the number of the account or an email address of it.

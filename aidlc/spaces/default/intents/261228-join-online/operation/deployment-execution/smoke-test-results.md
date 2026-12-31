@@ -23,8 +23,17 @@ All 33 connections came from one computer on one network.
 | The end of a round, with three pretend players | The board fades, "Round 1 complete" shows, and the review fades in. About 4.5 seconds in all |
 | The owner's trial with a second device (NFR93.1) | On release 2026-12-30.1: playing, leaving and coming back work |
 
+## The public game, 2026-12-30
+
+| Check | Result |
+|---|---|
+| The 17 files of the page are the same as in git | Yes |
+| `/health` of the public service | `ok`, 2026-12-30.1 |
+| An online game from the public page with two pretend players: a round, the pause, the review, closing | Works |
+| "Play here" opens the game on one computer | Works |
+| Errors in the browser | None |
+
 ## Still open
 
 - Firefox (NFR90.3).
 - A screen reader (NFR90.2).
-- The public service.
