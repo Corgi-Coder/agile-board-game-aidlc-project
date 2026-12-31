@@ -54,8 +54,9 @@ and the comparison screen. The owner plays it before anything is added.
 <!-- Project-specific specialisation. -->
 
 GitHub Pages serves the game from `master`, so pushing `master` updates the
-playable link (owner, 2026-12-24). It must still open from disk. There is no
-server until real multiplayer is chosen.
+playable link (owner, 2026-12-24). It must still open from disk. Online games use
+a small service on Cloudflare's free plan. The game on one computer needs no
+server. (owner, 2026-12-30)
 
 ## Code Style
 
@@ -111,3 +112,5 @@ from `file://`. Node's built-in test runner for the engine. No packages.
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
 - ALWAYS make the game simulate a real work environment where possible, for example people start new work and hop between tasks to stay busy (learned 2026-12-24) <!-- cid:261224-board-game-increment-1:requirements-analysis:d82e21ded6090144c81a1cf4399998202d4d402485629db505eba3c2b8ec57d6 -->
 - ALWAYS make losses visible and painful on the screen, without making it busy (learned 2026-12-26) <!-- cid:261225-when-plans-change:build-and-test:5fd89e15cb37a0e316cfca8331b70ce1f7d6bcc83f7bd0442567c0080e6c19d1 -->
+- ALWAYS show important moments large on the board, such as a new day or no points left, because small text is missed while playing (learned 2026-12-30) <!-- cid:261228-join-online:build-and-test:ce55ea2497eab1172d6a4b2ce3cf1ebd22336adfff3beed1689255632bd87c3f -->
+- ALWAYS keep text that changes during play calm, so that it still works with twelve people (learned 2026-12-30) <!-- cid:261228-join-online:build-and-test:24daf9af28daa2b565b644f7ce8828be4ac659f81005c19a4630caf6587ef779 -->

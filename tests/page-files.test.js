@@ -7,11 +7,13 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
-const SCRIPTS = ['js/engine.js', 'js/view.js', 'js/timer.js', 'js/faces.js', 'js/outlines.js', 'js/themes.js', 'js/page.js'];
+const SCRIPTS = ['js/engine.js', 'js/view.js', 'js/timer.js', 'js/faces.js', 'js/outlines.js', 'js/themes.js', 'js/screens.js', 'js/page.js'];
+const ONLINE_SCRIPTS = ['js/messages.js', 'js/online-address.js', 'js/online-words.js', 'js/service-link.js', 'js/results-sheet.js', 'js/online-page.js', 'js/entrance.js'];
+const PAGE_CODE = ['js/page.js', 'js/screens.js'].map(read).join('\n'); // The drawing is in the second one. (ADR-004)
 
 test('NFR6 the page loads only local classic scripts, in the order they need each other', () => {
   const tags = read('index.html').match(/<script\b[^>]*>/g);
-  assert.deepEqual(tags, SCRIPTS.map((file) => `<script src="${file}">`));
+  assert.deepEqual(tags, [...SCRIPTS, ...ONLINE_SCRIPTS].map((file) => `<script src="${file}">`));
 });
 
 test('NFR6 NFR21 the page loads one local style sheet, and nothing comes from the internet', () => {
@@ -22,10 +24,19 @@ test('NFR6 NFR21 the page loads one local style sheet, and nothing comes from th
   assert.doesNotMatch(everything, /\bfetch\(|XMLHttpRequest|WebSocket|\bimport[\s(]|^export /m);
 });
 
+test('FR42.1 the drawing makes no moves and starts no game: it only shows, and reports what was clicked', () => {
+  const screens = read('js/screens.js');
+  const moves = ['workOn', 'takeCard', 'pass', 'changeLimits', 'startRound', 'startNextRound', 'startDay', 'endDay', 'endDayOfGame', 'newGame', 'correctNames',
+    'nextAutomaticAction', 'playAutomatically', 'handOutCards'];
+  for (const move of moves) assert.doesNotMatch(screens, new RegExp(`engine\\.${move}\\b`), move);
+  assert.doesNotMatch(screens, /Math\.random|\bonline\b/i); // It does not know which kind of game it shows.
+  assert.match(screens, /window\.BoardGameScreens = /);
+});
+
 test('NFR6 text goes into the page as plain text, never as HTML', () => {
   const scripts = SCRIPTS.map(read).join('\n');
   assert.doesNotMatch(scripts, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|createContextualFragment|DOMParser/);
-  assert.match(read('js/page.js'), /\.textContent = /);
+  assert.match(PAGE_CODE, /\.textContent = /);
 });
 
 test('NFR6 every button in the page has a data-testid', () => {
@@ -65,7 +76,7 @@ test('FR18.1 NFR23 the tag sits on the top edge of a card, where it adds no heig
 });
 
 test('FR18.1 FR18.9 the page shows the tag, the look of the trouble and the news of the round', () => {
-  const page = read('js/page.js');
+  const page = PAGE_CODE;
   assert.match(page, /className: 'card-tag', text: tag/);
   assert.match(page, /card-\$\{trouble\}/);
   assert.match(page, /className: 'intro-news', text: news/);
@@ -106,7 +117,7 @@ test('FR9.4 the questions start hidden, and their button says whether they are o
   assert.match(button, /aria-expanded="false"/);
   assert.match(button, /aria-controls="questions"/);
   assert.match(screen, /<div id="questions"[^>]* hidden>/);
-  assert.match(read('js/page.js'), /setAttribute\('aria-expanded', /);
+  assert.match(PAGE_CODE, /setAttribute\('aria-expanded', /);
 });
 
 test('FR12.4 FR38 the results screen has the headline first, then the key figures and "What if?", then the details', () => {
@@ -147,7 +158,7 @@ test('FR29.1 NFR56 the window is a dialog with a title, the lists, what to know,
   assertInOrder(dialog, ['limits-window-title', 'window-limits', 'confirm-limits', 'cancel-limits']);
   assert.match(dialog, />Change the limits</);
   assert.ok(dialog.includes('You can do this once. Cards that are already in a column stay there.'));
-  assert.match(read('js/page.js'), /\.showModal\(\)/); // Which also blocks the page behind it.
+  assert.match(PAGE_CODE, /\.showModal\(\)/); // Which also blocks the page behind it.
 });
 
 test('FR31.1 FR31.5 FR31.7 "What if?" says that the simulation plays every row, and announces a try in one place', () => {
@@ -341,8 +352,8 @@ function assertContrast(pairs, atLeast) {
 
 test('NFR37 NFR72 text has a contrast of at least 4.5 to 1 on everything it is written on', () => {
   assertContrast({
-    ink: ['page', 'surface', 'main-pale', 'column', 'allowed-pale', 'waiting', 'waiting-stripe', 'refused-pale', 'hit'],
-    'ink-soft': ['page', 'surface', 'main-pale', 'column', 'allowed-pale', 'waiting', 'waiting-stripe', 'refused-pale', 'hit'],
+    ink: ['page', 'surface', 'main-pale', 'column', 'coin-lost', 'allowed-pale', 'waiting', 'waiting-stripe', 'refused-pale', 'hit'],
+    'ink-soft': ['page', 'surface', 'main-pale', 'column', 'coin-lost', 'allowed-pale', 'waiting', 'waiting-stripe', 'refused-pale', 'hit'],
     main: ['surface'],
     'main-dark': ['surface', 'main-pale'],
     refused: ['surface', 'refused-pale'],
@@ -371,7 +382,7 @@ test('NFR37 NFR72 edges and marks that mean something have a contrast of at leas
 // ---- The faces ----
 
 test('FR24.4 every face is cut to the same circle, which is as big as the drawing', () => {
-  const [, id] = read('js/page.js').match(/'clip-path': 'url\(#([a-z-]+)\)'/) || [];
+  const [, id] = PAGE_CODE.match(/'clip-path': 'url\(#([a-z-]+)\)'/) || [];
   assert.match(read('index.html'), new RegExp(`<clipPath id="${id}">\\s*<circle cx="32" cy="32" r="32"/>\\s*</clipPath>`));
 });
 

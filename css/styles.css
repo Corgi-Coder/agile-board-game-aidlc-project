@@ -121,7 +121,7 @@ h1, h2, h3, h4, p, ul {
   font-size: 16px;
 }
 
-.round-name {
+.round-name, .lead-first-right {
   margin-left: auto;
 }
 
@@ -249,12 +249,6 @@ h1, h2, h3, h4, p, ul {
 
 .theme:hover {
   border-color: var(--main);
-}
-
-.theme-chosen {
-  border-color: var(--main);
-  background: var(--main-pale);
-  box-shadow: 0 0 0 1px var(--main);
 }
 
 .theme-chosen::after {
@@ -1031,7 +1025,7 @@ h1, h2, h3, h4, p, ul {
   border-color: var(--main);
 }
 
-.character-own {
+.theme-chosen, .character-own {
   border-color: var(--main);
   background: var(--main-pale);
   box-shadow: 0 0 0 1px var(--main);
@@ -1081,7 +1075,7 @@ h1, h2, h3, h4, p, ul {
   border-color: var(--main);
 }
 
-.person[aria-pressed="true"] {
+.person[aria-pressed="true"], .people .person-own {
   border-color: var(--main-dark);
   background: var(--main-pale);
   box-shadow: inset 5px 0 0 var(--main-dark);
@@ -1204,7 +1198,7 @@ h1, h2, h3, h4, p, ul {
   content: " or ";
 }
 
-.message-options li {
+.message-options li, .lobby-state {
   font-weight: 600;
 }
 
@@ -1994,9 +1988,490 @@ h1, h2, h3, h4, p, ul {
   .hit, .card-work, .message-waiting::after {
     animation: none;
   }
+
+  .new-day div {
+    animation-name: new-day-still;
+  }
 }
 
 /* The cards that match a refusal message. (FR5.4) */
 .card-highlighted {
   outline: 4px solid var(--allowed);
+}
+
+/* ---- The first page, and the lobby of an online game (FR42, FR43) ---- */
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* The buttons are in line at the bottom. */
+.way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px;
+  border: 2px solid var(--main);
+  border-radius: 10px;
+  background: var(--main-pale);
+}
+
+.way-faces {
+  display: flex;
+  gap: 4px;
+}
+
+.face-way, .face-joined {
+  width: 40px;
+  height: 40px;
+}
+
+.panel .way h3 {
+  margin: 10px 0 8px;
+  font-size: 18px;
+}
+
+.public-page, .panel .way .button {
+  margin-top: auto;
+}
+
+.way p:not(.public-page) {
+  margin-bottom: 10px;
+}
+
+.public-page {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.link-button {
+  margin-top: 18px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--main-dark);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-line, .join-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.box {
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--main);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.box::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.link-line .box {
+  flex: 1;
+  background: var(--page);
+}
+
+.join-line .box {
+  width: 190px;
+}
+
+.join-line .person-face {
+  margin: 0;
+}
+
+.panel .link-line .button, .panel .join-line .button {
+  margin-top: 0;
+}
+
+.join-note {
+  margin-top: 14px;
+  color: var(--ink-soft);
+}
+
+.joined {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+}
+
+.panel .joined-person {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.panel .joined-free {
+  justify-content: center;
+  border-style: dashed;
+  color: var(--ink-soft);
+}
+
+.joined-words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.joined-name {
+  display: block;
+  font-weight: 700;
+}
+
+.joined-state {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+/* In a corner of its own, so that a long name never runs below it. */
+.joined-remove {
+  align-self: flex-start;
+  width: 24px;
+  height: 24px;
+  margin: -3px -5px 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.joined-remove:hover {
+  background: var(--refused-pale);
+  color: var(--refused);
+}
+
+.remove-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.keep, .wait-text {
+  margin-top: 22px;
+}
+
+.wait-text {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+/* ---- Around the screens of an online game (FR45, FR46, FR49) ---- */
+
+.top-bar {
+  position: relative;
+}
+
+/* Over the name of the game, so that it moves nothing. The bell and the words say it without colour. (FR45.2) */
+.your-move {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-radius: 6px;
+  background: var(--coin-light);
+  color: var(--label);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.your-move::before {
+  content: "\1F514\FE0E";
+}
+
+.lobby-theme {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.lobby-watchers {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* The names open over the page, so that they move nothing. (FR43.4) */
+.watchers {
+  position: relative;
+}
+
+.watchers summary {
+  cursor: pointer;
+}
+
+.watchers p {
+  position: absolute;
+  z-index: 6;
+  top: 30px;
+  left: 0;
+  width: max-content;
+  max-width: 320px;
+  padding: 8px 12px;
+  border: 1px solid var(--main);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* Who is played can do no more work today. The label and the words say it without colour. (BR37.10) */
+.board-spent .column {
+  background: var(--coin-lost);
+}
+
+/* A new day, or no points left. It takes no click, and goes away by itself. (BR37.8, BR37.10) */
+.new-day {
+  position: fixed;
+  z-index: 6;
+  top: 40%;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.new-day div {
+  min-width: 300px;
+  padding: 18px 40px 20px;
+  border: 3px solid #ffffff;
+  border-radius: 14px;
+  background: var(--dark);
+  color: #ffffff;
+  box-shadow: 0 6px 24px var(--ink-soft);
+  text-align: center;
+  animation: new-day 2s ease-out both;
+}
+
+.new-day strong, .new-day span {
+  display: block;
+}
+
+.new-day strong {
+  font-size: 44px;
+  line-height: 1.15;
+}
+
+.new-day span {
+  font-size: 18px;
+}
+
+@keyframes new-day {
+  0% { opacity: 0; transform: scale(0.85); }
+  12%, 80% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+
+/* Without motion it is there, and then it is not. */
+@keyframes new-day-still {
+  0%, 99% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* The board fades away, and then the review comes slowly. online-page.js changes the screen behind it. (BR41.6) */
+.round-over {
+  position: fixed;
+  z-index: 9;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--dark);
+  color: #ffffff;
+  text-align: center;
+  animation: round-over 4.5s ease-in-out both;
+}
+
+.round-over strong {
+  font-size: 52px;
+  line-height: 1.15;
+}
+
+.round-over span {
+  font-size: 22px;
+}
+
+@keyframes round-over {
+  0%, 100% { opacity: 0; }
+  18%, 70% { opacity: 1; }
+}
+
+.facilitator-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 16px;
+  background: var(--main-pale);
+  color: var(--ink);
+}
+
+.facilitator-bar .button {
+  padding: 4px 12px;
+}
+
+.connection {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 40px;
+  padding: 4px 16px;
+  border-bottom: 2px solid var(--waiting-line);
+  background: var(--waiting);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.message:focus {
+  outline: 3px solid var(--ink);
+}
+
+/* Only for the facilitator: someone is away. */
+.message-notice p {
+  color: var(--waiting-line);
+  font-weight: 700;
+}
+
+.message .message-more {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+/* The boxes of the people are no buttons here. */
+div.person {
+  cursor: default;
+}
+
+div.person:hover {
+  border-color: var(--line);
+}
+
+/* The face fades and the edge is dashed. The words stay as readable as the others. (FR45.3) */
+.person-away {
+  border: 2px dashed var(--ink-soft);
+  background: var(--page);
+  color: var(--ink);
+}
+
+.person-away:hover {
+  border-color: var(--ink-soft);
+}
+
+.person-away .face {
+  opacity: 0.4;
+}
+
+.person-label {
+  grid-area: turn;
+  align-self: center;
+  justify-self: end;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--label);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.person-label::before {
+  content: "\263E\FE0E\00A0";
+}
+
+/* Until the service answers. Another click does nothing meanwhile. (BR40.1) */
+.board-waiting .card-action {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* What needs a connection, while there is none. (BR40.3) */
+.no-connection :is(.card-action, #pass, .facilitator-bar .button:not(#lead-copy), #lobby-screen .button:not(#copy-link), #start-round, #show-results, #leave-review, #timer-main, #timer-reset, #confirm-yes) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* The bar of the facilitator takes room from the board. */
+.facilitator-bar:not([hidden]) ~ main .board {
+  min-height: calc(100vh - 244px);
+}
+
+.facilitator-bar:not([hidden]) ~ main .big-team {
+  height: calc(100vh - 89px);
+}
+
+.facilitator-bar:not([hidden]) ~ main .big-team .board {
+  min-height: 260px;
+}
+
+@media (max-width: 1100px) {
+  .facilitator-bar:not([hidden]) ~ main .board {
+    min-height: calc(100vh - 262px);
+  }
+
+  .your-move {
+    left: 6px;
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+
+  .facilitator-bar {
+    padding: 6px 8px;
+  }
+
+  .facilitator-bar .button {
+    padding: 4px 9px;
+  }
+}
+
+/* ---- The results on paper (FR48.1) ---- */
+
+.print-sheet {
+  display: none;
+}
+
+/* Only after "Print the results". Any other page is printed as it is. */
+@media print {
+  .prints-sheet > :not(.print-sheet) {
+    display: none !important;
+  }
+
+  .prints-sheet {
+    background: var(--surface);
+  }
+
+  .prints-sheet .print-sheet {
+    display: block;
+  }
 }

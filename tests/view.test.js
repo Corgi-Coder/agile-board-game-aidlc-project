@@ -1298,7 +1298,7 @@ test('FR21.2 before day 6 nothing the screens receive depends on which cards are
       assert.notEqual(describeNewDay(rounds[0]), describeNewDay(rounds[2])); // From day 6 on it shows.
     }
   }
-  for (const file of ['view.js', 'page.js']) {
+  for (const file of ['view.js', 'page.js', 'screens.js']) {
     assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8'), /unwantedIds/);
   }
 });

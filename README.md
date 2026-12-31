@@ -4,6 +4,11 @@ A small browser game that shows why limiting work in progress helps a team deliv
 
 **[Play it in your browser](https://corgi-coder.github.io/agile-board-game-aidlc-project/)**
 
+There are two ways to play:
+
+- **On one computer**, alone or with a group around one screen. This is the quickest way to try the game, and a good introduction if you want to lead it for others.
+- **Together online**, with up to 12 players, each on their own computer. Nobody needs an account.
+
 You run a team of 2 to 12 people: analysts, developers and testers. Type in everyone's name, or use the ready-made ones. Pick a theme that suits your group: **At the Office**, **In the Wild** with animals, or **On a Quest** with fantasy characters. You play three rounds with the same people and the same cards. Only the way of working changes:
 
 1. **Push in batches:** work is handed out, and cards move on in groups of four.
@@ -20,7 +25,7 @@ Before the second and third rounds, you guess whether the team will deliver more
 
 At the end, you compare the rounds. A headline says how much value each way of working delivered, followed by the key figures of all three rounds. The rest is under "More details". Then you can ask "What if?": pick other limits, and see at once how the last round would have gone with your cards, and in 200 other games. Try the same limits again, and they are played with new cards, which shows how much is luck.
 
-## Play
+## Play on one computer
 
 Use the link above, or play it from your own computer:
 
@@ -30,6 +35,25 @@ Use the link above, or play it from your own computer:
 There is nothing to install, and the downloaded game works offline. You need a mouse, because cards are dragged between columns, and a window at least 940 pixels wide.
 
 Each round lasts 10 days. Play as many people as you like each day, and the game plays the rest. From 5 people on, cards that nobody is working on are in stacks. Click a stack to open it. If you would rather watch, move the **Simulation** slider. "Fast" plays a round without pausing for news.
+
+## Play together online
+
+1. One person, the facilitator, opens the link above and clicks "Start an online game".
+2. They share the link of their game. Everyone who opens it can join with a first name or nickname, until the game starts. After that, people can only watch.
+3. The facilitator starts the game and leads it: they can end a day, pause, and show the results of each round to everyone.
+
+Everyone plays the same day at the same time, each for their own person. When someone is away for 30 seconds, the computer plays for them until they are back. If you lose your connection, open the link again in the same browser and you have your place back.
+
+At the end, the facilitator can print or save the results. Do that before you close the game, because closing deletes it.
+
+### What an online game sends and keeps
+
+- The names, the moves and the state of the game go to a small service at [Cloudflare](https://www.cloudflare.com), because all screens have to show the same game. Like any host, Cloudflare sees the network addresses of the people who connect.
+- The game and its names are deleted when the facilitator closes the game, or 24 hours after it was last used. Cloudflare's recovery copies can hold them for up to 30 more days.
+- The service keeps a technical log for 7 days at most. It has no names, no links to games and no network addresses.
+- Anyone who has the link of a game can open it, so share it only with your group.
+
+The service runs on a free plan with daily limits. If they are reached, online games stop until the next day, and the page says so. A game on one computer sends nothing and always works.
 
 ## Is it rigged?
 
@@ -74,6 +98,7 @@ node --test "tests/*.test.js"
 | Where | What |
 |---|---|
 | `index.html`, `css/`, `js/` | The game. The rules are in `js/engine.js`. |
+| `service/` | The service for online games, and how to publish it |
 | `tests/` | The tests, including the 200-game check |
 | `docs/game-rules.md` | The rules for the full game, including parts not built yet |
 | `docs/increments.md` | What is built, and what may come next |
@@ -82,7 +107,7 @@ node --test "tests/*.test.js"
 
 ## Status
 
-Nine increments are finished:
+Ten increments are finished:
 
 1. A whole game for one person.
 2. Reviews, pile-ups and charts that explain the result.
@@ -93,8 +118,9 @@ Nine increments are finished:
 7. Limits that the players choose, a guess before each round and "What if?", to find out which limits work.
 8. Teams of 2 to 12 people with their own names, reviews that ask before they tell, and a discussion timer, so that someone can lead a game for a group.
 9. Three themes with their own colours, characters and names, so that the look suits the group. The rules and results are the same in each.
+10. Playing together online, so that a whole class can play at the same time.
 
-Everyone shares one computer. Playing together on several computers is not built yet.
+Online play was measured with 33 connections in one game, but no whole class has played it yet. It has not been tried with a screen reader.
 
 ## Licence
 

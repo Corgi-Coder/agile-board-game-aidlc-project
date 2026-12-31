@@ -551,6 +551,6 @@ test('FR27.4 in 20 whole games every screen is the same as without mistakes from
 
 test('FR27.4 the page never reads what the game knows about stress, and the words never ask whether a card is sensitive', () => {
   const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8');
-  assert.doesNotMatch(read('page.js'), /isSensitive|stressedBuilders|isFromStress|stressDefects/);
+  assert.doesNotMatch(read('page.js') + read('screens.js'), /isSensitive|stressedBuilders|isFromStress|stressDefects/);
   assert.doesNotMatch(read('view.js'), /isSensitive/);
 });

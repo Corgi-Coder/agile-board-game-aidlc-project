@@ -1,0 +1,97 @@
+{
+  "stage": "nfr-requirements",
+  "upstream_ids": [
+    "NFR79",
+    "NFR80",
+    "NFR81",
+    "NFR82",
+    "NFR83",
+    "NFR84",
+    "NFR85",
+    "NFR86",
+    "NFR87",
+    "NFR88",
+    "NFR89",
+    "NFR90",
+    "NFR91",
+    "NFR92",
+    "NFR93"
+  ],
+  "coverage": [
+    {
+      "id": "NFR79",
+      "status": "OK",
+      "target": "NFR79.6, NFR79.1, NFR79.2, NFR79.3, NFR79.4, NFR79.5"
+    },
+    {
+      "id": "NFR80",
+      "status": "OK",
+      "target": "NFR80.4, NFR80.1, NFR80.2, NFR80.3"
+    },
+    {
+      "id": "NFR81",
+      "status": "OK",
+      "target": "NFR81.1, NFR81.2, NFR81.3, NFR81.4, NFR81.5, NFR81.6, NFR81.7"
+    },
+    {
+      "id": "NFR82",
+      "status": "OK",
+      "target": "NFR82.1, NFR82.2, NFR82.3"
+    },
+    {
+      "id": "NFR83",
+      "status": "OK",
+      "target": "NFR83.1, NFR83.2, NFR83.3, NFR83.4, NFR83.5"
+    },
+    {
+      "id": "NFR84",
+      "status": "OK",
+      "target": "NFR84.1, NFR84.2, NFR84.3, NFR84.4"
+    },
+    {
+      "id": "NFR85",
+      "status": "OK",
+      "target": "NFR85.1, NFR85.2, NFR85.3, NFR85.4, NFR85.5"
+    },
+    {
+      "id": "NFR86",
+      "status": "OK",
+      "target": "NFR86.1, NFR86.2, NFR86.3"
+    },
+    {
+      "id": "NFR87",
+      "status": "OK",
+      "target": "NFR87.7, NFR87.8, NFR87.9, NFR87.1, NFR87.2, NFR87.3, NFR87.4, NFR87.5, NFR87.10, NFR87.6"
+    },
+    {
+      "id": "NFR88",
+      "status": "OK",
+      "target": "NFR88.1"
+    },
+    {
+      "id": "NFR89",
+      "status": "OK",
+      "target": "NFR89.1, NFR89.2, NFR89.3"
+    },
+    {
+      "id": "NFR90",
+      "status": "OK",
+      "target": "NFR90.1, NFR90.2, NFR90.3"
+    },
+    {
+      "id": "NFR91",
+      "status": "OK",
+      "target": "NFR91.1, NFR91.2, NFR91.3"
+    },
+    {
+      "id": "NFR92",
+      "status": "OK",
+      "target": "NFR92.1, NFR92.2, NFR92.3, NFR92.4"
+    },
+    {
+      "id": "NFR93",
+      "status": "OK",
+      "target": "NFR93.1, NFR93.2"
+    }
+  ]
+}
