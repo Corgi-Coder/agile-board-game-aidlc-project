@@ -2054,6 +2054,23 @@ h1, h2, h3, h4, p, ul {
   text-decoration: underline;
 }
 
+/* Who made the game. On its own background, because the page has a pattern. */
+.credit {
+  width: fit-content;
+  margin: 20px auto;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.credit a {
+  color: var(--main-dark);
+}
+
+main:has(#board-screen:not([hidden])) + .credit {
+  display: none;
+}
+
 .public-page, .panel .way .button {
   margin-top: auto;
 }
