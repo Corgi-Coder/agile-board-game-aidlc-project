@@ -365,20 +365,54 @@ and sounds.
 
 **Question: can a whole class play at the same time, each on their own computer?**
 
-Not a commitment yet. The owner always pictured people playing at the same time, not
-one after another. (owner, 2026-12-27)
+Finished on 2026-12-30. The owner played it from two devices. It was measured with 33
+connections in one game, but no whole class has played it yet. Agreed with the owner on
+2026-12-28.
 
-To decide before anything is built:
-- Where the online service runs, and what it costs
-- Who gets a card when two people take it at once, and when a day ends
-- Who can join, and what happens to people's names
-- Whether the game still opens without a network for someone playing alone
+In:
+- **Joining with a link**
+  - The facilitator starts a game and shares its link. Anyone with the link can join
+    in the lobby, up to 12 players. Everyone sees who watches.
+  - Names lock when the game starts.
+  - Someone who loses their connection can come back to their own place.
+  - Someone who arrives late can only watch. The same link lets them in.
+- **The facilitator**
+  - Watches by default, and runs the game: starts it, ends a day, reveals the results,
+    and can reset it and start a new one.
+  - Can pause the clock for a discussion.
+- **Playing at the same time**
+  - Everyone acts on the same day, each for their own person.
+  - If two people take the same card, the first one gets it. The other is told, and
+    loses nothing.
+  - A day ends when everyone has used up their day or clicked "Clock out", or when
+    the facilitator clicks "End day".
+  - After the last day everyone sees "Round 1 complete" for a moment, and then the review
+    comes slowly. (owner, 2026-12-30)
+- **When someone is idle**
+  - After 10 seconds they get a clear "Your move" alert on their own screen.
+  - After 30 seconds everyone sees an "Away" icon, the facilitator is told, and the
+    computer finishes their day. The icon clears when they do something.
+  - If everyone is away, the computer plays on, one day every 30 seconds. (owner, 2026-12-30)
+  - The clock starts again after each move, because a day can hold several.
+  - The computer makes the most useful move the round's rules allow, and does not hop
+    between tasks as the simulated teammates sometimes do.
+- **Names and results**
+  - The lobby asks for a first name or nickname only.
+  - The facilitator can print or save the results to share, with who played, and is reminded to do so
+    before the game is deleted.
+  - The game and its names are deleted when the facilitator closes it, or 24 hours
+    after it was last used.
+- **Where it runs**
+  - Cloudflare's free plan. Over its daily limits it stops until the next day, and
+    does not charge. The owner creates the account.
+- **The game on one computer stays**, and still opens from disk without a network.
+  - It stays available at the public link on GitHub, so that anyone who finds the project
+    can try it. It can also be presented as an introduction for facilitators. (owner, 2026-12-28)
 
-Notes from the owner (2026-12-27):
-- **A time limit for each move.** When it runs out, the computer finishes that
-  person's moves for the day.
-- **Tell the facilitator when someone is inactive.** They may have had to step away,
-  or they may not be taking part, and the facilitator will want to know either way.
+Low priority: a facilitator who also plays. Watching is the default.
+
+Out: several teams in one game, accounts and passwords, chat, phones and narrow
+screens, and keeping results online.
 
 ## Likely next
 

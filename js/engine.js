@@ -1141,6 +1141,24 @@
     return null;
   }
 
+  // ---- Playing from different computers ----
+
+  // Whether there is something this person could still do today. Taking a card costs no points, but without points
+  // it would hold up a day for nothing. (BR38.1)
+  function hasPossibleMove(round, personId) {
+    if (isRoundOver(round) || round.personDays[personId].capacityLeft === 0) return false;
+    return round.cards.some(({ id }) => canWorkOn(round, personId, id) || canTake(round, personId, id));
+  }
+
+  // One move for someone who is away: what a teammate would do who never hops. Null when that is nothing, which
+  // does not end their day, because a later move of someone else can change it. (BR38.3, BR38.5)
+  function makeComputerMove(round, personId) {
+    const { capacityLeft, passed } = round.personDays[personId];
+    if (isRoundOver(round) || capacityLeft === 0 || passed) return null;
+    const action = chooseAction(round, personId);
+    return action.type === 'pass' ? null : act(round, personId, action);
+  }
+
   // ---- The end of the day and the round ----
 
   function isRoundOver(round) {
@@ -1459,6 +1477,8 @@
     chooseAction,
     playAutomatically,
     nextAutomaticAction,
+    hasPossibleMove,
+    makeComputerMove,
     isRoundOver,
     endDay,
     findWorstPileUp,

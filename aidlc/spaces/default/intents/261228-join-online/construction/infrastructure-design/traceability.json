@@ -1,0 +1,385 @@
+{
+  "stage": "infrastructure-design",
+  "upstream_ids": [
+    "NFR81.1",
+    "NFR81.2",
+    "NFR81.3",
+    "NFR81.4",
+    "NFR81.5",
+    "NFR81.6",
+    "NFR81.7",
+    "NFR83.4",
+    "NFR84.4",
+    "NFR82.1",
+    "NFR82.2",
+    "NFR82.3",
+    "NFR83.1",
+    "NFR83.2",
+    "NFR83.3",
+    "NFR83.5",
+    "NFR84.1",
+    "NFR84.2",
+    "NFR84.3",
+    "NFR86.1",
+    "NFR86.2",
+    "NFR86.3",
+    "NFR87.1",
+    "NFR87.2",
+    "NFR87.3",
+    "NFR87.4",
+    "NFR87.5",
+    "NFR87.10",
+    "NFR87.6",
+    "NFR88.1",
+    "NFR91.1",
+    "NFR79.1",
+    "NFR79.2",
+    "NFR79.3",
+    "NFR79.4",
+    "NFR79.5",
+    "NFR80.1",
+    "NFR80.2",
+    "NFR80.3",
+    "NFR85.1",
+    "NFR85.2",
+    "NFR85.3",
+    "NFR85.4",
+    "NFR85.5",
+    "NFR92.1",
+    "NFR92.2",
+    "NFR92.3",
+    "NFR92.4",
+    "NFR89.1",
+    "NFR89.2",
+    "NFR89.3",
+    "NFR90.1",
+    "NFR90.2",
+    "NFR90.3",
+    "NFR79.6",
+    "NFR80.4",
+    "NFR87.7",
+    "NFR87.8",
+    "NFR87.9",
+    "NFR91.2",
+    "NFR91.3",
+    "NFR93.1",
+    "NFR93.2"
+  ],
+  "coverage": [
+    {
+      "id": "NFR81.1",
+      "status": "OK",
+      "target": "Trial environment, step 5, and a place close to the facilitator"
+    },
+    {
+      "id": "NFR81.2",
+      "status": "OK",
+      "target": "Cloudflare metrics: processing time"
+    },
+    {
+      "id": "NFR81.3",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR81.4",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR81.5",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR81.6",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR81.7",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR83.4",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR84.4",
+      "status": "OK",
+      "target": "Worker setting: accepted origin for each environment"
+    },
+    {
+      "id": "NFR82.1",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR82.2",
+      "status": "OK",
+      "target": "Worker: the same answer for every unknown game"
+    },
+    {
+      "id": "NFR82.3",
+      "status": "OK",
+      "target": "Worker address /join/<scrambled link>"
+    },
+    {
+      "id": "NFR83.1",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR83.2",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR83.3",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR83.5",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR84.1",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR84.2",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR84.3",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR86.1",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR86.2",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR86.3",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR87.1",
+      "status": "OK",
+      "target": "GameRoom and GameList storage"
+    },
+    {
+      "id": "NFR87.2",
+      "status": "OK",
+      "target": "GameList: secret made by the service, new every day"
+    },
+    {
+      "id": "NFR87.3",
+      "status": "OK",
+      "target": "Log settings: invocation_logs off"
+    },
+    {
+      "id": "NFR87.4",
+      "status": "OK",
+      "target": "js/online-address.js: one address"
+    },
+    {
+      "id": "NFR87.5",
+      "status": "OK",
+      "target": "GameRoom wake-up and daily check"
+    },
+    {
+      "id": "NFR87.10",
+      "status": "OK",
+      "target": "Daily check at 00:15 UTC with GameList"
+    },
+    {
+      "id": "NFR87.6",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR88.1",
+      "status": "OK",
+      "target": "workers.dev address, encrypted only"
+    },
+    {
+      "id": "NFR91.1",
+      "status": "OK",
+      "target": "service/ without packages"
+    },
+    {
+      "id": "NFR79.1",
+      "status": "OK",
+      "target": "Cloudflare free plan, without a payment card"
+    },
+    {
+      "id": "NFR79.2",
+      "status": "OK",
+      "target": "Trial environment, step 5 (Measure)"
+    },
+    {
+      "id": "NFR79.3",
+      "status": "OK",
+      "target": "GameRoom storage: one piece, once for each move"
+    },
+    {
+      "id": "NFR79.4",
+      "status": "OK",
+      "target": "GameRoom: connections that let it sleep, one wake-up"
+    },
+    {
+      "id": "NFR79.5",
+      "status": "OK",
+      "target": "GameRoom: wake-ups of Durable Objects"
+    },
+    {
+      "id": "NFR80.1",
+      "status": "OK",
+      "target": "Page messages for daily limit and not available (monitoring-design, Alerts)"
+    },
+    {
+      "id": "NFR80.2",
+      "status": "OK",
+      "target": "GameRoom storage"
+    },
+    {
+      "id": "NFR80.3",
+      "status": "OK",
+      "target": "Page on GitHub Pages, apart from Cloudflare"
+    },
+    {
+      "id": "NFR85.1",
+      "status": "OK",
+      "target": "GameRoom limits"
+    },
+    {
+      "id": "NFR85.2",
+      "status": "OK",
+      "target": "GameRoom limits"
+    },
+    {
+      "id": "NFR85.3",
+      "status": "OK",
+      "target": "GameList count. Joining has no limit for a network"
+    },
+    {
+      "id": "NFR85.4",
+      "status": "OK",
+      "target": "GameRoom limits"
+    },
+    {
+      "id": "NFR85.5",
+      "status": "OK",
+      "target": "GameRoom memory and storage"
+    },
+    {
+      "id": "NFR92.1",
+      "status": "OK",
+      "target": "Order when both change (cicd-pipeline)"
+    },
+    {
+      "id": "NFR92.2",
+      "status": "OK",
+      "target": "Going back (cicd-pipeline)"
+    },
+    {
+      "id": "NFR92.3",
+      "status": "OK",
+      "target": "Order when both change (cicd-pipeline)"
+    },
+    {
+      "id": "NFR92.4",
+      "status": "OK",
+      "target": "Order when both change (cicd-pipeline)"
+    },
+    {
+      "id": "NFR89.1",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR89.2",
+      "status": "OK",
+      "target": "service/worker.mjs uses the files in js/"
+    },
+    {
+      "id": "NFR89.3",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR90.1",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR90.2",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR90.3",
+      "status": "N/A",
+      "target": "Met by the code of the page or the shared logic, and needs no infrastructure"
+    },
+    {
+      "id": "NFR79.6",
+      "status": "OK",
+      "target": "Cloudflare metrics (monitoring-design)"
+    },
+    {
+      "id": "NFR80.4",
+      "status": "OK",
+      "target": "Worker address /health"
+    },
+    {
+      "id": "NFR87.7",
+      "status": "OK",
+      "target": "Workers Logs, own lines"
+    },
+    {
+      "id": "NFR87.8",
+      "status": "OK",
+      "target": "Workers Logs, own lines"
+    },
+    {
+      "id": "NFR87.9",
+      "status": "OK",
+      "target": "Workers Logs, default of the free plan"
+    },
+    {
+      "id": "NFR91.2",
+      "status": "OK",
+      "target": "Wrangler outside the project; test in step 3"
+    },
+    {
+      "id": "NFR91.3",
+      "status": "OK",
+      "target": "Wrangler in its own folder"
+    },
+    {
+      "id": "NFR93.1",
+      "status": "OK",
+      "target": "Trial environment with its own page, step 6"
+    },
+    {
+      "id": "NFR93.2",
+      "status": "OK",
+      "target": "service/checks script on this computer and the trial"
+    }
+  ]
+}

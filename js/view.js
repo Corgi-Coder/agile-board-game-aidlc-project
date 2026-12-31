@@ -853,6 +853,12 @@
     return describePass(round, personId);
   }
 
+  // Large over the board, for whoever goes on without points or after their day has ended. (BR37.10)
+  function describeDayOver(round, personId, isYou) {
+    const who = isYou ? 'You are' : `${nameOf(round, personId)} is`;
+    return { title: round.personDays[personId].capacityLeft === 0 ? 'No points left' : 'No more work today', text: `${who} finished for today` };
+  }
+
   // The number that pops off a card when work is done on it, with a tick when that finished it. It is
   // the same for clearing and fixing. Someone may have spent nothing after picking up a defect. (FR3.12, FR16.7)
   function describeHit({ type, result }) {
@@ -1278,6 +1284,7 @@
   }
 
   const view = {
+    describeRole,
     SIMULATION_SPEEDS,
     NEWS_SECONDS,
     NEWS_BREAK,
@@ -1312,6 +1319,7 @@
     describeUnusedPoints,
     describePersonName,
     describeAction,
+    describeDayOver,
     describeHit,
     describeResults,
     describePileUp,

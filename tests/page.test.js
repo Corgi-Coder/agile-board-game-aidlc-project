@@ -1,152 +1,15 @@
 'use strict';
 
-// Runs the real page.js on a small stand-in for the browser's page, which knows only what page.js uses.
+// Runs the real page.js and screens.js on the small stand-in for the browser's page in helpers/stand-in-page.js.
 // How the page looks is not checked here.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const engine = require('../js/engine.js');
 const faces = require('../js/faces.js');
 const outlines = require('../js/outlines.js');
 const themes = require('../js/themes.js');
-const timers = require('../js/timer.js');
 const view = require('../js/view.js');
-
-const PAGE_SCRIPT = fs.readFileSync(path.join(__dirname, '..', 'js', 'page.js'), 'utf8');
-
-class StandInElement {
-  static focused = null; // Of the page that was opened last.
-
-  constructor(tag = '') {
-    Object.assign(this, { tag, value: '', className: '', children: [], dataset: {}, attributes: {}, listeners: {}, ownText: '', style: { setProperty() {} } });
-    const names = () => this.className.split(' ').filter(Boolean);
-    const set = (name, isOn) => { this.className = [...names().filter((other) => other !== name), ...(isOn ? [name] : [])].join(' '); };
-    this.classList = { contains: (name) => names().includes(name), toggle: set, add: (name) => set(name, true), remove: (name) => set(name, false) };
-  }
-
-  get textContent() {
-    return this.ownText + this.children.map((child) => (typeof child === 'string' ? child : child.textContent)).join(' ');
-  }
-
-  set textContent(text) {
-    this.ownText = String(text);
-    this.children = [];
-  }
-
-  append(...children) {
-    this.children.push(...children);
-    for (const child of children) if (typeof child !== 'string') child.parentElement = this;
-    // A browser picks the first option that can be chosen, until the page says otherwise. (FR28.1)
-    if (this.tag === 'select') this.value = this.children.find(({ disabled }) => !disabled)?.value ?? '';
-  }
-
-  replaceChildren(...children) {
-    this.textContent = '';
-    this.append(...children);
-  }
-
-  querySelectorAll(selector) {
-    const inside = this.children.filter((child) => typeof child !== 'string').flatMap((child) => [child, ...child.querySelectorAll('*')]);
-    if (selector === '*') return inside;
-    if (selector === '[data-testid]') return inside.filter(({ dataset }) => dataset.testid);
-    return inside.filter(({ classList }) => classList.contains(selector.slice(1)));
-  }
-
-  querySelector(selector) { return this.querySelectorAll(selector)[0]; }
-
-  setAttribute(name, value) {
-    this.attributes[name] = value;
-    if (name === 'class') this.className = value; // How a drawing gets its class.
-  }
-
-  addEventListener(type, listener) { this.listeners[type] = listener; }
-
-  getBoundingClientRect() { return this.place || { left: 0, top: 0 }; }
-
-  // Coins fall, and are never taken away here.
-  animate() { return {}; }
-
-  focus() { StandInElement.focused = this; }
-
-  // A window over the page. Escape closes it without anything that page.js has to do.
-  showModal() { this.open = true; }
-
-  close() {
-    this.open = false;
-    this.listeners.close();
-  }
-}
-
-// Opens the page on the setup screen. Every game it starts is the same. Only one timer of the simulation can be
-// waiting. The timer for the discussion has a clock that the test moves.
-function openSetup({ wantsLessMotion = true } = {}) {
-  const elements = {};
-  const byId = (id) => {
-    elements[id] = elements[id] || new StandInElement();
-    return elements[id];
-  };
-  let timer = null;
-  const clock = { now: 1700000000000, everySoOften: null };
-  StandInElement.focused = new StandInElement();
-  const documentElement = new StandInElement('html');
-  const document = {
-    documentElement,
-    get activeElement() { return StandInElement.focused; },
-    getElementById: byId,
-    createElement: (tag) => new StandInElement(tag),
-    createElementNS: (namespace, tag) => new StandInElement(tag),
-    querySelector: () => new StandInElement(),
-    querySelectorAll: () => ['people', 'board'].flatMap((id) => byId(id).querySelectorAll('[data-testid]')),
-  };
-  vm.runInNewContext(PAGE_SCRIPT, {
-    document,
-    window: {
-      BoardGameEngine: engine, BoardGameView: view, BoardGameFaces: faces, BoardGameTimer: timers, BoardGameThemes: themes, BoardGameOutlines: outlines,
-      matchMedia: () => ({ matches: wantsLessMotion }), scrollTo() {}, innerHeight: 720,
-    },
-    Date: { now: () => clock.now },
-    setInterval: (run) => {
-      assert.equal(clock.everySoOften, null); // Never two at once.
-      clock.everySoOften = run;
-      return run;
-    },
-    clearInterval: (cleared) => { if (cleared === clock.everySoOften) clock.everySoOften = null; },
-    Math: Object.assign(Object.create(Math), { random: () => 0.5 }),
-    setTimeout: (run, milliseconds) => {
-      timer = { run, milliseconds };
-      return timer;
-    },
-    clearTimeout: (cleared) => { if (cleared === timer) timer = null; },
-  });
-  return {
-    byId,
-    theme: () => documentElement.dataset.theme,
-    act: (id, type = 'click') => byId(id).listeners[type]({ detail: 1 }),
-    timer: () => timer,
-    isClockUsed: () => clock.everySoOften !== null,
-    passTime: (seconds) => {
-      clock.now += 1000 * seconds;
-      if (clock.everySoOften) clock.everySoOften();
-    },
-    tick: () => {
-      const { run } = timer;
-      timer = null;
-      run();
-    },
-    day: () => Number(byId('day').textContent.match(/\d+/)[0]),
-    message: () => byId('message-text').textContent,
-    cards: () => byId('board').querySelectorAll('.card'),
-  };
-}
-
-// The same with a game of four people that has begun, as a player must do first. (FR33.6)
-function openPage(options) {
-  const page = openSetup(options);
-  page.act('start-game');
-  return page;
-}
+const { StandInElement, openSetup, openPage } = require('./helpers/stand-in-page.js');
 
 const FAST = view.SIMULATION_SPEEDS.length - 1;
 
@@ -1786,4 +1649,34 @@ test('FR33.7 going back shows the same part of a big board, although a browser f
   page.byId('board').scrollTop = 0; // What a browser does.
   page.act('back-to-game');
   assert.equal(page.byId('board').scrollTop, 150);
+});
+
+test('FR44.7 BR37.10 the local game also says large that the last point is used, until someone else is played', () => {
+  const page = openPage();
+  startRound(page);
+  const look = () => [page.byId('board').classList.contains('board-spent'), !page.byId('new-day').hidden];
+  const workButtons = () => page.byId('board').querySelectorAll('.card-action');
+  const click = (element) => {
+    let place = element;
+    while (!place.listeners.click) place = place.parentElement;
+    place.listeners.click();
+  };
+  assert.deepEqual(look(), [false, false]);
+  for (let count = 0; count < 10 && workButtons().length; count += 1) click(workButtons()[0]);
+  assert.match(page.byId('new-day').textContent, /^No points left.* is finished for today$/);
+  assert.match(page.message(), /has no points left today\.$/);
+  assert.deepEqual(look(), [true, true]);
+  page.byId('people').children[1].listeners.click();
+  assert.deepEqual(look(), [false, false]);
+  page.act('pass');
+  assert.deepEqual(look(), [true, false]); // A choice, so nothing large says it.
+});
+
+test('BR37.10 while the simulation plays, the board is not grey and nothing large is said', () => {
+  const page = openPage();
+  startSimulation(page);
+  for (let count = 0; count < 40; count += 1) {
+    assert.deepEqual([page.byId('board').classList.contains('board-spent'), !page.byId('new-day').hidden], [false, false]);
+    page.tick();
+  }
 });

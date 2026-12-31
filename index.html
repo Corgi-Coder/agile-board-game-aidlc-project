@@ -9,6 +9,13 @@
 <body>
   <header class="top-bar">
     <h1>Agile board game</h1>
+    <!-- Only in an online game that someone watches. (FR43.4) -->
+    <details id="watchers" class="watchers" data-testid="watchers" hidden>
+      <summary id="watcher-count" data-testid="watcher-count"></summary>
+      <p id="watcher-names" data-testid="watcher-names"></p>
+    </details>
+    <!-- Over the name of the game, only for a player whose turn it is. Read aloud by "online-news". (FR45.2) -->
+    <p id="your-move" class="your-move" aria-hidden="true" data-testid="your-move" hidden></p>
     <p id="round-name" class="round-name" data-testid="round-name"></p>
     <p id="day" class="day" data-testid="day"></p>
     <!-- What all unfinished cards together lost since yesterday. (FR22.13) -->
@@ -18,7 +25,92 @@
     <button type="button" id="new-game" class="button" data-testid="new-game" hidden>New game</button>
   </header>
 
+  <!-- Only for the facilitator of an online game. (FR43.7, FR44.6, FR45.7, FR49) -->
+  <div id="facilitator-bar" class="facilitator-bar" role="group" aria-label="Facilitator" data-testid="facilitator-bar" hidden>
+    <strong>Facilitator</strong>
+    <button type="button" id="lead-end-day" class="button button-main" data-testid="lead-end-day">End day</button>
+    <button type="button" id="lead-clocks" class="button" data-testid="lead-clocks"></button>
+    <button type="button" id="lead-limits" class="button" data-testid="lead-limits">Change the limits</button>
+    <button type="button" id="lead-copy" class="button" data-testid="lead-copy">Copy the link</button>
+    <button type="button" id="lead-remove" class="button lead-first-right" data-testid="lead-remove">Remove a player</button>
+    <button type="button" id="lead-start-over" class="button" data-testid="lead-start-over">Start over</button>
+    <button type="button" id="lead-close" class="button" data-testid="lead-close">Close the game</button>
+  </div>
+  <!-- When an online game has no connection, or waits for the facilitator. (FR46) -->
+  <div id="connection" class="connection" data-testid="connection" hidden>
+    <span id="connection-text" data-testid="connection-text"></span>
+    <button type="button" id="connection-button" class="button" data-testid="connection-button" hidden></button>
+  </div>
+
+  <!-- After the last day of a round in an online game, over the whole page: a moment to step back. Screen readers hear
+       it elsewhere. (BR41.6) -->
+  <div id="round-over" class="round-over" aria-hidden="true" data-testid="round-over" hidden></div>
+
   <main>
+    <!-- The first thing to see, once there is a service for online games. Without one, the page opens with the start
+         screen below. (FR42.2, FR42.3) -->
+    <section id="first-page" class="panel" data-testid="first-page" hidden>
+      <h2 id="first-title" tabindex="-1">How do you want to play?</h2>
+      <div class="ways">
+        <div class="way">
+          <div id="faces-online" class="way-faces"></div>
+          <h3>Play together online</h3>
+          <p>Everyone joins from their own computer with a link. You lead the game as the facilitator. For 2 to 12 players.</p>
+          <button type="button" id="start-online-game" class="button button-main" data-testid="start-online-game">Start an online game</button>
+          <p id="public-page" class="public-page" data-testid="public-page" hidden></p>
+        </div>
+        <div class="way">
+          <div id="faces-here" class="way-faces"></div>
+          <h3>Play on this computer</h3>
+          <p>Try the game by yourself, or share one screen. Also a good way to get to know it before you lead a group.</p>
+          <button type="button" id="play-here" class="button button-main" data-testid="play-here">Play here</button>
+        </div>
+      </div>
+      <p id="first-message" class="missing" aria-live="polite" data-testid="first-message"></p>
+    </section>
+
+    <!-- Where an online game begins. The facilitator sees the themes and the link, and everyone else the box for their
+         name. The faces and the people are made in online-page.js. (FR43) -->
+    <section id="lobby-screen" class="panel" data-testid="lobby-screen" hidden>
+      <div id="lobby-themes" class="themes" role="group" aria-label="Theme" data-testid="lobby-themes"></div>
+      <!-- For those who cannot pick it. (FR43.5) -->
+      <p id="lobby-theme" class="lobby-theme" aria-live="polite" data-testid="lobby-theme" hidden></p>
+      <h2 id="lobby-title" tabindex="-1" data-testid="lobby-title"></h2>
+      <div id="invite" data-testid="invite">
+        <p>Share this link. Everyone who opens it can join until you start.</p>
+        <div class="link-line">
+          <input type="text" id="game-link" class="box" aria-label="Link to this game" readonly data-testid="game-link">
+          <button type="button" id="copy-link" class="button button-main" data-testid="copy-link">Copy the link</button>
+        </div>
+        <p id="copy-help" aria-live="polite" data-testid="copy-help"></p>
+      </div>
+      <p id="lobby-state" class="lobby-state" aria-live="polite" data-testid="lobby-state"></p>
+      <div id="join-part" data-testid="join-part">
+        <p>Type a first name or nickname, and click the face to pick another character.</p>
+        <div class="join-line">
+          <button type="button" id="join-face" class="person-face" data-testid="join-face"></button>
+          <input type="text" id="join-name" class="box" aria-label="Your name" maxlength="14" autocomplete="off" spellcheck="false" data-testid="join-name">
+          <button type="button" id="join-game" class="button button-main" data-testid="join-game">Join</button>
+          <button type="button" id="just-watch" class="button" data-testid="just-watch">Just watch</button>
+        </div>
+        <!-- (FR43.2, FR49.4, BR36.3) -->
+        <p class="join-note" data-testid="join-note">Your name is only used in this game, and in the results that the facilitator can print or save. The game deletes it when the facilitator closes the game, or 24 hours after the game was last used. The recovery copies of our host can hold it for up to 30 more days.</p>
+      </div>
+      <div id="own-buttons" class="setup-buttons">
+        <button type="button" id="change-me" class="button" data-testid="change-me">Change</button>
+        <button type="button" id="leave-game" class="button" data-testid="leave-game">Leave</button>
+        <button type="button" id="join-after-all" class="button" data-testid="join-after-all">Join after all</button>
+      </div>
+      <h3 id="lobby-count" data-testid="lobby-count"></h3>
+      <ul id="joined" class="joined" data-testid="joined"></ul>
+      <p id="lobby-watchers" class="lobby-watchers" data-testid="lobby-watchers" hidden></p>
+      <div id="lobby-buttons" class="setup-buttons">
+        <button type="button" id="start-online" class="button button-main" aria-describedby="start-reason" data-testid="start-online">Start the game</button>
+        <button type="button" id="close-lobby" class="button" data-testid="close-lobby">Close this game</button>
+      </div>
+      <p id="start-reason" data-testid="start-reason"></p>
+    </section>
+
     <!-- Shown first, and again for every new game. The themes, the numbers, the faces and the boxes are made in
          page.js. (FR33, FR39, FR40) -->
     <section id="setup-screen" class="panel panel-setup" data-testid="setup-screen">
@@ -43,6 +135,8 @@
         <button type="button" id="back-to-game" class="button button-main" data-testid="back-to-game" hidden>Back to the game</button>
         <button type="button" id="start-game" class="button button-main" data-testid="start-game"></button>
       </div>
+      <!-- Only when there is a page to go back to. (FR42.2) -->
+      <button type="button" id="back-to-first" class="link-button" data-testid="back-to-first" hidden>Back</button>
     </section>
 
     <!-- Shown before each round. (FR1.5) -->
@@ -50,7 +144,14 @@
       <h2 id="intro-title" tabindex="-1"></h2>
       <p id="intro-text" class="intro-text" data-testid="intro-text"></p>
       <h3>How to play</h3>
-      <ul>
+      <!-- In an online game everyone plays one person, and the facilitator leads. (FR44.1) -->
+      <ul id="how-to-play-online" data-testid="how-to-play-online" hidden>
+        <li>Everyone plays the same day at once. Your own person has a dark edge and the word "You".</li>
+        <li>Click a card in "Doing" to work on it. People work at half speed outside their specialty.</li>
+        <li>When you are done for the day, click "Clock out". The day ends when nobody can do anything more.</li>
+        <li>If you do nothing for 30 seconds, the computer takes over. Any click or key brings you back.</li>
+      </ul>
+      <ul id="how-to-play">
         <li>Choose who you are playing as. You can play one person or several each day.</li>
         <li>Click a card in "Doing" to work on it. People work at half speed outside their specialty.</li>
         <li>Each face shows how someone is doing: happy, stressed from switching between cards, or relaxed with a coffee when no useful work is left.</li>
@@ -77,17 +178,27 @@
         <!-- What is still missing. (FR28.3, FR30.2) -->
         <p id="intro-message" class="missing" aria-live="polite" data-testid="intro-message"></p>
       </div>
+      <!-- For those who do not choose. It changes along with what the facilitator fills in. (FR47.2) -->
+      <p id="choices-so-far" class="keep" data-testid="choices-so-far" hidden></p>
+      <p id="intro-wait" class="wait-text" data-testid="intro-wait" hidden>The facilitator starts the round.</p>
       <button type="button" id="start-round" class="button button-main" data-testid="start-round">Start the round</button>
     </section>
 
     <section id="board-screen" data-testid="board-screen" hidden>
-      <h2 class="visually-hidden">Board</h2>
+      <h2 id="board-title" class="visually-hidden" tabindex="-1">Board</h2>
       <div id="people" class="people" role="group" aria-label="Playing as" data-testid="people"></div>
+
+      <!-- Large for a moment: a new day in an online game, or no points left. Screen readers hear it elsewhere.
+           (BR37.8, BR37.10) -->
+      <div id="new-day" class="new-day" aria-hidden="true" data-testid="new-day" hidden></div>
 
       <div class="message-bar">
         <!-- Refusals and results of moves are announced here. (FR5.3, FR5.4) -->
-        <div id="message" class="message" aria-live="polite" data-testid="message">
+        <div id="message" class="message" tabindex="-1" aria-live="polite" data-testid="message">
           <p id="message-text" data-testid="message-text"></p>
+          <!-- How far the team is, where people play together. Not read aloud, because it changes often. (FR44.7,
+               BR37.7) -->
+          <p id="message-more" class="message-more" aria-live="off" data-testid="message-more" hidden></p>
           <div id="message-options" class="message-options" data-testid="message-options" hidden>
             <span id="message-options-title"></span>
             <ul id="message-options-list"></ul>
@@ -124,6 +235,7 @@
       <p id="review-guess" class="review-fact" data-testid="review-guess" hidden></p>
       <p id="review-limits" class="review-fact" data-testid="review-limits" hidden></p>
       <button type="button" id="show-results" class="button button-main" data-testid="show-results"></button>
+      <p id="review-wait" class="wait-text" data-testid="review-wait" hidden></p>
       <!-- Empty until the button above is pressed. (FR35.2, FR35.3) -->
       <div id="review-results" data-testid="review-results" hidden>
         <h3 id="review-results-title" class="section-title results-title" tabindex="-1" data-testid="review-results-title"></h3>
@@ -194,6 +306,15 @@
         <ul id="results-legend" class="legend" data-testid="results-legend"></ul>
         <div id="results-charts" class="round-columns" data-testid="results-charts"></div>
       </details>
+      <!-- After an online game. (FR48) -->
+      <div id="results-keep" class="keep" data-testid="results-keep" hidden>
+        <p>Print or save the results if you want to keep them. They include the names of the players. This game is deleted 24 hours after it was last used.</p>
+        <div class="setup-buttons">
+          <button type="button" id="print-results" class="button button-main" data-testid="print-results">Print the results</button>
+          <button type="button" id="save-results" class="button" data-testid="save-results">Save as a file</button>
+        </div>
+      </div>
+      <p id="results-shared" class="wait-text" data-testid="results-shared" hidden>The facilitator can share these results with you.</p>
       <button type="button" id="play-again" class="button button-main" data-testid="play-again">Play a new game</button>
     </section>
   </main>
@@ -206,6 +327,25 @@
     <div class="window-buttons">
       <button type="button" id="confirm-limits" class="button button-main" data-testid="confirm-limits">Change limits</button>
       <button type="button" id="cancel-limits" class="button" data-testid="cancel-limits">Cancel</button>
+    </div>
+  </dialog>
+
+  <!-- Before something that cannot be undone. (FR43.7, FR49.1, FR49.2, BR43.3) -->
+  <dialog id="confirm-window" class="window" aria-labelledby="confirm-text" data-testid="confirm-window">
+    <h2 id="confirm-text" data-testid="confirm-text"></h2>
+    <div class="window-buttons">
+      <button type="button" id="confirm-yes" class="button button-main" data-testid="confirm-yes"></button>
+      <button type="button" id="confirm-save" class="button" data-testid="confirm-save">Save the results first</button>
+      <button type="button" id="confirm-no" class="button" data-testid="confirm-no">Cancel</button>
+    </div>
+  </dialog>
+
+  <!-- The names are made in online-page.js. (FR43.7) -->
+  <dialog id="remove-window" class="window" aria-labelledby="remove-title" data-testid="remove-window">
+    <h2 id="remove-title">Who do you want to remove?</h2>
+    <div id="remove-names" class="remove-names" data-testid="remove-names"></div>
+    <div class="window-buttons">
+      <button type="button" id="cancel-remove" class="button" data-testid="cancel-remove">Cancel</button>
     </div>
   </dialog>
 
@@ -238,6 +378,12 @@
   <!-- What the timer has to say, also while another screen is open. (FR36.5) -->
   <p id="timer-news" class="visually-hidden" aria-live="polite" data-testid="timer-news"></p>
 
+  <!-- The alert, the countdown and the connection messages, each once. (NFR90.2) -->
+  <p id="online-news" class="visually-hidden" aria-live="polite" data-testid="online-news"></p>
+
+  <!-- Only on paper. Filled in by results-sheet.js. (FR48.1) -->
+  <div id="print-sheet" class="print-sheet" data-testid="print-sheet"></div>
+
   <noscript><p class="panel">This game needs JavaScript to run.</p></noscript>
 
   <script src="js/engine.js"></script>
@@ -246,6 +392,14 @@
   <script src="js/faces.js"></script>
   <script src="js/outlines.js"></script>
   <script src="js/themes.js"></script>
+  <script src="js/screens.js"></script>
   <script src="js/page.js"></script>
+  <script src="js/messages.js"></script>
+  <script src="js/online-address.js"></script>
+  <script src="js/online-words.js"></script>
+  <script src="js/service-link.js"></script>
+  <script src="js/results-sheet.js"></script>
+  <script src="js/online-page.js"></script>
+  <script src="js/entrance.js"></script>
 </body>
 </html>

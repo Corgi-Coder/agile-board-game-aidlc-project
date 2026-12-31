@@ -1,0 +1,56 @@
+// All settings of the service that runs the online games. README.md in this folder says how it is published.
+// The part without a name is the public service. "trial" and "local" only change what has to differ. Wrangler does
+// not pass "vars" and "durable_objects" on to them, so those are written again.
+{
+  "send_metrics": false, // Wrangler reports nothing about how it is used.
+  "name": "board-game-online",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Every day at 00:15 UTC, just after the daily limits start again: look for games that should be gone. (NFR87.10)
+  "triggers": { "crons": ["15 0 * * *"] },
+
+  // Our own lines are kept, and Cloudflare's line for each request is off, because it has the address. (NFR87.3)
+  "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": false } },
+
+  // The kinds of small programs. Both have the storage that the free plan offers. (NFR79.1)
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "GameList"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "GAME_ROOM", "class_name": "GameRoom" },
+      { "name": "GAME_LIST", "class_name": "GameList" }
+    ]
+  },
+
+  // The only page that may use the service. (NFR84.4) RELEASE is given when publishing.
+  "vars": { "ALLOWED_ORIGIN": "https://corgi-coder.github.io", "RELEASE": "unnamed" },
+
+  "env": {
+    // For the owner to try. It gives out a copy of the page itself, which copy-page.mjs makes. ALLOWED_ORIGIN is
+    // its own address, and is given when publishing: until then no page may use it. (NFR93.1)
+    "trial": {
+      "name": "board-game-online-trial",
+      "assets": { "directory": "./.wrangler/trial-page" },
+      "vars": { "ALLOWED_ORIGIN": "", "RELEASE": "unnamed" },
+      "durable_objects": {
+        "bindings": [
+          { "name": "GAME_ROOM", "class_name": "GameRoom" },
+          { "name": "GAME_LIST", "class_name": "GameList" }
+        ]
+      }
+    },
+    // Only on this computer.
+    "local": {
+      "name": "board-game-online-local",
+      "vars": { "ALLOWED_ORIGIN": "http://localhost:8790", "RELEASE": "local" },
+      "durable_objects": {
+        "bindings": [
+          { "name": "GAME_ROOM", "class_name": "GameRoom" },
+          { "name": "GAME_LIST", "class_name": "GameList" }
+        ]
+      }
+    }
+  }
+}

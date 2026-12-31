@@ -2879,3 +2879,25 @@
 **Tokens By Agent**: main=214/178k/23.5M/1.1M; aidlc-product-lead-agent=8/10.4k/470.3k/205.7k; aidlc-architecture-reviewer-agent=44/30.9k/2.6M/336k; aidlc-developer-agent=98/117.1k/12M/662.3k
 
 ---
+
+## Question Asked
+**Timestamp**: 2026-12-28T22:30:43Z
+**Event**: QUESTION_ASKED
+**Question Id**: c43a3b65
+**Question Type**: compose-offer
+**Question Chat**: 86ccd991-4b3a-4ffd-aa0d-1d283b61830b
+**Question Shows**: sha256:6234aad60f3b795a6ef32637126920674885c8868ecd8f1623769d59cf8031c8
+**Stage**: build-and-test
+**Options**: ["Tailor a plan to this task","The bugfix plan","The classic plan","The enterprise plan","The express plan","The feature plan","The infra plan","The mvp plan","The poc plan","The refactor plan","The security-patch plan","The small-rules-increment plan","The workshop plan"]
+**State Digest**: edbfbbafca494afeffdc3ed6b3dd714699a0b160afcb13b74ea8d4c6c31d28fc
+**Question Text SHA-256**: b4cda517ae6d08ea4ddabb7a5e09380e1cea234986bfb67d9164f70098edbae9
+
+---
+
+## Session Resume
+**Timestamp**: 2026-12-28T22:50:19Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: 86ccd991-4b3a-4ffd-aa0d-1d283b61830b
+
+---
