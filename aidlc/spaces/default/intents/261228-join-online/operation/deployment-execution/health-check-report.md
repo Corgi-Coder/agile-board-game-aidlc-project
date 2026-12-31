@@ -8,7 +8,8 @@ This follows the targets in `test-results.md`. The steps for trouble are in `ser
 |---|---|
 | `/health` of the public service, 2026-12-30 | `ok`, release 2026-12-30.1 |
 | Starting, joining and closing a game on it, as the public page would | Passed |
-| `/health` of the trial, 2026-12-30 | `ok`, release 2026-12-30.3 |
+| An online game from the public page | Works |
+| `/health` of the trial, 2026-12-30 | `ok`, release 2026-12-30.3, until it was deleted |
 
 ## What to watch
 
