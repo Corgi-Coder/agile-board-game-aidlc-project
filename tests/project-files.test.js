@@ -41,6 +41,11 @@ test('the README starts with the link to play, a picture of the board and number
   for (const [, target] of readme.matchAll(/\]\((?!https:|#)([^)]+)\)/g)) assert.ok(fs.existsSync(path.join(ROOT, target)), target);
 });
 
+test('phones and small windows are told that the game needs a computer, before they start or join', () => {
+  assert.ok(read('index.html').includes('<p class="panel small-screen">Best on a computer: you drag cards with a mouse, in a wide window. On a phone? Send yourself the link.</p>\n  <main>')); // Also above the lobby, for people who open an invitation.
+  assert.match(read('css/styles.css'), /@media \(min-width: 940px\) and \(hover: hover\) \{\s*\.small-screen \{\s*display: none;/);
+});
+
 test('a shared link shows a title, a description and a picture of the right size', () => {
   for (const file of ['index.html', 'guide.html']) {
     const page = read(file);
@@ -59,7 +64,7 @@ test('a shared link shows a title, a description and a picture of the right size
 test('the game, the guide and the README have the name of the game, and no page has the old one', () => {
   assert.match(read('index.html'), /<title>WIPlash: The Team Flow Simulator<\/title>/);
   assert.match(read('index.html'), /<h1>WIPlash <span class="subtitle">The Team Flow Simulator<\/span><\/h1>/);
-  assert.match(read('css/styles.css'), /body:has\(#board-screen:not\(\[hidden\]\)\) \.subtitle \{\s*display: none;/); // The board needs the room.
+  assert.match(read('css/styles.css'), /body:has\(#board-screen:not\(\[hidden\]\)\) :is\(\.subtitle, \.small-screen\) \{\s*display: none;/); // The board needs the room.
   assert.match(read('guide.html'), /<title>Facilitator guide - WIPlash<\/title>/);
   assert.match(read('README.md'), /^# WIPlash: The Team Flow Simulator\n/);
   for (const file of ['index.html', 'guide.html', 'README.md', ...PAGE_SCRIPTS]) assert.doesNotMatch(read(file), /Agile board game/i, file);

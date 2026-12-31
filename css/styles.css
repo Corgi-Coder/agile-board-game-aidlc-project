@@ -129,8 +129,14 @@ h1, h2, h3, h4, p, ul {
 }
 
 /* The day and the round need the room. */
-body:has(#board-screen:not([hidden])) .subtitle {
+body:has(#board-screen:not([hidden])) :is(.subtitle, .small-screen) {
   display: none;
+}
+
+@media (min-width: 940px) and (hover: hover) {
+  .small-screen {
+    display: none;
+  }
 }
 
 .round-name, .lead-first-right {
