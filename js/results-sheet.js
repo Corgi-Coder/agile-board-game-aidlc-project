@@ -8,8 +8,8 @@
   const view = isNode ? require('./view.js') : window.BoardGameView;
   const faces = isNode ? require('./faces.js') : window.BoardGameFaces;
 
-  const TITLE = 'Agile board game: the results';
-  const CREDIT = 'Agile board game, made by Ramage Marzden: linkedin.com/in/marzden'; // As text, because the sheet has no links.
+  const TITLE = 'WIPlash: the results';
+  const CREDIT = 'WIPlash: The Team Flow Simulator, made by Ramage Marzden: linkedin.com/in/marzden'; // As text, because the sheet has no links.
   const CHART = { width: 300, height: 270, left: 24, right: 8, top: 24, bottom: 88 }; // The space around the bands.
   const LEGEND_LINE = 17;
 
@@ -202,7 +202,7 @@
   // With the date of that day, in the time of the visitor. (FR48.1)
   function fileName(date) {
     const parts = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0'));
-    return `agile-board-game-results-${parts.join('-')}.html`;
+    return `wiplash-results-${parts.join('-')}.html`;
   }
 
   const resultsSheet = { COLOURS, STYLE, describeContent, describeSheet, toHtml, toElement, fileName };

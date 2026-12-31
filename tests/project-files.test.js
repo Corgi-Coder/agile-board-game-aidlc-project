@@ -29,6 +29,15 @@ const CREDIT_LINK = '<a href="https://www.linkedin.com/in/marzden/" target="_bla
 
 // ---- What connects, stores and loads ----
 
+test('the game, the guide and the README have the name of the game, and no page has the old one', () => {
+  assert.match(read('index.html'), /<title>WIPlash: The Team Flow Simulator<\/title>/);
+  assert.match(read('index.html'), /<h1>WIPlash <span class="subtitle">The Team Flow Simulator<\/span><\/h1>/);
+  assert.match(read('css/styles.css'), /body:has\(#board-screen:not\(\[hidden\]\)\) \.subtitle \{\s*display: none;/); // The board needs the room.
+  assert.match(read('guide.html'), /<title>Facilitator guide - WIPlash<\/title>/);
+  assert.match(read('README.md'), /^# WIPlash: The Team Flow Simulator\n/);
+  for (const file of ['index.html', 'guide.html', 'README.md', ...PAGE_SCRIPTS]) assert.doesNotMatch(read(file), /Agile board game/i, file);
+});
+
 test('the game, the guide and the results say who made them', () => {
   for (const file of ['index.html', 'guide.html']) assert.ok(read(file).includes(`<footer class="credit" data-testid="credit">Made by ${CREDIT_LINK}</footer>`), file);
   assert.match(read('css/styles.css'), /main:has\(#board-screen:not\(\[hidden\]\)\) \+ \.credit \{\s*display: none;/); // Not while playing.

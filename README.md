@@ -1,15 +1,15 @@
-# Agile board game
+# WIPlash: The Team Flow Simulator
 
-A small browser game that shows why limiting work in progress helps a team deliver.
+A small browser game that shows why limiting work in progress (WIP) helps a team deliver. The name is WIP plus whiplash: what a team feels when it is pulled from task to task.
 
-**[Play it in your browser](https://corgi-coder.github.io/agile-board-game-aidlc-project/)**
+**[Play it in your browser](https://corgi-coder.github.io/wiplash/)**
 
 There are two ways to play:
 
 - **On one computer**, alone or with a group around one screen. This is the quickest way to try the game, and a good introduction if you want to lead it for others.
 - **Together online**, with up to 12 players, each on their own computer. Nobody needs an account.
 
-Want to lead it for a group? The **[facilitator guide](https://corgi-coder.github.io/agile-board-game-aidlc-project/guide.html)** explains why you would play it, how to lead it, how long it takes and what everything on the screen means. It gives away the surprises, so do not share it with your players.
+Want to lead it for a group? The **[facilitator guide](https://corgi-coder.github.io/wiplash/guide.html)** explains why you would play it, how to lead it, how long it takes and what everything on the screen means. It gives away the surprises, so do not share it with your players.
 
 You run a team of 2 to 12 people: analysts, developers and testers. Type in everyone's name, or use the ready-made ones. Pick a theme that suits your group: **At the Office**, **In the Wild** with animals, or **On a Quest** with fantasy characters. You play three rounds with the same people and the same cards. Only the way of working changes:
 

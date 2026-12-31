@@ -36,7 +36,7 @@ test('FR42.3 BR35.3 a page from disk names the public page, and never tries to c
     const page = openBrowser(service, { protocol: 'file:', hash });
     assert.equal(page.shownScreen(), 'first-page');
     assert.equal(page.isShown('start-online-game'), false);
-    assert.equal(page.text('public-page'), 'Online games start from the public page: corgi-coder.github.io/agile-board-game-aidlc-project');
+    assert.equal(page.text('public-page'), 'Online games start from the public page: corgi-coder.github.io/wiplash');
     assert.equal(page.text('first-message') !== '', hash !== '');
     assert.deepEqual([page.requests, page.sockets.length], [[], 0]);
     await page.click('play-here');
@@ -77,7 +77,7 @@ test('FR43.9 BR36.11 a dead link says so on the first page, without endless wait
 
 test('FR43.1 FR43.4 the facilitator gets the link with a button that copies it, and everyone sees who has joined', async () => {
   const { facilitator, players: [jo, kim], hash, service } = await openOnlineGame(['Jo', '<b>Kim</b>']);
-  const link = `${service.PAGE}/agile-board-game-aidlc-project/${hash}`;
+  const link = `${service.PAGE}/wiplash/${hash}`;
   assert.match(hash, /^#[\w-]{22}$/);
   assert.equal(facilitator.byId('game-link').value, link);
   await facilitator.click('copy-link');
@@ -313,7 +313,7 @@ test('FR45.2 NFR90.2 BR39.2 the alert comes after 10 seconds, counts down, is re
   assert.match(jo.text('your-move'), /^Your move, Jo! The computer takes over in \d+ seconds$/);
   assert.deepEqual([...news], ['Your move, Jo!', 'The computer takes over in 10 seconds.']);
   await jo.press(jo.actions()[0]);
-  assert.deepEqual([jo.isShown('your-move'), jo.document.title], [false, 'Agile board game']);
+  assert.deepEqual([jo.isShown('your-move'), jo.document.title], [false, 'WIPlash: The Team Flow Simulator']);
 });
 
 test('FR45.3 FR45.6 BR39.5 after 30 seconds "Away" is on every screen, and any key brings the player back', async () => {
@@ -625,7 +625,7 @@ test('FR48.1 FR48.3 BR43.1 BR43.3 the facilitator prints and saves the results, 
   const { facilitator } = await finishGame(['Josephine', 'Kimberley']);
   await facilitator.click('print-results');
   assert.equal(facilitator.prints, 1);
-  assert.match(facilitator.text('print-sheet'), /Agile board game: the results.*Who played/);
+  assert.match(facilitator.text('print-sheet'), /WIPlash: the results.*Who played/);
   await facilitator.click('save-results');
   await facilitator.click('lead-close');
   assert.match(facilitator.text('confirm-text'), /The results so far cannot be brought back\.$/);

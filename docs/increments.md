@@ -421,6 +421,11 @@ people who are new to it: why, how, how long, what the screen means, and what to
 when someone is away. Its times are estimates until a real group has played.
 (owner, 2026-12-31)
 
+## Between increments: a name and a credit
+
+The game is called **WIPlash: The Team Flow Simulator**, and says who made it.
+Older documents call it "the agile board game". (owner, 2026-12-31)
+
 ## Likely next
 
 | # | Increment | Question it answers |
