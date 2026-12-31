@@ -140,6 +140,6 @@ Online play was measured with 33 connections in one game, but no whole class has
 
 Ramage Marzden, on [LinkedIn](https://www.linkedin.com/in/marzden/).
 
-## Licence
+## License
 
 [MIT](LICENSE). The AI-DLC files in `.claude/` come from [their own project](https://github.com/awslabs/aidlc-workflows), under MIT-0.
