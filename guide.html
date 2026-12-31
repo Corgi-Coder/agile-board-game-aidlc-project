@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Facilitator guide - Agile board game</title>
+  <!-- The first one is that of the game, so that the examples of cards and people look like the real ones. -->
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/guide.css">
+</head>
+<body class="guide">
+  <header class="top-bar">
+    <h1>Facilitator guide</h1>
+    <a class="guide-home" href="index.html" data-testid="guide-home">To the game</a>
+  </header>
+
+  <div class="guide-page">
+    <nav class="guide-contents" aria-label="Sections of this guide" data-testid="guide-contents">
+      <ol>
+        <li><a href="#start">Where to start</a></li>
+        <li><a href="#why">Why play it?</a></li>
+        <li><a href="#ideas">Five ideas to know</a></li>
+        <li><a href="#rounds">The three rounds</a></li>
+        <li><a href="#time">How long it takes</a></li>
+        <li><a href="#prepare">Prepare</a></li>
+        <li><a href="#lead">Lead the game</a></li>
+        <li><a href="#screen">What is on the screen</a></li>
+        <li><a href="#trouble">When something happens</a></li>
+        <li><a href="#discuss">Lead the discussion</a></li>
+        <li><a href="#after">Afterwards</a></li>
+      </ol>
+    </nav>
+
+    <main class="guide-text">
+      <section id="start">
+        <h2>Where to start</h2>
+        <p class="guide-lead">A team plays the same work three times. Only the way of working changes. This guide helps you lead that game, and the talk about it afterwards.</p>
+        <div class="guide-pair">
+          <div class="guide-box">
+            <h3>New to agile, or to leading a group?</h3>
+            <p>Read <a href="#why">Why play it?</a> and <a href="#ideas">Five ideas to know</a>. Then play one game by yourself with "Play here". <a href="#lead">Lead the game</a> has words you can say.</p>
+          </div>
+          <div class="guide-box">
+            <h3>Know agile and flow already?</h3>
+            <p>Look at <a href="#rounds">The three rounds</a>, <a href="#time">How long it takes</a> and <a href="#screen">What is on the screen</a>. <a href="#discuss">Lead the discussion</a> has questions and answers to common doubts.</p>
+          </div>
+        </div>
+        <p class="guide-note"><strong>This guide gives away what happens.</strong> Share the game with your players, but not this page. They learn more when they find it out themselves.</p>
+      </section>
+
+      <section id="why">
+        <h2>Why play it?</h2>
+        <p>Many teams start a lot and finish little. Everyone is busy, and still the customer waits. That is hard to see from the inside, and being told about it rarely changes anything. In this game, people feel it in Round 1 and change it themselves by Round 3.</p>
+        <h3>What people can take away</h3>
+        <ul>
+          <li>Being busy is not the same as delivering.</li>
+          <li>Work that waits costs value, even when nobody sees it.</li>
+          <li>Starting less can mean finishing more, and sooner.</li>
+          <li>Switching between tasks leads to stress and mistakes.</li>
+          <li>A limit on work in progress makes people help each other.</li>
+        </ul>
+        <div class="guide-pair">
+          <div class="guide-box">
+            <h3>A good moment to play</h3>
+            <ul>
+              <li>Your team has many open tasks and few finished ones.</li>
+              <li>You want to try WIP limits, and people have doubts.</li>
+              <li>You teach a class about agile, Kanban or flow.</li>
+            </ul>
+          </div>
+          <div class="guide-box">
+            <h3>What it does not do</h3>
+            <ul>
+              <li>It does not prove what your own team will gain. It is a simple model.</li>
+              <li>It does not teach Scrum events or roles.</li>
+              <li>It does not rate people. Do not use the results that way.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="ideas">
+        <h2>Five ideas to know</h2>
+        <p>Think of a coffee shop. The game uses the same comparison in its results: click the "?" beside a figure to see it.</p>
+        <dl class="guide-words">
+          <div><dt>Flow</dt><dd>How smoothly work moves from start to done. In the shop: how steadily coffees reach customers.</dd></div>
+          <div><dt>Work in progress (WIP)</dt><dd>Everything that is started but not done. In the shop: all the half-made drinks on the counter.</dd></div>
+          <div><dt>Push and pull</dt><dd>With push, work is handed to people, whether they have room or not. With pull, they take the next piece when they have room. In the shop: orders pile up in front of the barista, or the barista takes the next cup when their hands are free.</dd></div>
+          <div><dt>WIP limit</dt><dd>The most cards that may be in a column at once. When it is full, you finish something before you start something new. In the shop: room for only three cups on the counter, so one has to go out before the next is started.</dd></div>
+          <div><dt>Cycle time</dt><dd>How long one card takes, from start to done. When less is in progress, each card usually gets through sooner. In the shop: how long one customer waits, from order to coffee.</dd></div>
+        </dl>
+      </section>
+
+      <section id="rounds">
+        <h2>The three rounds</h2>
+        <p>Each round is 10 days, with the same people and the same cards. No round gets a bonus or a penalty.</p>
+        <div class="guide-wide">
+          <table class="guide-table">
+            <thead><tr><td></td><th scope="col">Round 1: Push in batches</th><th scope="col">Round 2: Pull</th><th scope="col">Round 3: Pull with WIP limits</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Who chooses the work</th><td>The game hands it out</td><td>Each player</td><td>Each player, if there is room</td></tr>
+              <tr><th scope="row">How cards move on</th><td>In batches of 4. A finished card waits for the others</td><td>One at a time. Players drag them</td><td>One at a time. Players drag them</td></tr>
+              <tr><th scope="row">Helping a teammate</th><td>Not allowed</td><td>Allowed</td><td>Allowed</td></tr>
+              <tr><th scope="row">What you often see</th><td>Everyone is busy, and cards pile up between the columns</td><td>More gets done, but people start too much</td><td>"The column is full!" Then people help and finish</td></tr>
+              <tr><th scope="row">What to talk about</th><td>Busy is not the same as done</td><td>Freedom alone does not stop the piles</td><td>Finishing before starting</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>What usually comes out</h3>
+        <p>These are typical results of 200 games that the computer played with a team of four. <strong>Your game can turn out differently</strong>, so never promise who wins.</p>
+        <div class="guide-wide">
+          <table class="guide-table guide-numbers" data-testid="guide-results">
+            <thead><tr><td></td><th scope="col">Round 1</th><th scope="col">Round 2</th><th scope="col">Round 3</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Value delivered</th><td>7.8 coins</td><td>21.8 coins</td><td>26.0 coins</td></tr>
+              <tr><th scope="row">Average time per card</th><td>6.3 days</td><td>4.8 days</td><td>3.4 days</td></tr>
+              <tr><th scope="row">Started but not finished</th><td>18</td><td>10</td><td>4</td></tr>
+              <tr><th scope="row">Team busy</th><td>91%</td><td>94%</td><td>96%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Look at the last row. The team is almost as busy in every round, so being busy cannot explain the difference.</p>
+        <h3>The surprises, for your eyes only</h3>
+        <ul>
+          <li><strong>Day 4:</strong> an urgent request comes in. It is worth 6 coins, and loses value fast. In Round 1 the manager makes someone drop everything for it.</li>
+          <li><strong>Day 6:</strong> the customer changes their mind. Some cards leave the board, and the work on them is wasted.</li>
+          <li><strong>Any day:</strong> problems block cards, some cards need another card first, and testing finds defects.</li>
+        </ul>
+        <p>They come at the same point in every round, so the comparison stays fair.</p>
+      </section>
+
+      <section id="time">
+        <h2>How long it takes</h2>
+        <p>Plan <strong>90 minutes</strong> for a whole session, or 60 with short discussions. People learn most from the talking, so do not cut that first.</p>
+        <div class="guide-wide">
+          <table class="guide-table guide-numbers">
+            <thead><tr><th scope="col">Part</th><th scope="col">90 minutes</th><th scope="col">60 minutes</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Welcome, and joining the game</th><td>10</td><td>5</td></tr>
+              <tr><th scope="row"><strong>Round 1</strong></th><td>5 to 8</td><td>5 to 8</td></tr>
+              <tr><th scope="row">Review of Round 1</th><td>10</td><td>5</td></tr>
+              <tr><th scope="row"><strong>Round 2</strong>, with a guess before it</th><td>8 to 12</td><td>8 to 12</td></tr>
+              <tr><th scope="row">Review of Round 2</th><td>10</td><td>5</td></tr>
+              <tr><th scope="row">Choose limits, and guess again</th><td>5</td><td>3</td></tr>
+              <tr><th scope="row"><strong>Round 3</strong></th><td>8 to 12</td><td>8 to 12</td></tr>
+              <tr><th scope="row">Review of Round 3</th><td>10</td><td>5</td></tr>
+              <tr><th scope="row">Compare the rounds, and "What if?"</th><td>10</td><td>5</td></tr>
+              <tr><th scope="row">What will we try at work?</th><td>10</td><td>5</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="guide-note"><strong>These times are estimates.</strong> The busiest player makes about 30 moves in Round 1, and about 50 in Rounds 2 and 3. We counted a few seconds for each, and some waiting. No class has been timed yet, so keep 10 minutes spare the first time.</p>
+        <p><strong>Running late?</strong> Click "End day". The computer finishes the day for everyone, and the next day begins.</p>
+      </section>
+
+      <section id="prepare">
+        <h2>Prepare</h2>
+        <h3>Choose how you play</h3>
+        <div class="guide-pair">
+          <div class="guide-box">
+            <h3>Together online</h3>
+            <p>For 2 to 12 players, each on their own computer. You lead and do not play. Up to 40 more people can watch.</p>
+          </div>
+          <div class="guide-box">
+            <h3>On one computer</h3>
+            <p>For yourself, or a group around one screen. One person clicks, and the group decides. You can play as many people as you like, and the computer plays the rest.</p>
+          </div>
+        </div>
+        <p>With more than 12 people, let pairs share one player, or run two games with two facilitators.</p>
+        <h3>Before the day</h3>
+        <ul class="guide-checks">
+          <li>Play a whole game by yourself with "Play here".</li>
+          <li>Do a short online test with a colleague, on the network you will use.</li>
+          <li>Tell players to bring a computer with a mouse, and a window at least 940 pixels wide. Phones do not work.</li>
+          <li>Choose two or three questions from <a href="#discuss">Lead the discussion</a>.</li>
+        </ul>
+        <h3>Ten minutes before</h3>
+        <ul class="guide-checks">
+          <li>Click "Start an online game" and pick a theme: At the Office, In the Wild or On a Quest. Only the look and the ready-made names differ.</li>
+          <li>Click "Copy the link", and send it to your players.</li>
+          <li>Show your own screen on the big screen, if there is one.</li>
+          <li>Stay in the same browser for the whole game. Only that browser can lead it.</li>
+        </ul>
+      </section>
+
+      <section id="lead">
+        <h2>Lead the game</h2>
+        <ol class="guide-steps">
+          <li>
+            <h3>Welcome everyone</h3>
+            <p class="guide-say">"We are one team. We get the same work three times, and each time we work in a different way. Let's see what that does. There is no score for single people."</p>
+            <p>Ask everyone to open the link and join with a first name or nickname. When all names are there, click "Start the game". <strong>After that nobody new can play, only watch.</strong></p>
+          </li>
+          <li>
+            <h3>Explain one move</h3>
+            <p class="guide-say">"Find your own person. You have some points for today. Click a card in Doing to work on it. When you are done, click Clock out."</p>
+            <p>Everyone has a specialty: analysis, development or testing. They work at half speed on anything else.</p>
+          </li>
+          <li>
+            <h3>Play Round 1</h3>
+            <p>Read the text on the screen aloud, and click "Start the round". Explain no more than people need. A day ends by itself when nobody can do anything more.</p>
+          </li>
+          <li>
+            <h3>Review it</h3>
+            <p>First ask the question on the screen: what happened, and why? Start the timer if you like. Only then click "Show the results", because people stop thinking when they see the answer.</p>
+          </li>
+          <li>
+            <h3>Play Round 2</h3>
+            <p>The group guesses first: more, the same or less value than last time? You fill it in. Then tell them what is new:</p>
+            <p class="guide-say">"Now you choose your own work. Drag a card into its next column, then click it to work on it. You can also help others."</p>
+          </li>
+          <li>
+            <h3>Play Round 3</h3>
+            <p>Let the group agree on a limit for each column. The screen shows who is in the team and where many teams start. Do not correct a strange choice. It makes the best discussion.</p>
+            <p class="guide-say">"When a column is full, you cannot add a card. What else could you do to help the team?"</p>
+            <p>If it does not work out, the group can change the limits <strong>once</strong> during the round.</p>
+          </li>
+          <li>
+            <h3>Compare, and end with one step</h3>
+            <p>The last screen puts the three rounds side by side. Under "What if?" the group can try other limits. Then ask everyone for one thing to try at work.</p>
+          </li>
+        </ol>
+
+        <h3>Facilitator-only actions in an online game</h3>
+        <dl class="guide-words guide-buttons">
+          <div><dt>End day</dt><dd>Ends the day for everyone. The computer makes the moves that are still possible, so no work is lost.</dd></div>
+          <div><dt>Pause the clocks</dt><dd>Nobody is marked as away while you explain something. Players can still move, so ask them to stop for a moment.</dd></div>
+          <div><dt>Change the limits</dt><dd>Only in Round 3, and only once.</dd></div>
+          <div><dt>Copy the link</dt><dd>For someone who lost it, or who wants to watch.</dd></div>
+          <div><dt>Remove a player</dt><dd>The computer plays for them from then on. They cannot come back as a player.</dd></div>
+          <div><dt>Start over</dt><dd>Everyone goes back to the lobby, with new cards. The results so far are gone.</dd></div>
+          <div><dt>Close the game</dt><dd>Deletes the game and all names. Save the results first.</dd></div>
+        </dl>
+      </section>
+
+      <section id="screen">
+        <h2>What is on the screen</h2>
+        <p>The theme changes some colours, but the signs below mean the same in every theme.</p>
+
+        <h3>Cards</h3>
+        <div class="guide-signs" data-testid="guide-cards">
+          <div class="guide-sign">
+            <ul class="cards"><li class="card card-doing card-workable"><div class="card-line"><span class="card-title">Card 3</span><span class="card-action">Work</span></div><span class="card-coins"><span class="coin"></span><span class="coin"></span></span><div class="card-line"><span>3 left</span><span><span class="card-person"><svg class="face face-small" viewBox="0 0 64 64" aria-hidden="true" data-face="priya" data-mood="happy"><g clip-path="url(#face-circle)"><circle cx="32" cy="32" r="32" fill="#fbe3c0"/><path d="M10 60 Q6 8 32 7.5 Q58 8 54 60 Q46 64 42 56 H22 Q18 64 10 60Z" fill="#231a20"/><path d="M5 66 Q6 55 23 52.5 H41 Q58 55 59 66Z" fill="#b8405e"/><path d="M25.5 45 H38.5 V54 Q32 60 25.5 54Z" fill="#99613a"/><path d="M15 30 Q15 14 32 14 Q49 14 49 30 V36 Q48 53 32 53 Q16 53 15 36Z" fill="#bf8455"/><path d="M32 37 Q34.2 40 31.4 40.4" fill="none" stroke="#99613a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 38 Q11 11 32 10.5 Q53 11 51 38 Q48 24 32 15.5 Q16 24 13 38Z" fill="#231a20"/><circle cx="14.8" cy="42.5" r="2.1" fill="#f7b718"/><circle cx="49.2" cy="42.5" r="2.1" fill="#f7b718"/><circle cx="24.5" cy="34" r="4.3" fill="#261c4d"/><circle cx="25.9" cy="32.5" r="1.4" fill="#ffffff"/><circle cx="39.5" cy="34" r="4.3" fill="#261c4d"/><circle cx="40.9" cy="32.5" r="1.4" fill="#ffffff"/><path d="M26 43.5 Q32 50.5 38 43.5" fill="none" stroke="#261c4d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span>Priya</span></span></span></div></li></ul>
+            <p><strong>You can work on it.</strong> It has a thick edge on the left and a button. "3 left" means 3 points of work. The small face shows who has the card.</p>
+          </div>
+          <div class="guide-sign">
+            <ul class="cards"><li class="card card-ready"><div class="card-line"><span class="card-title">Card 8</span></div><span class="card-coins"><span class="coin"></span><span class="coin" style="--lost: 0.4"></span></span><div class="card-line"><span>Drag to Dev</span></div></li></ul>
+            <p><strong>Waiting.</strong> Dashed edge and stripes. This part is finished, and nobody has taken the next one yet. Many of these are a pile-up.</p>
+          </div>
+          <div class="guide-sign">
+            <ul class="cards"><li class="card card-doing card-problem"><div class="card-line"><span class="card-title">Card 5</span></div><span class="card-coins"><span class="coin"></span></span><div class="card-line"><span>Blocked: 3</span><span><span class="card-person"><svg class="face face-small" viewBox="0 0 64 64" aria-hidden="true" data-face="sam" data-mood="happy"><g clip-path="url(#face-circle)"><circle cx="32" cy="32" r="32" fill="#d3eedd"/><path d="M5 66 Q6 55 23 52.5 H41 Q58 55 59 66Z" fill="#4c8f6b"/><path d="M25.5 45 H38.5 V54 Q32 60 25.5 54Z" fill="#eeb59a"/><circle cx="14.5" cy="36" r="3.8" fill="#ffdcc6"/><circle cx="49.5" cy="36" r="3.8" fill="#ffdcc6"/><path d="M15 30 Q15 14 32 14 Q49 14 49 30 V36 Q48 53 32 53 Q16 53 15 36Z" fill="#ffdcc6"/><path d="M32 37 Q34.2 40 31.4 40.4" fill="none" stroke="#eeb59a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15" cy="24" r="6" fill="#c2562a"/><circle cx="19" cy="15.5" r="7" fill="#c2562a"/><circle cx="28" cy="11" r="7.4" fill="#c2562a"/><circle cx="38" cy="11.5" r="7.2" fill="#c2562a"/><circle cx="46" cy="17" r="6.6" fill="#c2562a"/><circle cx="49.5" cy="25" r="5.4" fill="#c2562a"/><circle cx="32" cy="17" r="6" fill="#c2562a"/><circle cx="23.5" cy="19.5" r="5" fill="#c2562a"/><circle cx="18.5" cy="40.5" r="1" fill="#d98a63"/><circle cx="21.5" cy="42.5" r="1" fill="#d98a63"/><circle cx="42.5" cy="42.5" r="1" fill="#d98a63"/><circle cx="45.5" cy="40.5" r="1" fill="#d98a63"/><circle cx="24.5" cy="34" r="4.3" fill="#261c4d"/><circle cx="25.9" cy="32.5" r="1.4" fill="#ffffff"/><circle cx="39.5" cy="34" r="4.3" fill="#261c4d"/><circle cx="40.9" cy="32.5" r="1.4" fill="#ffffff"/><path d="M26 43.5 Q32 50.5 38 43.5" fill="none" stroke="#261c4d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span>Sam</span></span></span></div></li></ul>
+            <p><strong>Blocked.</strong> Thick red edge. A problem has to be cleared first, here with 3 points of work.</p>
+          </div>
+          <div class="guide-sign">
+            <ul class="cards"><li class="card card-doing card-rework card-tagged"><div class="card-line"><span class="card-title">Card 11</span></div><span class="card-coins"><span class="coin"></span></span><div class="card-line"><span>Defect: 4</span><span><span class="card-person"><svg class="face face-small" viewBox="0 0 64 64" aria-hidden="true" data-face="priya" data-mood="happy"><g clip-path="url(#face-circle)"><circle cx="32" cy="32" r="32" fill="#fbe3c0"/><path d="M10 60 Q6 8 32 7.5 Q58 8 54 60 Q46 64 42 56 H22 Q18 64 10 60Z" fill="#231a20"/><path d="M5 66 Q6 55 23 52.5 H41 Q58 55 59 66Z" fill="#b8405e"/><path d="M25.5 45 H38.5 V54 Q32 60 25.5 54Z" fill="#99613a"/><path d="M15 30 Q15 14 32 14 Q49 14 49 30 V36 Q48 53 32 53 Q16 53 15 36Z" fill="#bf8455"/><path d="M32 37 Q34.2 40 31.4 40.4" fill="none" stroke="#99613a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 38 Q11 11 32 10.5 Q53 11 51 38 Q48 24 32 15.5 Q16 24 13 38Z" fill="#231a20"/><circle cx="14.8" cy="42.5" r="2.1" fill="#f7b718"/><circle cx="49.2" cy="42.5" r="2.1" fill="#f7b718"/><circle cx="24.5" cy="34" r="4.3" fill="#261c4d"/><circle cx="25.9" cy="32.5" r="1.4" fill="#ffffff"/><circle cx="39.5" cy="34" r="4.3" fill="#261c4d"/><circle cx="40.9" cy="32.5" r="1.4" fill="#ffffff"/><path d="M26 43.5 Q32 50.5 38 43.5" fill="none" stroke="#261c4d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span>Priya</span></span></span></div><span class="card-tag">Rework</span></li></ul>
+            <p><strong>Rework.</strong> Double edge and the word "Rework". Testing found a defect. The later it is found, the more it costs to fix.</p>
+          </div>
+          <div class="guide-sign">
+            <ul class="cards"><li class="card card-backlog card-tagged"><div class="card-line"><span class="card-title">Card 14</span></div><span class="card-coins"><span class="coin"></span></span><span class="card-tag">Needs card 9</span></li></ul>
+            <p><strong>Needs another card.</strong> Card 9 has to be started before this one can start, and done before this one can go on to Dev.</p>
+          </div>
+          <div class="guide-sign">
+            <ul class="cards"><li class="card card-doing card-urgent"><div class="card-line"><span class="card-title">Urgent card</span></div><span class="card-coins"><span class="coin-amount">4.8</span><span class="coin"></span></span><div class="card-line"><span>2 left</span></div></li></ul>
+            <p><strong>Urgent.</strong> Dark band behind its name. Worth a lot, but its value fades much faster.</p>
+          </div>
+        </div>
+
+        <h3>Coins and limits</h3>
+        <div class="guide-signs">
+          <div class="guide-sign">
+            <p class="guide-example"><span class="coin"></span> <span class="coin" style="--lost: 0.5"></span> <span class="coin" style="--lost: 1"></span></p>
+            <p><strong>What a card is worth.</strong> Coins empty a little every day until the card is done. When a card is done, it shows what it earned.</p>
+          </div>
+          <div class="guide-sign">
+            <p class="guide-example column-full"><span class="limit">3 of 3, full</span></p>
+            <p><strong>A full column.</strong> Cards that wait or are blocked count too. A card that does not fit goes back, and costs no points.</p>
+          </div>
+          <div class="guide-sign">
+            <p class="guide-example"><span class="guide-green">Dev</span></p>
+            <p><strong>Green column.</strong> You can drop the card that you are dragging here.</p>
+          </div>
+          <div class="guide-sign">
+            <p class="guide-example"><span class="guide-grey">Dev</span></p>
+            <p><strong>Grey board.</strong> The player has no moves left today, and waits for the others.</p>
+          </div>
+        </div>
+        <p>From five people on, cards that nobody works on are in stacks. Click a stack to open it.</p>
+
+        <h3>Faces</h3>
+        <div class="guide-signs guide-moods">
+          <div class="guide-sign"><svg class="face face-mood" viewBox="0 0 64 64" aria-hidden="true" data-face="leo" data-mood="happy"><g clip-path="url(#face-circle)"><circle cx="32" cy="32" r="32" fill="#dcd9f3"/><path d="M5 66 Q6 55 23 52.5 H41 Q58 55 59 66Z" fill="#4b4f63"/><path d="M25.5 45 H38.5 V54 Q32 60 25.5 54Z" fill="#dfa67a"/><circle cx="14.5" cy="36" r="3.8" fill="#f6cba4"/><circle cx="49.5" cy="36" r="3.8" fill="#f6cba4"/><path d="M15 30 Q15 14 32 14 Q49 14 49 30 V36 Q48 53 32 53 Q16 53 15 36Z" fill="#f6cba4"/><path d="M32 37 Q34.2 40 31.4 40.4" fill="none" stroke="#dfa67a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 34 Q10.5 20 16.5 13.5 Q22 5.5 36 6.5 Q53.5 8 50.3 34 Q49.4 27 46.5 22.5 Q37 23.5 28.5 18 Q23 23.5 17.6 24.5 Q15 28.5 14 34Z" fill="#7b4a29"/><path d="M22 14 Q29 9.5 39 11.5" fill="none" stroke="#a56b42" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 25 Q24.5 23 28 24.6 M36 24.6 Q39.5 23 43.5 25" fill="none" stroke="#6a3e21" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24.5" cy="34" r="7.2" fill="none" stroke="#2b2b3a" stroke-width="2"/><circle cx="39.5" cy="34" r="7.2" fill="none" stroke="#2b2b3a" stroke-width="2"/><path d="M31.5 33 H32.5 M17.4 33 L14 32 M46.6 33 L50 32" fill="none" stroke="#2b2b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24.5" cy="34" r="4.3" fill="#261c4d"/><circle cx="25.9" cy="32.5" r="1.4" fill="#ffffff"/><circle cx="39.5" cy="34" r="4.3" fill="#261c4d"/><circle cx="40.9" cy="32.5" r="1.4" fill="#ffffff"/><path d="M26 43.5 Q32 50.5 38 43.5" fill="none" stroke="#261c4d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg><p><strong>Happy.</strong> Working on one card at a time.</p></div>
+          <div class="guide-sign"><svg class="face face-mood" viewBox="0 0 64 64" aria-hidden="true" data-face="leo" data-mood="stressed"><g clip-path="url(#face-circle)"><circle cx="32" cy="32" r="32" fill="#ffc9d2"/><path d="M5 66 Q6 55 23 52.5 H41 Q58 55 59 66Z" fill="#4b4f63"/><path d="M25.5 45 H38.5 V54 Q32 60 25.5 54Z" fill="#dfa67a"/><circle cx="14.5" cy="36" r="3.8" fill="#f6cba4"/><circle cx="49.5" cy="36" r="3.8" fill="#f6cba4"/><path d="M15 30 Q15 14 32 14 Q49 14 49 30 V36 Q48 53 32 53 Q16 53 15 36Z" fill="#f6cba4"/><path d="M32 37 Q34.2 40 31.4 40.4" fill="none" stroke="#dfa67a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 34 Q10.5 20 16.5 13.5 Q22 5.5 36 6.5 Q53.5 8 50.3 34 Q49.4 27 46.5 22.5 Q37 23.5 28.5 18 Q23 23.5 17.6 24.5 Q15 28.5 14 34Z" fill="#7b4a29"/><path d="M22 14 Q29 9.5 39 11.5" fill="none" stroke="#a56b42" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 25 Q24.5 23 28 24.6 M36 24.6 Q39.5 23 43.5 25" fill="none" stroke="#6a3e21" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24.5" cy="34" r="7.2" fill="none" stroke="#2b2b3a" stroke-width="2"/><circle cx="39.5" cy="34" r="7.2" fill="none" stroke="#2b2b3a" stroke-width="2"/><path d="M31.5 33 H32.5 M17.4 33 L14 32 M46.6 33 L50 32" fill="none" stroke="#2b2b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 30 L28.5 34 L20.5 38 M43.5 30 L35.5 34 L43.5 38" fill="none" stroke="#261c4d" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 46.5 L29 43.5 L32 46.5 L35 43.5 L38 46.5" fill="none" stroke="#261c4d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><circle cx="32" cy="32" r="29.5" fill="none" stroke="var(--refused)" stroke-width="5"/><path d="M54 1.5 Q62 11 62 16 A8 8 0 0 1 46 16 Q46 11 54 1.5Z" fill="#35a7e8" stroke="#ffffff" stroke-width="2"/></svg><p><strong>Stressed.</strong> Red ring and a drop of sweat. Switching between several cards costs points, and leads to more mistakes.</p></div>
+          <div class="guide-sign"><svg class="face face-mood" viewBox="0 0 64 64" aria-hidden="true" data-face="leo" data-mood="relaxed"><g clip-path="url(#face-circle)"><circle cx="32" cy="32" r="32" fill="#dcd9f3"/><path d="M5 66 Q6 55 23 52.5 H41 Q58 55 59 66Z" fill="#4b4f63"/><path d="M25.5 45 H38.5 V54 Q32 60 25.5 54Z" fill="#dfa67a"/><circle cx="14.5" cy="36" r="3.8" fill="#f6cba4"/><circle cx="49.5" cy="36" r="3.8" fill="#f6cba4"/><path d="M15 30 Q15 14 32 14 Q49 14 49 30 V36 Q48 53 32 53 Q16 53 15 36Z" fill="#f6cba4"/><path d="M32 37 Q34.2 40 31.4 40.4" fill="none" stroke="#dfa67a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 34 Q10.5 20 16.5 13.5 Q22 5.5 36 6.5 Q53.5 8 50.3 34 Q49.4 27 46.5 22.5 Q37 23.5 28.5 18 Q23 23.5 17.6 24.5 Q15 28.5 14 34Z" fill="#7b4a29"/><path d="M22 14 Q29 9.5 39 11.5" fill="none" stroke="#a56b42" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20.5 25 Q24.5 23 28 24.6 M36 24.6 Q39.5 23 43.5 25" fill="none" stroke="#6a3e21" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24.5" cy="34" r="7.2" fill="none" stroke="#2b2b3a" stroke-width="2"/><circle cx="39.5" cy="34" r="7.2" fill="none" stroke="#2b2b3a" stroke-width="2"/><path d="M31.5 33 H32.5 M17.4 33 L14 32 M46.6 33 L50 32" fill="none" stroke="#2b2b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 33 Q24.5 39 29.5 33 M34.5 33 Q39.5 39 44.5 33" fill="none" stroke="#261c4d" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 43.5 Q32 50.5 38 43.5" fill="none" stroke="#261c4d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M43 40 Q40 36.5 43 33 M50.5 40 Q47.5 36.5 50.5 33" fill="none" stroke="#ffffff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M43 40 Q40 36.5 43 33 M50.5 40 Q47.5 36.5 50.5 33" fill="none" stroke="#6b4a2a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="57" cy="51.5" r="4" fill="none" stroke="#261c4d" stroke-width="5.6"/><circle cx="57" cy="51.5" r="4" fill="none" stroke="#ffffff" stroke-width="2"/><path d="M37 43 H57 V56 Q57 62.5 50 62.5 H44 Q37 62.5 37 56Z" fill="#ffffff" stroke="#261c4d" stroke-width="2.4"/><path d="M39 45 H55 V48.5 H39Z" fill="#7a4a22"/></svg><p><strong>Relaxed.</strong> A cup of coffee. No useful work is left today. That is not laziness, and worth talking about.</p></div>
+        </div>
+
+        <h3>Words beside a person, in an online game</h3>
+        <dl class="guide-words guide-buttons">
+          <div><dt>You</dt><dd>Your own person, with a dark edge. Only players see this.</dd></div>
+          <div><dt>Busy</dt><dd>They can still do something today. The team waits for them.</dd></div>
+          <div><dt>Waiting</dt><dd>There is nothing they can do right now.</dd></div>
+          <div><dt>Finished</dt><dd>They used their points, or clocked out.</dd></div>
+          <div><dt>Away</dt><dd>They did nothing for 30 seconds. The computer plays for them.</dd></div>
+          <div><dt>Removed</dt><dd>You removed them. The computer plays for them until the end.</dd></div>
+        </dl>
+      </section>
+
+      <section id="trouble">
+        <h2>When something happens</h2>
+        <h3>Someone does nothing</h3>
+        <ol class="guide-line" data-testid="guide-away">
+          <li><strong>10 seconds</strong> The player sees "Your move" with their name.</li>
+          <li><strong>20 seconds</strong> A countdown starts on their screen.</li>
+          <li><strong>30 seconds</strong> Everyone sees "Away", you get a message, and the computer finishes their day.</li>
+        </ol>
+        <p>The game goes on, so you do not have to do anything. Any click or key brings the player back. The clock starts again after each move, and stands still for people who have nothing to do.</p>
+        <p><strong>What you can do:</strong> ask kindly if they need help. People are often reading, or not sure what to do. If many are away, click "Pause the clocks" and explain it once more.</p>
+
+        <dl class="guide-answers">
+          <div><dt>Someone lost their connection</dt><dd>They open the same link in the same browser, and get their own place back. The computer plays for them meanwhile.</dd></div>
+          <div><dt>You lost your connection</dt><dd>Open the link again in the same browser. After 10 seconds without you, the game waits, and nothing is lost.</dd></div>
+          <div><dt>Someone comes late</dt><dd>Before you click "Start the game" they can join. After that they can watch with the same link. Let them share a computer with a player.</dd></div>
+          <div><dt>Someone has to leave</dt><dd>Do nothing, and the computer plays for them. That way they can still come back. Use "Remove a player" only if they should not.</dd></div>
+          <div><dt>Everyone is away</dt><dd>The computer plays on, one day every 30 seconds. Click "Pause the clocks" before a break.</dd></div>
+          <div><dt>A card jumps back</dt><dd>That move is not allowed right now, for example because a column is full. The message under the people says why, and what they can do instead.</dd></div>
+          <div><dt>Two people want the same card</dt><dd>The first one gets it. The other one is told, and loses nothing.</dd></div>
+          <div><dt>Someone cannot test a card</dt><dd>Whoever did the Dev work on a card cannot test it. Someone else has to, as in many real teams.</dd></div>
+          <div><dt>"Online play is used up for today"</dt><dd>The free service has a daily limit. Play on one computer instead: that always works.</dd></div>
+        </dl>
+      </section>
+
+      <section id="discuss">
+        <h2>Lead the discussion</h2>
+        <p>This is where people learn most. Ask, wait, and let them answer each other. Count to ten in your head before you help.</p>
+        <ol class="guide-ways">
+          <li><strong>What happened?</strong> Only what people saw and felt.</li>
+          <li><strong>Why?</strong> Now show the results, and look for causes.</li>
+          <li><strong>Where do we see this at work?</strong> From the game to real life.</li>
+        </ol>
+        <div class="guide-wide">
+          <table class="guide-table">
+            <thead><tr><th scope="col">After</th><th scope="col">Good questions</th><th scope="col">Where to look</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Round 1</th><td>Everyone was busy. So why did so little get finished?<br>Where have you seen this at work?</td><td>"The worst pile-up", and "Percent busy" beside "Value delivered"</td></tr>
+              <tr><th scope="row">Round 2</th><td>How did the team decide what to do first?<br>If you could change one rule, what would it be?</td><td>"Started but not finished"</td></tr>
+              <tr><th scope="row">Round 3</th><td>What did you do when a column was full?<br>How did it feel to have nothing to do?</td><td>"Average cycle time", and "Stressed days" under "More details"</td></tr>
+              <tr><th scope="row">The end</th><td>What limit could your own team try next week, and what might get in the way?</td><td>"What if?", with the limits that people argued about</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The game has more questions: click "Show questions for the group" in each review.</p>
+
+        <h3>What people may say</h3>
+        <dl class="guide-answers">
+          <div><dt>"We only got better because we knew the game"</dt><dd>That is a fair point, and practice does help. But the computer does not learn, and its 200 games show the same pattern.</dd></div>
+          <div><dt>"The game is rigged"</dt><dd>All rounds have the same rules for work, trouble and value. Bad limits do worse: try 6, 6 and 1 with a team of four under "What if?".</dd></div>
+          <div><dt>"Round 3 did not win"</dt><dd>That happens, and it is good to talk about. Were the limits too tight or too loose? Was it luck? Try the same limits again under "What if?" to see how much luck there is.</dd></div>
+          <div><dt>"We cannot let people sit idle"</dt><dd>Ask what the free time was used for in Round 3. Often it was helping, and that is why cards got finished.</dd></div>
+          <div><dt>"Our work is not like this"</dt><dd>Agree. Then ask which part is like it: the waiting, the urgent requests, or the switching?</dd></div>
+        </dl>
+      </section>
+
+      <section id="after">
+        <h2>Afterwards</h2>
+        <ul class="guide-checks">
+          <li><strong>Keep the results.</strong> Click "Print the results" or "Save as a file" on the last screen. They include the names of the players, so ask before you share them.</li>
+          <li><strong>Close the game.</strong> That deletes it with all names. Otherwise it is deleted 24 hours after its last use. Recovery copies at our host can stay up to 30 more days.</li>
+        </ul>
+        <h3>A first WIP limit for your own team</h3>
+        <ol class="guide-ways">
+          <li><strong>Make the work visible.</strong> Put everything that is started on a board, also what waits.</li>
+          <li><strong>Count it.</strong> How many things are in progress now, for how many people?</li>
+          <li><strong>Agree on one limit.</strong> Start with one column, just below what you have now. The team decides, not the manager.</li>
+          <li><strong>Agree what to do when it is full.</strong> Help finish, clear a problem, or learn something. Then start something new only when there is room.</li>
+          <li><strong>Look again after two weeks.</strong> What got finished sooner? What hurt? Change the limit, and go on.</li>
+        </ol>
+        <p>A limit that is broken now and then is no failure. Ask what made it necessary: that is what you want to find out.</p>
+      </section>
+    </main>
+  </div>
+
+  <!-- The circle that every face is cut to, as on the page of the game. -->
+  <svg class="visually-hidden" aria-hidden="true"><clipPath id="face-circle"><circle cx="32" cy="32" r="32"/></clipPath></svg>
+
+</body>
+</html>

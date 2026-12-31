@@ -414,6 +414,13 @@ Low priority: a facilitator who also plays. Watching is the default.
 Out: several teams in one game, accounts and passwords, chat, phones and narrow
 screens, and keeping results online.
 
+## Between increments: a facilitator guide
+
+A page, `guide.html`, that the first page links to. For people who know agile and for
+people who are new to it: why, how, how long, what the screen means, and what to do
+when someone is away. Its times are estimates until a real group has played.
+(owner, 2026-12-31)
+
 ## Likely next
 
 | # | Increment | Question it answers |

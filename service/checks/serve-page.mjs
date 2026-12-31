@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const KINDS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
-const PAGE_FILE = /^\/(?:index\.html|css\/[a-z-]+\.css|js\/[a-z-]+\.js)$/; // No other file of the project can be asked for.
+const PAGE_FILE = /^\/(?:(?:index|guide)\.html|css\/[a-z-]+\.css|js\/[a-z-]+\.js)$/; // No other file of the project can be asked for.
 
 function readOption(name, otherwise) {
   const index = process.argv.indexOf(`--${name}`);

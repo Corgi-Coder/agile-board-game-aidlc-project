@@ -19,7 +19,7 @@ if (!process.argv.includes('--address') || !/^https:\/\/board-game-online-trial\
 
 await rm(COPY, { recursive: true, force: true });
 await mkdir(COPY, { recursive: true });
-for (const part of ['index.html', 'css', 'js']) await cp(path.join(ROOT, part), path.join(COPY, part), { recursive: true });
+for (const part of ['index.html', 'guide.html', 'css', 'js']) await cp(path.join(ROOT, part), path.join(COPY, part), { recursive: true });
 const text = await readFile(ADDRESS_FILE, 'utf8');
 const changed = text.replace(/ONLINE_ADDRESS = '[^']*'/, `ONLINE_ADDRESS = '${address}'`);
 if (changed === text) throw new Error('js/online-address.js does not look as expected');

@@ -2033,6 +2033,27 @@ h1, h2, h3, h4, p, ul {
   font-size: 18px;
 }
 
+.guide-link {
+  display: block;
+  margin-top: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--main);
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.guide-link:hover {
+  background: var(--main-pale);
+}
+
+.guide-link strong {
+  display: block;
+  color: var(--main-dark);
+  font-size: 18px;
+  text-decoration: underline;
+}
+
 .public-page, .panel .way .button {
   margin-top: auto;
 }
