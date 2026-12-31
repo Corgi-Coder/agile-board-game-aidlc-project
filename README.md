@@ -4,28 +4,26 @@ A small browser game that shows why limiting work in progress (WIP) helps a team
 
 **[Play it in your browser](https://corgi-coder.github.io/wiplash/)**
 
-There are two ways to play:
+![The board on day 8 of Round 1. Two of the four people are stressed, twelve cards are waiting, and only the urgent card is done.](images/board.png)
 
-- **On one computer**, alone or with a group around one screen. This is the quickest way to try the game, and a good introduction if you want to lead it for others.
-- **Together online**, with up to 12 players, each on their own computer. Nobody needs an account.
+**Same team, same cards.** In a typical game with four people, pushing work in batches delivers 4 cards. When people pull their own work, it is 10, and with WIP limits it is 12. [See all the numbers](#is-it-rigged).
 
-Want to lead it for a group? The **[facilitator guide](https://corgi-coder.github.io/wiplash/guide.html)** explains why you would play it, how to lead it, how long it takes and what everything on the screen means. It gives away the surprises, so do not share it with your players.
+Built with Claude using AWS's [AI-DLC](https://awslabs.github.io/aidlc-workflows/) workflow, in ten increments. The decision records are [in this repository](aidlc/spaces/default/intents).
 
-You run a team of 2 to 12 people: analysts, developers and testers. Type in everyone's name, or use the ready-made ones. Pick a theme that suits your group: **At the Office**, **In the Wild** with animals, or **On a Quest** with fantasy characters. You play three rounds with the same people and the same cards. Only the way of working changes:
+## How it works
+
+You run a team of 2 to 12 analysts, developers and testers. You play three rounds with the same people and the same cards. Only the way of working changes:
 
 1. **Push in batches:** work is handed out, and cards move on in groups of four.
 2. **Pull:** people choose their own work and can start as much as they like.
 3. **Pull with WIP limits:** each column only has room for a few cards, and you decide how many.
 
-Work also goes wrong, in the same way in every round. Problems block cards, some cards need another card first, and testing finds defects.
+There are two ways to play:
 
-Plans change too. Cards are worth coins that fade every day, an urgent request comes in halfway, and the customer stops wanting some of the cards.
+- **On one computer**, alone or with a group around one screen. This is the quickest way to try the game.
+- **Together online**, with up to 12 players, each on their own computer. Nobody needs an account.
 
-Each person has a drawn character, which you can change with a click on the start screen. The face shows how the day is going: happy with one card, stressed when juggling several, and relaxed with a coffee when nothing useful is left to do. Stressed people make more mistakes, and the results show how many.
-
-Before the second and third rounds, you guess whether the team will deliver more or less than last time. After each round, a short review first asks the group what they think happened. One click then shows four key figures and the worst pile-up. The other figures and a chart of where the cards were each day are under "More details". The review also has a discussion timer and questions for the group.
-
-At the end, you compare the rounds. A headline says how much value each way of working delivered, followed by the key figures of all three rounds. The rest is under "More details". Then you can ask "What if?": pick other limits, and see at once how the last round would have gone with your cards, and in 200 other games. Try the same limits again, and they are played with new cards, which shows how much is luck.
+Want to lead it for a group? The **[facilitator guide](https://corgi-coder.github.io/wiplash/guide.html)** explains why you would play it, how to lead it, how long it takes and what everything on the screen means. It gives away the surprises, so do not share it with your players.
 
 ## Play on one computer
 
@@ -56,6 +54,20 @@ At the end, the facilitator can print or save the results. Do that before you cl
 - Anyone who has the link of a game can open it, so share it only with your group.
 
 The service runs on a free plan with daily limits. If they are reached, online games stop until the next day, and the page says so. A game on one computer sends nothing and always works.
+
+## What happens in a game
+
+Type in everyone's name, or use the ready-made ones. Pick a theme that suits your group: **At the Office**, **In the Wild** with animals, or **On a Quest** with fantasy characters.
+
+Work also goes wrong, in the same way in every round. Problems block cards, some cards need another card first, and testing finds defects.
+
+Plans change too. Cards are worth coins that fade every day, an urgent request comes in halfway, and the customer stops wanting some of the cards.
+
+Each person has a drawn character, which you can change with a click on the start screen. The face shows how the day is going: happy with one card, stressed when juggling several, and relaxed with a coffee when nothing useful is left to do. Stressed people make more mistakes, and the results show how many.
+
+Before the second and third rounds, you guess whether the team will deliver more or less than last time. After each round, a short review first asks the group what they think happened. One click then shows four key figures and the worst pile-up. The other figures and a chart of where the cards were each day are under "More details". The review also has a discussion timer and questions for the group.
+
+At the end, you compare the rounds. A headline says how much value each way of working delivered, followed by the key figures of all three rounds. The rest is under "More details". Then you can ask "What if?": pick other limits, and see at once how the last round would have gone with your cards, and in 200 other games. Try the same limits again, and they are played with new cards, which shows how much is luck.
 
 ## Is it rigged?
 
