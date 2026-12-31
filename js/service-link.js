@@ -14,7 +14,7 @@
   const QUESTION_LATE_AFTER = 7 * SECOND;
   const TRY_AFTER = [1, 2, 4, 8, 10]; // In seconds, and then every 10. (BR40.3)
   const PASS_KEPT_FOR = 48 * HOUR;
-  const KEY = 'agile-board-game ';
+  const KEY = 'agile-board-game '; // The first name of the game. It stays, so that people keep their place.
 
   const GAME_IS_GONE = ['no-game', 'closed'];
   const WAIT_UNTIL_BACK = ['flood', 'used-up', 'game-limit', 'watchers-off'];

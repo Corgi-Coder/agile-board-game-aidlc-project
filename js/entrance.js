@@ -11,7 +11,7 @@
   const onlinePage = window.BoardGameOnlinePage;
   const { byId } = screens;
 
-  const PUBLIC_PAGE = 'corgi-coder.github.io/agile-board-game-aidlc-project';
+  const PUBLIC_PAGE = 'corgi-coder.github.io/wiplash';
   let openGame = ''; // The game of the link that is open now.
 
   // Nothing is asked for until someone clicks, or opens a link. (NFR87.4)

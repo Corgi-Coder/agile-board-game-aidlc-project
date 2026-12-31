@@ -18,7 +18,7 @@ const text = html.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' 
 
 test('FR48.1 FR48.2 BR43.1 the sheet has the title, the date, the headline and all figures of the three rounds', () => {
   const { headline, figures, moreFigures, limits } = view.describeComparison(game);
-  for (const part of ['Agile board game: the results', 'December 28, 2026', headline, limits]) assert.ok(text.includes(part), part);
+  for (const part of ['WIPlash: the results', 'December 28, 2026', headline, limits]) assert.ok(text.includes(part), part);
   for (const { label, values } of [...figures.rows, ...moreFigures.rows]) {
     assert.ok(text.includes(label), label);
     for (const value of values) assert.ok(text.includes(value), value);
@@ -65,7 +65,7 @@ test('NFR86.3 the file is one page that loads and runs nothing', () => {
 });
 
 test('the sheet ends with who made the game, as text', () => {
-  assert.match(html, /Agile board game, made by Ramage Marzden: linkedin\.com\/in\/marzden<\/p><\/div><\/body><\/html>$/);
+  assert.match(html, /WIPlash: The Team Flow Simulator, made by Ramage Marzden: linkedin\.com\/in\/marzden<\/p><\/div><\/body><\/html>$/);
 });
 
 test('NFR86.3 text that looks like code is written as text', () => {
@@ -78,6 +78,6 @@ test('FR48.2 no figure or chart is split over two pages', () => {
 });
 
 test('FR48.1 the name of the file has the date of that day', () => {
-  assert.equal(sheet.fileName(DATE), 'agile-board-game-results-2026-12-28.html');
-  assert.equal(sheet.fileName(new Date(2027, 0, 5, 0, 30)), 'agile-board-game-results-2027-01-05.html');
+  assert.equal(sheet.fileName(DATE), 'wiplash-results-2026-12-28.html');
+  assert.equal(sheet.fileName(new Date(2027, 0, 5, 0, 30)), 'wiplash-results-2027-01-05.html');
 });

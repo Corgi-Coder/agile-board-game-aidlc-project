@@ -78,12 +78,12 @@ function openBrowser(service, { hash = '', address = SERVICE, protocol = 'https:
   const removeTimer = (timer) => { timers = timers.filter((each) => each !== timer); };
   let currentHash = hash;
   const location = {
-    protocol, origin: service.PAGE, pathname: '/agile-board-game-aidlc-project/', reload() { page.reloads += 1; },
+    protocol, origin: service.PAGE, pathname: '/wiplash/', reload() { page.reloads += 1; },
     get hash() { return currentHash; },
     set hash(value) { currentHash = value && `#${value.replace(/^#/, '')}`; }, // As a browser does.
   };
   const document = {
-    title: 'Agile board game',
+    title: 'WIPlash: The Team Flow Simulator',
     documentElement: new StandInElement('html'),
     body: focused,
     get activeElement() { return StandInElement.focused || focused; },
