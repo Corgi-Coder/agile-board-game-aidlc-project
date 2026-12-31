@@ -27,7 +27,34 @@ const OWN_SERVICE = /const ONLINE_ADDRESS = '(?:https:\/\/board-game-online\.[a-
 // Who made the game. "noreferrer" keeps the address of a game from the other site.
 const CREDIT_LINK = '<a href="https://www.linkedin.com/in/marzden/" target="_blank" rel="noopener noreferrer">Ramage Marzden</a>';
 
+// The picture for shared links. Only sites that show such a link load it.
+const PREVIEW = '<meta property="og:image" content="https://corgi-coder.github.io/wiplash/images/preview.png">';
+
 // ---- What connects, stores and loads ----
+
+test('the README starts with the link to play, a picture of the board and numbers that match its own table', () => {
+  const readme = read('README.md');
+  const start = readme.slice(0, readme.indexOf('\n## '));
+  assert.match(start, /\(https:\/\/corgi-coder\.github\.io\/wiplash\/\)[\s\S]*!\[[^\]]{40,}\]\(images\/board\.png\)/);
+  const [, batches, pull, limits] = readme.match(/^\| Cards delivered \| (\d+) \| (\d+) \| (\d+) \|$/m);
+  assert.ok(start.includes(`delivers ${batches} cards. When people pull their own work, it is ${pull}, and with WIP limits it is ${limits}.`));
+  for (const [, target] of readme.matchAll(/\]\((?!https:|#)([^)]+)\)/g)) assert.ok(fs.existsSync(path.join(ROOT, target)), target);
+});
+
+test('a shared link shows a title, a description and a picture of the right size', () => {
+  for (const file of ['index.html', 'guide.html']) {
+    const page = read(file);
+    assert.ok(page.includes(PREVIEW), file);
+    assert.match(page, /<meta property="og:title" content="WIPlash: [^"]+">/);
+    assert.match(page, /<meta name="description" property="og:description" content="[^"]{50,160}">/);
+    assert.match(page, /<meta name="twitter:card" content="summary_large_image">/);
+    assert.doesNotMatch(page, /property="og:url"|rel="canonical"/); // They would drop the code of an online game.
+  }
+  const picture = fs.readFileSync(path.join(ROOT, 'images/preview.png'));
+  assert.equal(picture.toString('latin1', 1, 4), 'PNG');
+  assert.deepEqual([picture.readUInt32BE(16), picture.readUInt32BE(20)], [1200, 630]);
+  assert.ok(picture.length < 300000, `${picture.length} bytes`);
+});
 
 test('the game, the guide and the README have the name of the game, and no page has the old one', () => {
   assert.match(read('index.html'), /<title>WIPlash: The Team Flow Simulator<\/title>/);
@@ -58,7 +85,7 @@ test('NFR87.4 NFR88.1 no address but that of the service is in the files of the 
     // The check in service-link.js, which allows an unencrypted service only on this computer, is no address.
     const code = withoutComments(read(file)).replace('return /^https:\\/\\//.test(address) || /^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(address);', '');
     const isAddressFile = file === 'js/online-address.js';
-    const ownCode = file === 'index.html' ? code.replace(CREDIT_LINK, '') : code; // Loads nothing, and opens only with a click.
+    const ownCode = file === 'index.html' ? code.replace(CREDIT_LINK, '').replace(PREVIEW, '') : code; // Loads nothing, and opens only with a click.
     assert.deepEqual((isAddressFile ? code.replace(OWN_SERVICE, '') : ownCode).match(/\b(?:https?|wss?):[^\s'")]*/g) || [], [], file);
   }
   assert.match(read('js/online-address.js'), OWN_SERVICE);

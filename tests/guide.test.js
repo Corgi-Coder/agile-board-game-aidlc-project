@@ -24,7 +24,7 @@ test('the first page has a link that is called "Facilitator guide"', () => {
 
 test('the guide needs no network, and all its links lead somewhere', () => {
   // But for the link to who made it, which loads nothing.
-  for (const file of ['guide.html', 'css/guide.css']) assert.doesNotMatch(read(file).replace(/<footer class="credit".*<\/footer>/, ''), /https?:|@import|\burl\((?!#)/);
+  for (const file of ['guide.html', 'css/guide.css']) assert.doesNotMatch(read(file).replace(/<footer class="credit".*<\/footer>|<meta property="og:image"[^>]*>/g, ''), /https?:|@import|\burl\((?!#)/);
   assert.doesNotMatch(GUIDE, /<script/); // A preview that runs no scripts shows everything too.
   const ids = [...GUIDE.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
   assert.equal(new Set(ids).size, ids.length);
