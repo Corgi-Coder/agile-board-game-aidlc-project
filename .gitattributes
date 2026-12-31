@@ -2,3 +2,6 @@
 # AI-DLC: marks its record of each piece of work as generated, which GitHub and GitLab fold in request diffs; a line of yours below this part wins
 aidlc/spaces/*/intents/** linguist-generated gitlab-generated
 # END AI-DLC:gitattributes
+
+# The tools of AI-DLC are not part of the game, so GitHub leaves them out of the languages.
+.claude/** linguist-vendored
