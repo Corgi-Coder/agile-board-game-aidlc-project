@@ -9,6 +9,7 @@
   const faces = isNode ? require('./faces.js') : window.BoardGameFaces;
 
   const TITLE = 'Agile board game: the results';
+  const CREDIT = 'Agile board game, made by Ramage Marzden: linkedin.com/in/marzden'; // As text, because the sheet has no links.
   const CHART = { width: 300, height: 270, left: 24, right: 8, top: 24, bottom: 88 }; // The space around the bands.
   const LEGEND_LINE = 17;
 
@@ -46,6 +47,7 @@
 .sheet svg text { fill: var(--ink); font-size: 12px; }
 .sheet section, .sheet tr, .sheet svg, .sheet .player { break-inside: avoid; }
 .sheet h1, .sheet h2, .sheet h3 { break-after: avoid; }
+.sheet .credit-line { margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12px; }
 @page { margin: 12mm; }
 `;
 
@@ -154,6 +156,7 @@
         ['h2', {}, ['Where the cards were, day by day']],
         ['div', { class: 'rounds' }, rounds.map(({ name, chart }, index) => ['div', {}, [['h3', {}, [name]], describeChart(chart, `sheet-stripes-${index + 1}`, colours)]])],
       ]],
+      ['p', { class: 'credit-line' }, [CREDIT]],
     ]];
   }
 

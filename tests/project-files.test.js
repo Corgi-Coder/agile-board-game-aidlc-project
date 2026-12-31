@@ -24,7 +24,15 @@ const withoutComments = (code) => code.replace(/^\s*\/\/.*$/gm, '');
 // Empty until publishing, and then the address of the public service.
 const OWN_SERVICE = /const ONLINE_ADDRESS = '(?:https:\/\/board-game-online\.[a-z0-9-]+\.workers\.dev)?';/;
 
+// Who made the game. "noreferrer" keeps the address of a game from the other site.
+const CREDIT_LINK = '<a href="https://www.linkedin.com/in/marzden/" target="_blank" rel="noopener noreferrer">Ramage Marzden</a>';
+
 // ---- What connects, stores and loads ----
+
+test('the game, the guide and the results say who made them', () => {
+  for (const file of ['index.html', 'guide.html']) assert.ok(read(file).includes(`<footer class="credit" data-testid="credit">Made by ${CREDIT_LINK}</footer>`), file);
+  assert.match(read('css/styles.css'), /main:has\(#board-screen:not\(\[hidden\]\)\) \+ \.credit \{\s*display: none;/); // Not while playing.
+});
 
 test('NFR87.4 only service-link.js connects to something or stores something, and entrance.js hands it what it needs', () => {
   const uses = /\bfetch\b|XMLHttpRequest|\bWebSocket\b|EventSource|sendBeacon|localStorage|sessionStorage|indexedDB|\bcookie\b|serviceWorker|\bcaches\b|BroadcastChannel/;
@@ -41,7 +49,8 @@ test('NFR87.4 NFR88.1 no address but that of the service is in the files of the 
     // The check in service-link.js, which allows an unencrypted service only on this computer, is no address.
     const code = withoutComments(read(file)).replace('return /^https:\\/\\//.test(address) || /^http:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(address);', '');
     const isAddressFile = file === 'js/online-address.js';
-    assert.deepEqual((isAddressFile ? code.replace(OWN_SERVICE, '') : code).match(/\b(?:https?|wss?):[^\s'")]*/g) || [], [], file);
+    const ownCode = file === 'index.html' ? code.replace(CREDIT_LINK, '') : code; // Loads nothing, and opens only with a click.
+    assert.deepEqual((isAddressFile ? code.replace(OWN_SERVICE, '') : ownCode).match(/\b(?:https?|wss?):[^\s'")]*/g) || [], [], file);
   }
   assert.match(read('js/online-address.js'), OWN_SERVICE);
   for (const other of ['http://board-game-online.example.workers.dev', 'https://example.org', 'https://board-game-online.example.workers.dev/x']) {

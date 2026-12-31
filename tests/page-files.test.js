@@ -19,7 +19,8 @@ test('NFR6 the page loads only local classic scripts, in the order they need eac
 test('NFR6 NFR21 the page loads one local style sheet, and nothing comes from the internet', () => {
   const html = read('index.html');
   assert.deepEqual(html.match(/<link\b[^>]*>/g), ['<link rel="stylesheet" href="css/styles.css">']);
-  const everything = [html, read('css/styles.css'), ...SCRIPTS.map(read)].join('\n');
+  const credit = '<a href="https://www.linkedin.com/in/marzden/" target="_blank" rel="noopener noreferrer">'; // Only opens with a click.
+  const everything = [html.replace(credit, ''), read('css/styles.css'), ...SCRIPTS.map(read)].join('\n');
   assert.doesNotMatch(everything, /https?:|\/\/[a-z0-9-]+\.[a-z]|@import|\burl\((?!#)/i); // url(#...) points inside the page.
   assert.doesNotMatch(everything, /\bfetch\(|XMLHttpRequest|WebSocket|\bimport[\s(]|^export /m);
 });

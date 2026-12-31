@@ -64,6 +64,10 @@ test('NFR86.3 the file is one page that loads and runs nothing', () => {
   assert.match(html, /<meta charset="utf-8">/);
 });
 
+test('the sheet ends with who made the game, as text', () => {
+  assert.match(html, /Agile board game, made by Ramage Marzden: linkedin\.com\/in\/marzden<\/p><\/div><\/body><\/html>$/);
+});
+
 test('NFR86.3 text that looks like code is written as text', () => {
   assert.equal(sheet.toHtml(['p', { title: '"&' }, ['<i>\'x\'</i>']]), '<p title="&quot;&amp;">&lt;i&gt;&#39;x&#39;&lt;/i&gt;</p>');
 });

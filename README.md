@@ -124,6 +124,10 @@ Ten increments are finished:
 
 Online play was measured with 33 connections in one game, but no whole class has played it yet. It has not been tried with a screen reader.
 
+## Who made it
+
+Ramage Marzden, on [LinkedIn](https://www.linkedin.com/in/marzden/).
+
 ## Licence
 
 [MIT](LICENSE). The AI-DLC files in `.claude/` come from [their own project](https://github.com/awslabs/aidlc-workflows), under MIT-0.

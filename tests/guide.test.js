@@ -23,12 +23,13 @@ test('the first page has a link that is called "Facilitator guide"', () => {
 });
 
 test('the guide needs no network, and all its links lead somewhere', () => {
-  for (const file of ['guide.html', 'css/guide.css']) assert.doesNotMatch(read(file), /https?:|@import|\burl\((?!#)/);
+  // But for the link to who made it, which loads nothing.
+  for (const file of ['guide.html', 'css/guide.css']) assert.doesNotMatch(read(file).replace(/<footer class="credit".*<\/footer>/, ''), /https?:|@import|\burl\((?!#)/);
   assert.doesNotMatch(GUIDE, /<script/); // A preview that runs no scripts shows everything too.
   const ids = [...GUIDE.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
   assert.equal(new Set(ids).size, ids.length);
   for (const [, target] of GUIDE.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(target), target);
-  for (const [, file] of GUIDE.matchAll(/(?:href|src)="([^"#]+)"/g)) assert.ok(fs.existsSync(path.join(__dirname, '..', file)), file);
+  for (const [, file] of GUIDE.matchAll(/(?:href|src)="(?!https:)([^"#]+)"/g)) assert.ok(fs.existsSync(path.join(__dirname, '..', file)), file);
 });
 
 test('every section of the guide is in its contents, in the same order', () => {
